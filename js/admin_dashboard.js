@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", async () => {
   // =====================================================
   // 1. CONFIGURATION AND AUTHENTICATION
@@ -37,11 +36,22 @@ document.addEventListener("DOMContentLoaded", async () => {
       return;
     }
 
+    // Display logged-in administrator name in the header badge if available.
+    const adminRoleEl = document.querySelector(".admin-role");
+    if (adminRoleEl && data.user) {
+      const fullName = [data.user.first_name, data.user.last_name]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      if (fullName) {
+        adminRoleEl.textContent = fullName;
+      }
+    }
+
     // Authentication successful.
     if (appShell) {
       appShell.style.visibility = "visible";
     }
-
   } catch (error) {
     console.error("Dashboard authentication error:", error);
 
@@ -99,6 +109,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const dashboardState = {
     totalProducts: 0,
+    activeProducts: 0,
     registeredUsers: 0,
     userFeedback: 0,
 
@@ -110,9 +121,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     },
 
     activityDateRange: "—",
-
     monthlyActivity: [],
-
     products: []
   };
 
@@ -159,7 +168,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   let activeProductId = null;
 
   // =====================================================
-  // 4. TOAST NOTIFICATION
+  // 4. TOAST NOTIFICATION & HELPERS
   // =====================================================
 
   function showToast(message) {
@@ -178,8 +187,153 @@ document.addEventListener("DOMContentLoaded", async () => {
     }, 3000);
   }
 
+  function getMonogram(name) {
+    const words = (name || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+
+    if (!words.length) return "PR";
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return (words[0][0] + words[1][0]).toUpperCase();
+  }
+
+  function mapProductToDashboardItem(product) {
+    const hasDescription = Boolean(product.desc && product.desc.trim());
+    const hasNutrition = product.kcal !== null && product.sugar !== null;
+    const isVerified = product.verify === "Verified" && !product.flag;
+    const isComplete = hasDescription && isVerified;
+
+    let issue = "All catalog details verified";
+    let fieldType = "cross";
+    let fieldLabel = "ALLERGEN CROSS-CONTACT & VERIFICATION NOTES";
+    let details = product.cross || product.desc || "Verified in bakery catalog.";
+
+    if (!hasDescription) {
+      issue = "Missing product description";
+      fieldType = "desc";
+      fieldLabel = "PRODUCT DESCRIPTION";
+      details = "";
+    } else if (product.flag) {
+      issue = "Recipe update flagged — review & verify notes";
+      fieldType = "cross";
+      fieldLabel = "ALLERGEN CROSS-CONTACT & VERIFICATION NOTES";
+      details = product.cross || "";
+    } else if (!isVerified) {
+      issue = !hasNutrition
+        ? `Verification: ${product.verify || "Unverified"} • Missing calories/sugar data`
+        : `Verification status: ${product.verify || "Unverified"}`;
+      fieldType = "cross";
+      fieldLabel = "ALLERGEN CROSS-CONTACT & VERIFICATION NOTES";
+      details = product.cross || "";
+    } else if (!hasNutrition) {
+      issue = "Verified • Missing calories/sugar nutrition figures";
+    }
+
+    return {
+      id: product.id,
+      code: product.code,
+      monogram: getMonogram(product.name),
+      name: product.name || "Unnamed Product",
+      category: product.cat || "Uncategorized",
+      status: isComplete ? "COMPLETE" : "INCOMPLETE",
+      issue,
+      fieldType,
+      fieldLabel,
+      details
+    };
+  }
+
   // =====================================================
-  // 5. RENDER CATEGORY DISTRIBUTION
+  // 5. LOAD LIVE DATA FROM POSTGRESQL
+  // =====================================================
+
+  async function loadDashboardData() {
+    try {
+      const [productsRes, feedbackRes] = await Promise.all([
+        fetch(`${API_BASE}/api/admin/products`, {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "application/json" }
+        }),
+        fetch(`${API_BASE}/api/admin/feedback`, {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "application/json" }
+        })
+      ]);
+
+      if (
+        productsRes.status === 401 ||
+        productsRes.status === 403 ||
+        feedbackRes.status === 401 ||
+        feedbackRes.status === 403
+      ) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      if (!productsRes.ok) {
+        throw new Error("Unable to load products from the server.");
+      }
+
+      const productsData = await productsRes.json();
+      const feedbackData = feedbackRes.ok
+        ? await feedbackRes.json()
+        : { count: 0, feedback: [] };
+
+      const rawProducts = Array.isArray(productsData.products)
+        ? productsData.products
+        : [];
+
+      dashboardState.categories = {
+        hearth: 0,
+        flaky: 0,
+        steamed: 0,
+        merienda: 0
+      };
+
+      rawProducts.forEach((product) => {
+        const cat = (product.cat || "").toLowerCase();
+        if (cat.includes("hearth") || cat.includes("bread")) {
+          dashboardState.categories.hearth++;
+        } else if (cat.includes("flaky") || cat.includes("pastr")) {
+          dashboardState.categories.flaky++;
+        } else if (cat.includes("steamed") || cat.includes("glutinous")) {
+          dashboardState.categories.steamed++;
+        } else if (cat.includes("merienda") || cat.includes("sweet")) {
+          dashboardState.categories.merienda++;
+        }
+      });
+
+      dashboardState.totalProducts = rawProducts.length;
+      dashboardState.activeProducts = rawProducts.filter(
+        (product) => product.status === "Active"
+      ).length;
+
+      dashboardState.userFeedback =
+        typeof feedbackData.count === "number"
+          ? feedbackData.count
+          : (feedbackData.feedback || []).length;
+
+      dashboardState.products = rawProducts
+        .map(mapProductToDashboardItem)
+        .sort((a, b) => {
+          if (a.status === b.status) return 0;
+          return a.status === "INCOMPLETE" ? -1 : 1;
+        });
+
+      renderCategories();
+      renderActivityChart();
+      renderProductList();
+    } catch (error) {
+      console.error("Error loading dashboard metrics:", error);
+      showToast(error.message || "Failed to load dashboard data.");
+    }
+  }
+
+  // =====================================================
+  // 6. RENDER CATEGORY DISTRIBUTION
   // =====================================================
 
   function renderCategories() {
@@ -248,7 +402,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // =====================================================
-  // 6. RENDER RECOMMENDATION ACTIVITY CHART
+  // 7. RENDER RECOMMENDATION ACTIVITY CHART
   // =====================================================
 
   function renderActivityChart() {
@@ -329,7 +483,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // =====================================================
-  // 7. RENDER PRODUCT LIST AND KPI COUNTERS
+  // 8. RENDER PRODUCT LIST AND KPI COUNTERS
   // =====================================================
 
   function renderProductList() {
@@ -364,7 +518,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       emptyRow.appendChild(message);
       productStatusList.appendChild(emptyRow);
-
     } else {
       dashboardState.products.forEach((item) => {
         const isComplete = item.status === "COMPLETE";
@@ -437,8 +590,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       dashboardState.products.length
     );
 
-    const active = Math.max(0, total - incompleteCount);
-
     if (kpiTotalProducts) {
       kpiTotalProducts.textContent = total.toLocaleString();
     }
@@ -449,12 +600,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (kpiActiveProducts) {
-      kpiActiveProducts.textContent = active.toLocaleString();
+      kpiActiveProducts.textContent =
+        dashboardState.activeProducts.toLocaleString();
     }
 
-    if (
-      incompleteCount === 0
-    ) {
+    if (incompleteCount === 0) {
       if (kpiIncompleteProducts) {
         kpiIncompleteProducts.classList.remove("is-alert");
       }
@@ -468,7 +618,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         attentionCountPill.textContent = "ALL ITEMS VERIFIED";
         attentionCountPill.classList.add("all-complete");
       }
-
     } else {
       if (kpiIncompleteProducts) {
         kpiIncompleteProducts.classList.add("is-alert");
@@ -489,7 +638,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // =====================================================
-  // 8. PRODUCT MODAL
+  // 9. PRODUCT MODAL
   // =====================================================
 
   function openProductModal(productId) {
@@ -570,7 +719,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // =====================================================
-  // 9. PRODUCT LIST EVENT DELEGATION
+  // 10. PRODUCT LIST EVENT DELEGATION & MODAL LISTENERS
   // =====================================================
 
   if (productStatusList) {
@@ -605,8 +754,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  // Correct keyboard event handler.
-  document.addEventListener("DOMContentLoaded", async () => {
+  document.addEventListener("keydown", (event) => {
     if (
       event.key === "Escape" &&
       productModal &&
@@ -617,11 +765,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // =====================================================
-  // 10. SAVE PRODUCT DETAILS
+  // 11. SAVE PRODUCT DETAILS TO POSTGRESQL
   // =====================================================
 
   if (productStatusForm) {
-    productStatusForm.addEventListener("submit", (event) => {
+    productStatusForm.addEventListener("submit", async (event) => {
       event.preventDefault();
 
       if (!activeProductId || !productDetailsField) {
@@ -639,19 +787,64 @@ document.addEventListener("DOMContentLoaded", async () => {
         return;
       }
 
-      product.details = value;
-      product.status = "COMPLETE";
-      product.issue = "All catalog details verified";
+      if (saveProductModalBtn) {
+        saveProductModalBtn.disabled = true;
+      }
 
-      renderProductList();
-      closeProductModal();
+      try {
+        const payload = {
+          verify: "Verified",
+          flag: false
+        };
 
-      showToast(`${product.name} marked as COMPLETE.`);
+        if (product.fieldType === "desc") {
+          payload.desc = value;
+        } else {
+          payload.cross = value;
+        }
+
+        const response = await fetch(
+          `${API_BASE}/api/admin/products/${product.id}`,
+          {
+            method: "PUT",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json"
+            },
+            body: JSON.stringify(payload)
+          }
+        );
+
+        if (response.status === 401 || response.status === 403) {
+          window.location.replace("login.html");
+          return;
+        }
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || "Unable to update product verification."
+          );
+        }
+
+        closeProductModal();
+        showToast(`${product.name} verified and saved to database.`);
+        await loadDashboardData();
+      } catch (error) {
+        console.error("Product quick-edit error:", error);
+        showToast(error.message || "Unable to save product details.");
+      } finally {
+        if (saveProductModalBtn) {
+          saveProductModalBtn.disabled = false;
+        }
+      }
     });
   }
 
   // =====================================================
-  // 11. CATEGORY HIGHLIGHT INTERACTIONS
+  // 12. CATEGORY HIGHLIGHT INTERACTIONS
   // =====================================================
 
   const categoryTiles = document.querySelectorAll(".category-tile");
@@ -677,16 +870,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   // =====================================================
-  // 12. SIDEBAR NAVIGATION PREVIEW
+  // 13. SIDEBAR NAVIGATION
   // =====================================================
 
-  // Sidebar Navigation
-const adminPageRoutes = {
-  "dashboard": "dashboard.html",
-  "bread management": "bread_management.html",
-  "account settings": "account_settings.html"
-};
- // Only prevent navigation for unfinished placeholder links.
   document.querySelectorAll(".sidebar-nav .nav-item").forEach((item) => {
     item.addEventListener("click", (event) => {
       const href = item.getAttribute("href");
@@ -699,7 +885,7 @@ const adminPageRoutes = {
   });
 
   // =====================================================
-  // 13. ADMIN LOGOUT
+  // 14. ADMIN LOGOUT
   // =====================================================
 
   const logoutNavBtn = document.getElementById("logoutNavBtn");
@@ -707,43 +893,27 @@ const adminPageRoutes = {
   if (logoutNavBtn) {
     logoutNavBtn.addEventListener("click", async (event) => {
       event.preventDefault();
-
       logoutNavBtn.style.pointerEvents = "none";
 
       try {
-        const response = await fetch(
-          `${API_BASE}/api/auth/logout`,
-          {
-            method: "POST",
-            credentials: "include",
-            headers: {
-              Accept: "application/json"
-            }
+        await fetch(`${API_BASE}/api/auth/logout`, {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            Accept: "application/json"
           }
-        );
-
-        if (!response.ok) {
-          throw new Error("Logout failed. Please try again.");
-        }
-
-        window.location.replace("login.html");
-
+        });
       } catch (error) {
         console.error("Logout error:", error);
-
-        showToast(error.message || "Unable to log out.");
-
-        logoutNavBtn.style.pointerEvents = "";
+      } finally {
+        window.location.replace("login.html");
       }
     });
   }
 
   // =====================================================
-  // 14. INITIAL DASHBOARD RENDER
+  // 15. INITIAL DASHBOARD LOAD
   // =====================================================
 
-  renderCategories();
-  renderActivityChart();
-  renderProductList();
-
+  await loadDashboardData();
 });
