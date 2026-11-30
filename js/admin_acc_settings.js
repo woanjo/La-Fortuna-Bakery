@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
   const API_BASE = "http://127.0.0.1:5000";
 
@@ -149,7 +148,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       populateProfile(result.user);
       renderProfile();
-
     } catch (error) {
       console.error("Unable to load administrator profile:", error);
 
@@ -209,7 +207,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Update initials while typing a new name.
   inputFullName.addEventListener("input", () => {
     if (!tempPhotoDataUrl) {
       modalAvatarInitials.textContent = getInitials(
@@ -317,7 +314,6 @@ document.addEventListener("DOMContentLoaded", () => {
         email: updatedEmail
       };
 
-      // Removing an existing hosted photo is supported.
       if (removePhotoRequested) {
         payload.profile_image_url = null;
       }
@@ -327,7 +323,6 @@ document.addEventListener("DOMContentLoaded", () => {
         body: JSON.stringify(payload)
       });
 
-      // Always render the data returned by the database.
       populateProfile(result.user);
       renderProfile();
       closeModal();
@@ -341,11 +336,9 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         alert(result.message || "Account settings saved successfully.");
       }
-
     } catch (error) {
       console.error("Profile update failed:", error);
       alert(error.message || "Unable to save account settings.");
-
     } finally {
       if (saveButton) {
         saveButton.disabled = false;
@@ -378,29 +371,36 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   }
+
   // ==========================================
   // ADMIN SIDEBAR NAVIGATION
   // ==========================================
 
   const adminPageRoutes = {
-  "dashboard": "dashboard.html",
-  "bread management": "bread_management.html",
-  "ingredient management": "ingredient_management.html",
-  "feedback & inquiries": "feedback_management.html",
-  "account settings": "account_settings.html"
-};
+    "dashboard": "dashboard.html",
+    "bread management": "bread_management.html",
+    "ingredient management": "ingredient_management.html",
+    "feedback & inquiries": "feedback_management.html",
+    "account settings": "account_settings.html"
+  };
 
-  // Use the actual HTML href destinations.
   document.querySelectorAll(".sidebar-nav .nav-item").forEach((item) => {
+    if (item.id === "logoutBtn" || item.classList.contains("logout-item")) {
+      return;
+    }
+
     item.addEventListener("click", (event) => {
       const href = item.getAttribute("href");
 
       if (!href || href.trim() === "" || href.trim() === "#") {
         event.preventDefault();
+        const label = item.textContent.trim().toLowerCase();
+        if (adminPageRoutes[label]) {
+          window.location.href = adminPageRoutes[label];
+        }
       }
     });
   });
 
-  // Load saved details instead of starting with empty values.
   loadProfile();
 });
