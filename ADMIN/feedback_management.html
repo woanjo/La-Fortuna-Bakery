@@ -1,109 +1,244 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#5b141e" />
   <title>Feedback &amp; Inquiries | La Fortuna Bakeshop Admin</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/admin_bread_management.css">
-  <link rel="stylesheet" href="../css/admin_feedback_management.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/admin_feedback_management.css" />
 </head>
 <body>
-  <div class="app-shell" style="visibility:hidden">
+  <div class="app-shell" style="visibility: hidden;">
+    <!-- Top Header -->
     <header class="top-header">
       <div class="brand-area">
-        <div class="brand-logo">LF<small>BAKE</small></div>
-        <div><div class="brand-title">La Fortuna Bakeshop</div><div class="brand-subtitle">ADMINISTRATION PORTAL</div></div>
+        <div class="brand-logo" aria-label="La Fortuna Bakeshop logo">
+          <span>La Fortuna</span>
+          <small>BAKESHOP</small>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">LA FORTUNA BAKESHOP</h1>
+          <p class="brand-subtitle">SYSTEM ADMINISTRATION PORTAL</p>
+        </div>
       </div>
+
       <div class="header-right">
         <div class="header-divider"></div>
         <div class="admin-badge">
-          <div class="admin-badge-icon" aria-hidden="true">A</div>
-          <div class="admin-badge-info"><span class="admin-role" id="adminName">Administrator</span><span class="admin-dept">Bakery Management</span></div>
+          <div class="admin-badge-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </div>
+          <div class="admin-badge-info">
+            <span class="admin-role" id="adminName">Administrator</span>
+            <span class="admin-dept">Bakery Management</span>
+          </div>
         </div>
       </div>
     </header>
 
+    <!-- Workspace Container -->
     <div class="workspace">
+      <!-- Sidebar Navigation -->
       <aside class="sidebar">
         <nav class="sidebar-nav" aria-label="Admin navigation">
-          <a href="dashboard.html" class="nav-item">▦ <span>Dashboard</span></a>
-          <a href="bread_management.html" class="nav-item">▤ <span>Bread Management</span></a>
-          <a href="ingredient_management.html" class="nav-item">◈ <span>Ingredient Management</span></a>
-          <a href="feedback_management.html" class="nav-item active" aria-current="page">✉ <span>Feedback &amp; Inquiries</span></a>
-          <a href="account_settings.html" class="nav-item">⚙ <span>Account Settings</span></a>
+          <a href="dashboard.html" class="nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a href="bread_management.html" class="nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 16 0v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10v2m4-4v3m4-1v2"/></svg>
+            <span>Bread Management</span>
+          </a>
+          <a href="ingredient_management.html" class="nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3 4-6 7.1-6 11a6 6 0 0 0 12 0c0-3.9-3-7-6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg>
+            <span>Ingredient Management</span>
+          </a>
+          <a href="feedback_management.html" class="nav-item active" aria-current="page">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+            <span>Feedback &amp; Inquiries</span>
+          </a>
+          <a href="account_settings.html" class="nav-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/></svg>
+            <span>Account Settings</span>
+          </a>
         </nav>
+
         <div class="sidebar-footer">
-          <a href="#" id="logoutBtn" class="nav-item logout-item">↪ <span>Logout</span></a>
+          <a href="login.html" id="logoutBtn" class="nav-item logout-item">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+            <span>Logout</span>
+          </a>
         </div>
       </aside>
 
-      <main class="main-wrapper">
-        <div class="main-content">
+      <!-- Main Content Wrapper -->
+      <div class="main-wrapper" id="mainWrapper">
+        <main class="main-content" id="mainContent">
           <div class="page-header page-header--row">
-            <div><h1 class="page-title">Feedback &amp; Inquiries</h1><p class="page-description">Review customer messages and manage their follow-up status.</p></div>
+            <div>
+              <div class="eyebrow">
+                <span class="eyebrow-dot"></span>
+                <span>CUSTOMER COMMUNICATIONS</span>
+              </div>
+              <h2 class="page-title">Feedback &amp; Inquiries</h2>
+              <p class="page-description">Review customer messages and manage their follow-up status.</p>
+            </div>
           </div>
 
           <section class="stat-grid feedback-stats" aria-label="Feedback summary">
-            <div class="info-tile"><span class="info-label">Total Messages</span><div class="stat-value" id="statTotal">—</div></div>
-            <div class="info-tile"><span class="info-label">Pending</span><div class="stat-value stat-bad" id="statPending">—</div></div>
-            <div class="info-tile"><span class="info-label">In Progress</span><div class="stat-value" id="statProgress">—</div></div>
-            <div class="info-tile"><span class="info-label">Resolved</span><div class="stat-value stat-ok" id="statResolved">—</div></div>
+            <div class="info-tile feedback-stat-card">
+              <span class="info-label">Total Messages</span>
+              <div class="stat-value" id="statTotal">—</div>
+              <small>All customer submissions</small>
+            </div>
+            <div class="info-tile feedback-stat-card">
+              <span class="info-label">Pending</span>
+              <div class="stat-value stat-bad" id="statPending">—</div>
+              <small>Awaiting review</small>
+            </div>
+            <div class="info-tile feedback-stat-card">
+              <span class="info-label">In Progress</span>
+              <div class="stat-value stat-warn" id="statProgress">—</div>
+              <small>Currently being handled</small>
+            </div>
+            <div class="info-tile feedback-stat-card">
+              <span class="info-label">Resolved</span>
+              <div class="stat-value stat-ok" id="statResolved">—</div>
+              <small>Completed follow-ups</small>
+            </div>
           </section>
 
-          <section class="feedback-panel">
+          <section class="feedback-panel" aria-label="Customer submissions">
             <div class="feedback-toolbar toolbar">
-              <div class="toolbar-search"><div class="input-with-icon"><span class="input-icon" aria-hidden="true">⌕</span><input id="searchInput" class="form-input has-icon" type="search" placeholder="Search name, email, subject, or message..."></div></div>
+              <div class="toolbar-search">
+                <div class="input-with-icon">
+                  <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+                  <input id="searchInput" class="form-input has-icon" type="search" placeholder="Search name, email, subject, or message..." autocomplete="off" />
+                </div>
+              </div>
               <select id="statusFilter" class="form-input toolbar-select" aria-label="Filter by status">
-                <option value="">All statuses</option><option>Pending</option><option>In Progress</option><option>Resolved</option>
+                <option value="">All statuses</option>
+                <option>Pending</option>
+                <option>In Progress</option>
+                <option>Resolved</option>
               </select>
               <select id="categoryFilter" class="form-input toolbar-select" aria-label="Filter by category">
-                <option value="">All categories</option><option>Feedback</option><option>Inquiry</option><option>Complaint</option><option>Suggestion</option>
+                <option value="">All categories</option>
+                <option>Feedback</option>
+                <option>Inquiry</option>
+                <option>Complaint</option>
+                <option>Suggestion</option>
               </select>
-              <button type="button" class="btn-outline" id="refreshBtn">↻ Refresh</button>
+              <button type="button" class="btn-outline" id="refreshBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span>Refresh</span>
+              </button>
             </div>
 
             <div class="feedback-table-wrap table-wrap">
               <table class="catalog-table feedback-table">
-                <thead><tr><th>Date</th><th>Customer</th><th>Category</th><th>Subject</th><th>Status</th><th class="ta-r">Action</th></tr></thead>
-                <tbody id="feedbackRows"><tr><td colspan="6" class="empty-state">Loading messages...</td></tr></tbody>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Category</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                    <th class="ta-r">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="feedbackRows">
+                  <tr><td colspan="6" class="empty-state">Loading messages...</td></tr>
+                </tbody>
               </table>
             </div>
-            <div class="feedback-list-footer"><span id="resultCount">Loading submissions...</span><span>Newest messages appear first.</span></div>
+
+            <div class="feedback-list-footer">
+              <span id="resultCount">Loading submissions...</span>
+              <span>Newest messages appear first.</span>
+            </div>
           </section>
+        </main>
+
+        <!-- Scoped Modal Backdrop (Covers ONLY main-wrapper) -->
+        <div class="modal-backdrop" id="detailModal" aria-hidden="true">
+          <div class="modal-dialog feedback-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+            <div class="modal-header">
+              <div class="modal-header-left">
+                <div class="modal-header-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+                </div>
+                <div>
+                  <h3 class="modal-title" id="detailTitle">Message Details</h3>
+                  <p class="modal-subtitle" id="detailReference">Customer submission</p>
+                </div>
+              </div>
+              <button class="modal-close-btn" id="closeModalBtn" type="button" aria-label="Close">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+              </button>
+            </div>
+
+            <div class="modal-body feedback-detail-body">
+              <div class="feedback-detail-grid">
+                <div class="detail-tile">
+                  <span class="info-label">Customer</span>
+                  <p class="feedback-detail-value" id="detailName">—</p>
+                </div>
+                <div class="detail-tile">
+                  <span class="info-label">Email</span>
+                  <p class="feedback-detail-value" id="detailEmail">—</p>
+                </div>
+                <div class="detail-tile">
+                  <span class="info-label">Category</span>
+                  <p class="feedback-detail-value" id="detailCategory">—</p>
+                </div>
+                <div class="detail-tile">
+                  <span class="info-label">Submitted</span>
+                  <p class="feedback-detail-value" id="detailDate">—</p>
+                </div>
+              </div>
+
+              <div class="feedback-detail-section">
+                <span class="info-label">Subject</span>
+                <h3 id="detailSubject">—</h3>
+              </div>
+
+              <div class="feedback-detail-section">
+                <span class="info-label">Message</span>
+                <p id="detailMessage" class="feedback-message-text"></p>
+              </div>
+
+              <div class="feedback-status-editor">
+                <label for="detailStatus">UPDATE STATUS</label>
+                <select id="detailStatus" class="form-input">
+                  <option>Pending</option>
+                  <option>In Progress</option>
+                  <option>Resolved</option>
+                </select>
+              </div>
+
+              <p class="feedback-modal-error" id="modalError" role="alert" hidden></p>
+            </div>
+
+            <div class="modal-footer modal-footer--end">
+              <button type="button" class="btn-cancel" id="cancelModalBtn">Close</button>
+              <button type="button" class="btn-primary" id="saveStatusBtn">Save Status</button>
+            </div>
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="detailModal" aria-hidden="true">
-    <div class="modal-dialog feedback-modal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-      <div class="modal-header">
-        <div><h2 class="modal-title" id="detailTitle">Message Details</h2><p class="modal-subtitle" id="detailReference">Customer submission</p></div>
-        <button class="modal-close-btn" id="closeModalBtn" type="button" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body feedback-detail-body">
-        <div class="feedback-detail-grid">
-          <div><span class="info-label">Customer</span><p class="feedback-detail-value" id="detailName">—</p></div>
-          <div><span class="info-label">Email</span><p class="feedback-detail-value" id="detailEmail">—</p></div>
-          <div><span class="info-label">Category</span><p class="feedback-detail-value" id="detailCategory">—</p></div>
-          <div><span class="info-label">Submitted</span><p class="feedback-detail-value" id="detailDate">—</p></div>
-        </div>
-        <div class="feedback-detail-section"><span class="info-label">Subject</span><h3 id="detailSubject">—</h3></div>
-        <div class="feedback-detail-section"><span class="info-label">Message</span><p id="detailMessage" class="feedback-message-text"></p></div>
-        <div class="feedback-status-editor">
-          <label for="detailStatus">Update status</label>
-          <select id="detailStatus" class="form-input"><option>Pending</option><option>In Progress</option><option>Resolved</option></select>
-        </div>
-        <p class="feedback-modal-error" id="modalError" role="alert" hidden></p>
-      </div>
-      <div class="modal-footer modal-footer--end"><button type="button" class="btn-cancel" id="cancelModalBtn">Close</button><button type="button" class="btn-primary" id="saveStatusBtn">Save Status</button></div>
-    </div>
-  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <div class="toast" id="toast" role="status" hidden></div>
   <script src="../js/admin_feedback_management.js"></script>
 </body>
 </html>
