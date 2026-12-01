@@ -31,7 +31,7 @@ body {
   background-color: var(--page-bg);
   color: var(--text-dark);
   min-height: 100vh;
-}s
+}
 
 .app-shell {
   display: flex;
@@ -215,10 +215,17 @@ body {
   transition: filter 0.25s ease;
 }
 
-/* Blurs ONLY the main content when modal is active */
+/* Keep top header & sidebar completely clear when modal opens */
+.top-header,
+.sidebar {
+  filter: none !important;
+}
+
 .main-wrapper.modal-open .main-content,
 .main-wrapper:has(#detailModal.is-visible) .main-content,
-.main-wrapper:has(#detailModal[aria-hidden="false"]) .main-content {
+.main-wrapper:has(#detailModal[aria-hidden="false"]) .main-content,
+body:has(#detailModal.is-visible) .main-content,
+body:has(#detailModal[aria-hidden="false"]) .main-content {
   filter: blur(5px);
   pointer-events: none;
   user-select: none;
@@ -512,13 +519,41 @@ body {
   text-align: right;
 }
 
-.empty-state {
+.empty-state,
+.feedback-list-empty {
   text-align: center;
   color: var(--text-muted);
   padding: 36px 18px !important;
 }
 
-/* Status & Category Badges (compatible with common JS badge classes) */
+.feedback-date {
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.feedback-customer strong {
+  display: block;
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.feedback-customer small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.feedback-subject {
+  font-weight: 600;
+  color: var(--text-dark);
+  max-width: 280px;
+}
+
+/* Status & Category Badges */
+.feedback-status,
 .pill,
 .status-pill,
 .badge {
@@ -532,18 +567,21 @@ body {
   white-space: nowrap;
 }
 
+.feedback-status--resolved,
 .pill--ok,
 .status-resolved {
   background-color: var(--green-bg);
   color: var(--green-text);
 }
 
+.feedback-status--pending,
 .pill--bad,
 .status-pending {
   background-color: var(--red-bg);
   color: var(--red-text);
 }
 
+.feedback-status--progress,
 .pill--active,
 .status-progress,
 .status-in-progress {
@@ -562,6 +600,7 @@ body {
   font-weight: 600;
 }
 
+.feedback-view-btn,
 .icon-btn,
 .btn-view {
   display: inline-flex;
@@ -571,7 +610,7 @@ body {
   border: 1px solid var(--border-soft);
   background: var(--white);
   color: var(--maroon-dark);
-  padding: 7px 12px;
+  padding: 7px 14px;
   border-radius: 8px;
   font-family: var(--font-sans);
   font-size: 12.5px;
@@ -580,6 +619,7 @@ body {
   transition: background-color 0.15s, border-color 0.15s;
 }
 
+.feedback-view-btn:hover,
 .icon-btn:hover,
 .btn-view:hover {
   border-color: var(--maroon-dark);
@@ -597,10 +637,15 @@ body {
   color: var(--text-muted);
 }
 
-/* ================= MODAL POPUP (SCOPED TO MAIN-WRAPPER) ================= */
-.modal-backdrop {
-  position: absolute;
-  inset: 0;
+/* ================= MODAL POPUP (EXCLUDES TOP HEADER & SIDEBAR) ================= */
+#detailModal.modal-backdrop {
+  position: fixed !important;
+  top: 72px !important;
+  left: 240px !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  height: auto !important;
   background-color: rgba(45, 36, 37, 0.35);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
@@ -608,23 +653,25 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 30;
+  z-index: 35 !important;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
-.modal-backdrop.is-visible,
-.modal-backdrop[aria-hidden="false"] {
+#detailModal.modal-backdrop.is-visible,
+#detailModal.modal-backdrop[aria-hidden="false"] {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 
-.modal-dialog.feedback-modal {
+#detailModal .modal-dialog.feedback-modal {
   background-color: var(--white);
   width: 100%;
   max-width: 620px;
-  max-height: calc(100vh - 120px);
+  max-height: 100%;
   border-radius: 16px;
   overflow: hidden;
   display: flex;
@@ -634,8 +681,8 @@ body {
   transition: transform 0.25s ease;
 }
 
-.modal-backdrop.is-visible .modal-dialog,
-.modal-backdrop[aria-hidden="false"] .modal-dialog {
+#detailModal.modal-backdrop.is-visible .modal-dialog,
+#detailModal.modal-backdrop[aria-hidden="false"] .modal-dialog {
   transform: translateY(0) scale(1);
 }
 
@@ -702,6 +749,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 18px;
+  min-height: 0;
   overflow-y: auto;
 }
 
@@ -828,6 +876,11 @@ body {
 @media (max-width: 768px) {
   .sidebar {
     display: none;
+  }
+
+  #detailModal.modal-backdrop {
+    left: 0 !important;
+    padding: 16px;
   }
 
   .main-content {

@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", async () => {
     // =====================================================
     // CONFIGURATION
@@ -56,63 +55,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     // =====================================================
-    // API REQUEST HELPER
-    // =====================================================
-
-    async function apiRequest(path, options = {}) {
-        const response = await fetch(`${API_BASE}${path}`, {
-            ...options,
-            credentials: "include",
-            headers: {
-                ...(options.body ? { "Content-Type": "application/json" } : {}),
-                ...options.headers
-            }
-        });
-
-        let result;
-
-        try {
-            result = await response.json();
-        } catch {
-            throw new Error("The server returned an invalid response.");
-        }
-
-        if (response.status === 401 || response.status === 403) {
-            window.location.href = "login.html";
-            throw new Error("Administrator authentication required.");
-        }
-
-        if (!response.ok) {
-            throw new Error(
-                result.message || `Request failed (${response.status}).`
-            );
-        }
-
-        return result;
-    }
-
-    // =====================================================
-    // AUTHENTICATION CHECK
-    // =====================================================
-
-    try {
-        await apiRequest("/api/auth/me");
-    } catch (error) {
-        console.error("Administrator authentication failed:", error);
-        return;
-    }
-
-    // =====================================================
-    // PAGE ELEMENTS
+    // PAGE ELEMENTS & MODAL MOUNTING
     // =====================================================
 
     const form = $("form");
     const mainWrapper = document.querySelector(".main-wrapper");
 
-    if (!form || !mainWrapper) {
-        console.error("Bread Management HTML elements are missing.");
-        return;
-    }
+    // Move modal overlays directly under <body> to match admin_bread_management.css
+    ["viewModal", "formModal"].forEach((modalId) => {
+        const modalEl = $(modalId);
+        if (modalEl && modalEl.parentElement !== document.body) {
+            document.body.appendChild(modalEl);
+        }
+    });
 
     // =====================================================
     // STATE
@@ -170,6 +125,42 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // =====================================================
+    // API REQUEST HELPER
+    // =====================================================
+
+    async function apiRequest(path, options = {}) {
+        const response = await fetch(`${API_BASE}${path}`, {
+            ...options,
+            credentials: "include",
+            headers: {
+                ...(options.body ? { "Content-Type": "application/json" } : {}),
+                ...options.headers
+            }
+        });
+
+        let result;
+
+        try {
+            result = await response.json();
+        } catch {
+            throw new Error("The server returned an invalid response.");
+        }
+
+        if (response.status === 401 || response.status === 403) {
+            window.location.href = "login.html";
+            throw new Error("Administrator authentication required.");
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                result.message || `Request failed (${response.status}).`
+            );
+        }
+
+        return result;
+    }
+
+    // =====================================================
     // LOGOUT
     // =====================================================
 
@@ -194,6 +185,102 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         });
     }
+
+    // =====================================================
+    // MODAL MANAGEMENT
+    // =====================================================
+
+    const openModals = [];
+
+    function openModal(element, trigger) {
+        if (!element) {
+            console.error("Modal element is missing from bread_management.html.");
+            return;
+        }
+
+        element._opener = trigger;
+
+        if (!openModals.includes(element)) {
+            openModals.push(element);
+        }
+
+        mainWrapper?.classList.add("modal-open");
+
+        element.hidden = false;
+        element.classList.add("is-visible");
+        element.setAttribute("aria-hidden", "false");
+    }
+
+    function closeModal(element) {
+        if (!element) return;
+
+        element.classList.remove("is-visible");
+        element.setAttribute("aria-hidden", "true");
+
+        const index = openModals.indexOf(element);
+
+        if (index > -1) {
+            openModals.splice(index, 1);
+        }
+
+        if (!openModals.length) {
+            mainWrapper?.classList.remove("modal-open");
+        }
+
+        element._opener?.focus?.();
+    }
+
+    document.querySelectorAll(".modal-backdrop").forEach((modal) => {
+        modal.addEventListener("click", (event) => {
+            if (
+                event.target === modal ||
+                event.target.closest("[data-close]") ||
+                event.target.closest(".modal-close-btn")
+            ) {
+                closeModal(modal);
+            }
+        });
+    });
+
+    document.addEventListener("keydown", (event) => {
+        const top = openModals[openModals.length - 1];
+
+        if (!top) return;
+
+        if (event.key === "Escape") {
+            closeModal(top);
+            return;
+        }
+
+        if (event.key === "Tab") {
+            const focusable = [
+                ...top.querySelectorAll(
+                    "button,input,select,textarea,a[href]"
+                )
+            ].filter((element) =>
+                !element.disabled &&
+                !element.hidden &&
+                element.type !== "file" &&
+                element.offsetParent !== null
+            );
+
+            if (!focusable.length) return;
+
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (
+                !event.shiftKey &&
+                document.activeElement === last
+            ) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
 
     // =====================================================
     // LOAD DATABASE DATA
@@ -223,28 +310,36 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function populateCatalogOptions() {
-        $("fCategory").innerHTML =
-            `<option value="all">All Categories (${categories.length})</option>` +
-            categories.map((category) =>
-                `<option value="${esc(category.name)}">${esc(category.name)}</option>`
-            ).join("");
+        if ($("fCategory")) {
+            $("fCategory").innerHTML =
+                `<option value="all">All Categories (${categories.length})</option>` +
+                categories.map((category) =>
+                    `<option value="${esc(category.name)}">${esc(category.name)}</option>`
+                ).join("");
+        }
 
-        $("fCat").innerHTML =
-            '<option value="">Select bread category</option>' +
-            categories.map((category) =>
-                `<option value="${esc(category.name)}">${esc(category.name)}</option>`
-            ).join("");
+        if ($("fCat")) {
+            $("fCat").innerHTML =
+                '<option value="">Select bread category</option>' +
+                categories.map((category) =>
+                    `<option value="${esc(category.name)}">${esc(category.name)}</option>`
+                ).join("");
+        }
 
-        $("fAllSel").innerHTML =
-            '<option value="">Applicable Allergens</option>' +
-            masterAllergens.map((allergen) =>
-                `<option value="${esc(allergen.name)}">${esc(allergen.name)}</option>`
-            ).join("");
+        if ($("fAllSel")) {
+            $("fAllSel").innerHTML =
+                '<option value="">Applicable Allergens</option>' +
+                masterAllergens.map((allergen) =>
+                    `<option value="${esc(allergen.name)}">${esc(allergen.name)}</option>`
+                ).join("");
+        }
 
-        $("ingList").innerHTML =
-            masterIngredients.map((ingredient) =>
-                `<option value="${esc(ingredient.name)}"></option>`
-            ).join("");
+        if ($("ingList")) {
+            $("ingList").innerHTML =
+                masterIngredients.map((ingredient) =>
+                    `<option value="${esc(ingredient.name)}"></option>`
+                ).join("");
+        }
     }
 
     // =====================================================
@@ -427,13 +522,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function render() {
-        $("sTotal").textContent = products.length;
+        if ($("sTotal")) $("sTotal").textContent = products.length;
 
         const completeCount = products.filter(isComplete).length;
 
-        $("sComplete").textContent = completeCount;
-        $("sIncomplete").textContent =
-            products.length - completeCount;
+        if ($("sComplete")) $("sComplete").textContent = completeCount;
+        if ($("sIncomplete")) $("sIncomplete").textContent = products.length - completeCount;
 
         const query = state.q.trim().toLowerCase().replace(/^#/, "");
 
@@ -461,71 +555,74 @@ document.addEventListener("DOMContentLoaded", async () => {
             state.page * PER_PAGE
         );
 
-        $("rows").innerHTML = pageProducts.map(rowHTML).join("");
+        if ($("rows")) $("rows").innerHTML = pageProducts.map(rowHTML).join("");
+        if ($("empty")) $("empty").hidden = filtered.length > 0;
 
-        $("empty").hidden = filtered.length > 0;
+        if ($("showing")) {
+            $("showing").innerHTML =
+                `Showing <b>${pageProducts.length}</b> of <b>${filtered.length}</b> Products`;
+        }
 
-        $("showing").innerHTML =
-            `Showing <b>${pageProducts.length}</b> of <b>${filtered.length}</b> Products`;
+        if ($("pages")) {
+            $("pages").innerHTML = `
+                <button type="button"
+                    data-page="${state.page - 1}"
+                    aria-label="Previous page"
+                    ${state.page === 1 ? "disabled" : ""}>
+                    &lsaquo;
+                </button>
 
-        $("pages").innerHTML = `
-            <button type="button"
-                data-page="${state.page - 1}"
-                aria-label="Previous page"
-                ${state.page === 1 ? "disabled" : ""}>
-                &lsaquo;
-            </button>
+                ${pageList(totalPages, state.page).map((number) =>
+                    number === "..."
+                        ? "<span>...</span>"
+                        : `
+                            <button type="button"
+                                data-page="${number}"
+                                class="${number === state.page ? "is-on" : ""}"
+                                ${number === state.page ? 'aria-current="page"' : ""}>
+                                ${number}
+                            </button>
+                        `
+                ).join("")}
 
-            ${pageList(totalPages, state.page).map((number) =>
-                number === "..."
-                    ? "<span>...</span>"
-                    : `
-                        <button type="button"
-                            data-page="${number}"
-                            class="${number === state.page ? "is-on" : ""}"
-                            ${number === state.page ? 'aria-current="page"' : ""}>
-                            ${number}
-                        </button>
-                    `
-            ).join("")}
-
-            <button type="button"
-                data-page="${state.page + 1}"
-                aria-label="Next page"
-                ${state.page === totalPages ? "disabled" : ""}>
-                &rsaquo;
-            </button>
-        `;
+                <button type="button"
+                    data-page="${state.page + 1}"
+                    aria-label="Next page"
+                    ${state.page === totalPages ? "disabled" : ""}>
+                    &rsaquo;
+                </button>
+            `;
+        }
     }
 
     // =====================================================
-    // FILTERS AND SEARCH
+    // FILTERS, SEARCH & ACTION TRIGGERS
     // =====================================================
 
-    $("search").addEventListener("input", (event) => {
+    $("search")?.addEventListener("input", (event) => {
         state.q = event.target.value;
         state.page = 1;
         render();
     });
 
-    $("fCategory").addEventListener("change", (event) => {
+    $("fCategory")?.addEventListener("change", (event) => {
         state.cat = event.target.value;
         state.page = 1;
         render();
     });
 
-    $("fStatus").addEventListener("change", (event) => {
+    $("fStatus")?.addEventListener("change", (event) => {
         state.status = event.target.value;
         state.page = 1;
         render();
     });
 
-    $("fSort").addEventListener("change", (event) => {
+    $("fSort")?.addEventListener("change", (event) => {
         state.sort = event.target.value;
         render();
     });
 
-    $("pages").addEventListener("click", (event) => {
+    $("pages")?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-page]");
 
         if (!button || button.disabled) return;
@@ -534,115 +631,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         render();
     });
 
-    $("rows").addEventListener("click", (event) => {
-    const viewButton = event.target.closest("[data-view]");
-    const editButton = event.target.closest("[data-edit]");
+    $("rows")?.addEventListener("click", (event) => {
+        const viewButton = event.target.closest("[data-view]");
+        const editButton = event.target.closest("[data-edit]");
 
-    console.log("Table click detected:", event.target);
-    console.log("View button:", viewButton);
-    console.log("Edit button:", editButton);
-
-    if (viewButton) {
-        console.log("Opening View modal");
-        openView(Number(viewButton.dataset.view), viewButton);
-    } else if (editButton) {
-        console.log("Opening Edit modal");
-        console.log("Product ID:", editButton.dataset.edit);
-
-        openForm("edit", Number(editButton.dataset.edit), editButton);
-    }
-});
-
-    $("addBtn").addEventListener("click", (event) => {
-        openForm("add", null, event.currentTarget);
+        if (viewButton) {
+            openView(Number(viewButton.dataset.view), viewButton);
+        } else if (editButton) {
+            openForm("edit", Number(editButton.dataset.edit), editButton);
+        }
     });
 
-    // =====================================================
-    // MODAL MANAGEMENT
-    // =====================================================
+    const addButton =
+        $("addBtn") ||
+        document.querySelector(".page-header .btn-primary");
 
-    const openModals = [];
-
-    function openModal(element, trigger) {
-        element._opener = trigger;
-
-        openModals.push(element);
-
-        mainWrapper.classList.add("modal-open");
-
-        element.classList.add("is-visible");
-        element.setAttribute("aria-hidden", "false");
-    }
-
-    function closeModal(element) {
-        if (!element) return;
-
-        element.classList.remove("is-visible");
-        element.setAttribute("aria-hidden", "true");
-
-        const index = openModals.indexOf(element);
-
-        if (index > -1) {
-            openModals.splice(index, 1);
-        }
-
-        if (!openModals.length) {
-            mainWrapper.classList.remove("modal-open");
-        }
-
-        element._opener?.focus?.();
-    }
-
-    document.querySelectorAll(".modal-backdrop").forEach((modal) => {
-        modal.addEventListener("click", (event) => {
-            if (
-                event.target === modal ||
-                event.target.closest("[data-close]")
-            ) {
-                closeModal(modal);
-            }
+    if (addButton) {
+        addButton.addEventListener("click", (event) => {
+            openForm("add", null, event.currentTarget);
         });
-    });
-
-    document.addEventListener("keydown", (event) => {
-        const top = openModals[openModals.length - 1];
-
-        if (!top) return;
-
-        if (event.key === "Escape") {
-            closeModal(top);
-            return;
-        }
-
-        if (event.key === "Tab") {
-            const focusable = [
-                ...top.querySelectorAll(
-                    "button,input,select,textarea,a[href]"
-                )
-            ].filter((element) =>
-                !element.disabled &&
-                !element.hidden &&
-                element.type !== "file" &&
-                element.offsetParent !== null
-            );
-
-            if (!focusable.length) return;
-
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-
-            if (event.shiftKey && document.activeElement === first) {
-                event.preventDefault();
-                last.focus();
-            } else if (
-                !event.shiftKey &&
-                document.activeElement === last
-            ) {
-                event.preventDefault();
-                first.focus();
-            }
-        }
-    });
+    } else {
+        console.error("Add New Bread button (#addBtn) was not found in HTML.");
+    }
 
     // =====================================================
     // VIEW PRODUCT
@@ -655,101 +665,97 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         viewing = product;
 
-        $("vStatus").textContent = product.status;
+        if ($("vStatus")) {
+            $("vStatus").textContent = product.status;
+            $("vStatus").className =
+                "status-pill-soft" +
+                (product.status === "Active"
+                    ? ""
+                    : " status-pill-soft--inactive");
+        }
 
-        $("vStatus").className =
-            "status-pill-soft" +
-            (product.status === "Active"
-                ? ""
-                : " status-pill-soft--inactive");
+        if ($("vName")) $("vName").textContent = product.name;
+        if ($("vCat")) $("vCat").textContent = product.cat || "Uncategorized";
+        if ($("vDesc")) $("vDesc").textContent = product.desc || "No description provided.";
+        if ($("vImg")) $("vImg").style.cssText = imageStyle(product);
+        if ($("vImgName")) $("vImgName").textContent = baseName(product);
+        if ($("vImgMeta")) $("vImgMeta").textContent = product.imageMeta || "";
 
-        $("vName").textContent = product.name;
-        $("vCat").textContent = product.cat || "Uncategorized";
+        if ($("vImgStatus")) {
+            $("vImgStatus").textContent =
+                product.status === "Active"
+                    ? "● Active — Visible on catalog"
+                    : "● Inactive — Hidden from catalog";
+        }
 
-        $("vDesc").textContent =
-            product.desc || "No description provided.";
+        if ($("vCode")) $("vCode").textContent = product.code;
+        if ($("vAdded")) $("vAdded").textContent = fmtDate(product.added);
+        if ($("vUpdated")) $("vUpdated").textContent = fmtDate(product.updated);
 
-        $("vImg").style.cssText = imageStyle(product);
+        if ($("vIngCount")) {
+            $("vIngCount").textContent =
+                `${product.ingredients.length} Item${product.ingredients.length === 1 ? "" : "s"}`;
+        }
 
-        $("vImgName").textContent = baseName(product);
-        $("vImgMeta").textContent = product.imageMeta || "";
+        if ($("vIngs")) {
+            $("vIngs").innerHTML = product.ingredients.length
+                ? product.ingredients.map((ingredient) =>
+                    `<span class="ing">${esc(ingredient)}</span>`
+                ).join("")
+                : '<span class="fine">No ingredients recorded.</span>';
+        }
 
-        $("vImgStatus").textContent =
-            product.status === "Active"
-                ? "● Active — Visible on catalog"
-                : "● Inactive — Hidden from catalog";
+        if ($("vVerify")) {
+            $("vVerify").className = "status-pill-soft status-pill-soft--grey";
+            $("vVerify").textContent = `Status: ${product.verify}`;
+            $("vVerify").classList.toggle("is-ok", product.verify === "Verified");
+        }
 
-        $("vCode").textContent = product.code;
+        if ($("vAlls")) {
+            $("vAlls").innerHTML = product.allergens.length
+                ? product.allergens.map((allergen) =>
+                    `<span class="tagx tagx--red">&#10033; ${esc(allergen)}</span>`
+                ).join("")
+                : '<span class="tagx tagx--none">No allergens recorded</span>';
+        }
 
-        $("vAdded").textContent = fmtDate(product.added);
-        $("vUpdated").textContent = fmtDate(product.updated);
-
-        $("vIngCount").textContent =
-            `${product.ingredients.length} Item${product.ingredients.length === 1 ? "" : "s"}`;
-
-        $("vIngs").innerHTML = product.ingredients.length
-            ? product.ingredients.map((ingredient) =>
-                `<span class="ing">${esc(ingredient)}</span>`
-            ).join("")
-            : '<span class="fine">No ingredients recorded.</span>';
-
-        $("vVerify").className =
-            "status-pill-soft status-pill-soft--grey";
-
-        $("vVerify").textContent = `Status: ${product.verify}`;
-
-        $("vVerify").classList.toggle(
-            "is-ok",
-            product.verify === "Verified"
-        );
-
-        $("vAlls").innerHTML = product.allergens.length
-            ? product.allergens.map((allergen) =>
-                `<span class="tagx tagx--red">&#10033; ${esc(allergen)}</span>`
-            ).join("")
-            : '<span class="tagx tagx--none">No allergens recorded</span>';
-
-        $("vCross").textContent =
-            product.cross || "No cross-contact information recorded.";
+        if ($("vCross")) {
+            $("vCross").textContent =
+                product.cross || "No cross-contact information recorded.";
+        }
 
         const servingMatch =
             /^(.*?)\s*\((.*)\)$/.exec(product.serving || "");
 
-        $("vServ").textContent = servingMatch
-            ? servingMatch[1]
-            : product.serving || "—";
+        if ($("vServ")) {
+            $("vServ").textContent = servingMatch
+                ? servingMatch[1]
+                : product.serving || "—";
+        }
 
-        $("vServSub").textContent = servingMatch
-            ? servingMatch[2]
-            : "per portion";
+        if ($("vServSub")) {
+            $("vServSub").textContent = servingMatch
+                ? servingMatch[2]
+                : "per portion";
+        }
 
-        $("vKcal").textContent =
-            has(product.kcal) ? product.kcal : "—";
-
-        $("vSugar").textContent =
-            has(product.sugar) ? `${product.sugar} g` : "—";
-            $("vProtein").textContent =
-    has(product.protein) ? product.protein : "—";
-
-$("vFat").textContent =
-    has(product.fat) ? product.fat : "—";
-
-$("vFiber").textContent =
-    has(product.fiber) ? product.fiber : "—";
-
-$("vSodium").textContent =
-    has(product.sodium) ? product.sodium : "—";
+        if ($("vKcal")) $("vKcal").textContent = has(product.kcal) ? product.kcal : "—";
+        if ($("vSugar")) $("vSugar").textContent = has(product.sugar) ? `${product.sugar} g` : "—";
+        if ($("vProtein")) $("vProtein").textContent = has(product.protein) ? product.protein : "—";
+        if ($("vFat")) $("vFat").textContent = has(product.fat) ? product.fat : "—";
+        if ($("vFiber")) $("vFiber").textContent = has(product.fiber) ? product.fiber : "—";
+        if ($("vSodium")) $("vSodium").textContent = has(product.sodium) ? product.sodium : "—";
 
         openModal($("viewModal"), trigger);
 
-        $("viewModal").querySelector(".modal-close-btn")?.focus();
+        $("viewModal")?.querySelector(".modal-close-btn")?.focus();
     }
 
-    $("vEdit").addEventListener("click", () => {
+    $("vEdit")?.addEventListener("click", () => {
         if (!viewing) return;
 
         const id = viewing.id;
-        const opener = $("viewModal")._opener;
+        const opener = $("viewModal")?._opener;
 
         closeModal($("viewModal"));
 
@@ -761,6 +767,8 @@ $("vSodium").textContent =
     // =====================================================
 
     function clearErrors() {
+        if (!form) return;
+
         form.querySelectorAll(".field-error").forEach((element) => {
             element.textContent = "";
         });
@@ -772,7 +780,7 @@ $("vSodium").textContent =
 
     function setErr(key, message, inputId) {
         const errorElement =
-            form.querySelector(`[data-err="${key}"]`);
+            form?.querySelector(`[data-err="${key}"]`);
 
         if (errorElement) {
             errorElement.textContent = message;
@@ -784,69 +792,76 @@ $("vSodium").textContent =
     }
 
     function renderChips() {
-        $("fIngs").innerHTML = fs.ingredients.length
-            ? fs.ingredients.map((ingredient, index) => `
-                <span class="chip">
-                    ${esc(ingredient)}
-                    <button type="button"
-                        data-rm-ing="${index}"
-                        aria-label="Remove ${esc(ingredient)}">
-                        &times;
-                    </button>
-                </span>
-            `).join("")
-            : `
-                <span class="empty-note">
-                    No ingredients added yet. Select from the master list above.
-                </span>
-            `;
+        if ($("fIngs")) {
+            $("fIngs").innerHTML = fs.ingredients.length
+                ? fs.ingredients.map((ingredient, index) => `
+                    <span class="chip">
+                        ${esc(ingredient)}
+                        <button type="button"
+                            data-rm-ing="${index}"
+                            aria-label="Remove ${esc(ingredient)}">
+                            &times;
+                        </button>
+                    </span>
+                `).join("")
+                : `
+                    <span class="empty-note">
+                        No ingredients added yet. Select from the master list above.
+                    </span>
+                `;
+        }
 
-        $("fAlls").innerHTML = fs.allergens.length
-            ? fs.allergens.map((allergen, index) => `
-                <span class="chip chip--red">
-                    &#9888; ${esc(allergen)}
-                    <button type="button"
-                        data-rm-all="${index}"
-                        aria-label="Remove ${esc(allergen)}">
-                        &times;
-                    </button>
-                </span>
-            `).join("")
-            : '<span class="empty-note">No allergens selected.</span>';
+        if ($("fAlls")) {
+            $("fAlls").innerHTML = fs.allergens.length
+                ? fs.allergens.map((allergen, index) => `
+                    <span class="chip chip--red">
+                        &#9888; ${esc(allergen)}
+                        <button type="button"
+                            data-rm-all="${index}"
+                            aria-label="Remove ${esc(allergen)}">
+                            &times;
+                        </button>
+                    </span>
+                `).join("")
+                : '<span class="empty-note">No allergens selected.</span>';
+        }
     }
 
     function renderImage() {
         const thumbnail = $("fThumb");
 
-        if (fs.previewUrl) {
-            thumbnail.style.backgroundImage =
-                `url("${fs.previewUrl}")`;
-
-            thumbnail.innerHTML = "";
-        } else if (fs.image) {
-            thumbnail.style.backgroundImage =
-                `url("${fs.image}")`;
-
-            thumbnail.innerHTML = "";
-        } else {
-            thumbnail.style.backgroundImage = "";
-            thumbnail.innerHTML = "<span>No photo</span>";
+        if (thumbnail) {
+            if (fs.previewUrl) {
+                thumbnail.style.backgroundImage = `url("${fs.previewUrl}")`;
+                thumbnail.innerHTML = "";
+            } else if (fs.image) {
+                thumbnail.style.backgroundImage = `url("${fs.image}")`;
+                thumbnail.innerHTML = "";
+            } else {
+                thumbnail.style.backgroundImage = "";
+                thumbnail.innerHTML = "<span>No photo</span>";
+            }
         }
 
-        $("fChoose").innerHTML =
-            fs.image || fs.previewUrl
-                ? "&#8635; Replace"
-                : "&#8682; Choose Image";
+        if ($("fChoose")) {
+            $("fChoose").innerHTML =
+                fs.image || fs.previewUrl
+                    ? "&#8635; Replace"
+                    : "&#8682; Choose Image";
+        }
 
-        $("fRemoveImg").hidden =
-            !fs.image && !fs.previewUrl;
+        if ($("fRemoveImg")) {
+            $("fRemoveImg").hidden = !fs.image && !fs.previewUrl;
+        }
 
-        $("fImgInfo").textContent =
-            fs.selectedFile
-                ? `${fs.selectedFile.name} · Preview only — image hosting not connected yet`
-                : fs.image
-                    ? [fs.imageName, fs.imageMeta].filter(Boolean).join(" · ")
-                    : "Supported formats: JPG, PNG, WebP · Max 5MB";
+        if ($("fImgInfo")) {
+            $("fImgInfo").textContent =
+                fs.selectedFile
+                    ? `${fs.selectedFile.name} · Preview only — image hosting not connected yet`
+                    : fs.image
+                        ? [fs.imageName, fs.imageMeta].filter(Boolean).join(" · ")
+                        : "Supported formats: JPG, PNG, WebP · Max 5MB";
+        }
     }
 
     function openForm(mode, id, trigger) {
@@ -859,7 +874,7 @@ $("vSodium").textContent =
             return;
         }
 
-        form.reset();
+        form?.reset();
         clearErrors();
 
         if (fs?.previewUrl) {
@@ -867,55 +882,71 @@ $("vSodium").textContent =
         }
 
         fs = {
-    mode,
-    id,
-    ingredients: [...(product?.ingredients || [])],
-    allergens: [...(product?.allergens || [])],
-    image: product?.image || "",
-    imageName: product?.imageName || "",
-    imageMeta: product?.imageMeta || "",
-    imageRemoved: false,
-    previewUrl: null,
-    selectedFile: null
-};
+            mode,
+            id,
+            ingredients: [...(product?.ingredients || [])],
+            allergens: [...(product?.allergens || [])],
+            image: product?.image || "",
+            imageName: product?.imageName || "",
+            imageMeta: product?.imageMeta || "",
+            imageRemoved: false,
+            previewUrl: null,
+            selectedFile: null
+        };
 
-        $("fTitle").firstChild.textContent =
+        const titleEl = $("fTitle");
+        const skuEl = $("fSku");
+        const titleLabel =
             mode === "edit"
                 ? "Edit Bread Details "
                 : "Add New Bread Product ";
 
-        $("fSku").hidden = mode !== "edit";
+        if (titleEl) {
+            if (skuEl && titleEl.contains(skuEl)) {
+                const firstNode = titleEl.firstChild;
+                if (firstNode && firstNode.nodeType === Node.TEXT_NODE) {
+                    firstNode.textContent = titleLabel;
+                } else {
+                    titleEl.insertBefore(document.createTextNode(titleLabel), skuEl);
+                }
+            } else {
+                titleEl.textContent = titleLabel.trim();
+            }
+        }
 
-        $("fSku").textContent =
-            mode === "edit"
-                ? `SKU #${product.code}`
-                : "";
+        if (skuEl) {
+            skuEl.hidden = mode !== "edit";
+            skuEl.textContent = mode === "edit" ? `SKU #${product.code}` : "";
+        }
 
-        $("fSub").textContent =
-            mode === "edit"
-                ? "Update the product information in the bread catalog."
-                : "Add a new product to the bread catalog.";
+        if ($("fSub")) {
+            $("fSub").textContent =
+                mode === "edit"
+                    ? "Update the product information in the bread catalog."
+                    : "Add a new product to the bread catalog.";
+        }
 
-        $("fSave").innerHTML =
-            SAVE_ICON +
-            `<span>${mode === "edit" ? "Save Changes" : "Save Product"}</span>`;
+        if ($("fSave")) {
+            $("fSave").innerHTML =
+                SAVE_ICON +
+                `<span>${mode === "edit" ? "Save Changes" : "Save Product"}</span>`;
+        }
 
         if (product) {
-            $("fName").value = product.name;
-            $("fCat").value = product.cat || "";
-            $("fDesc").value = product.desc || "";
-            $("fCross").value = product.cross || "";
-            $("fVerify").value = product.verify || "Unknown";
+            if ($("fName")) $("fName").value = product.name;
+            if ($("fCat")) $("fCat").value = product.cat || "";
+            if ($("fDesc")) $("fDesc").value = product.desc || "";
+            if ($("fCross")) $("fCross").value = product.cross || "";
+            if ($("fVerify")) $("fVerify").value = product.verify || "Unknown";
+            if ($("nServ")) $("nServ").value = product.serving || "";
 
-            $("nServ").value = product.serving || "";
-
-            Object.entries(NUM_IDS).forEach(([key, id]) => {
-                $(id).value = has(product[key])
-                    ? product[key]
-                    : "";
+            Object.entries(NUM_IDS).forEach(([key, inputId]) => {
+                if ($(inputId)) {
+                    $(inputId).value = has(product[key]) ? product[key] : "";
+                }
             });
 
-            const statusRadio = form.querySelector(
+            const statusRadio = form?.querySelector(
                 `[name="status"][value="${product.status}"]`
             );
 
@@ -923,7 +954,7 @@ $("vSodium").textContent =
                 statusRadio.checked = true;
             }
         } else {
-            const activeRadio = form.querySelector(
+            const activeRadio = form?.querySelector(
                 '[name="status"][value="Active"]'
             );
 
@@ -932,16 +963,16 @@ $("vSodium").textContent =
             }
         }
 
-        $("fIngInput").value = "";
-        $("fAllSel").value = "";
-        $("fFile").value = "";
+        if ($("fIngInput")) $("fIngInput").value = "";
+        if ($("fAllSel")) $("fAllSel").value = "";
+        if ($("fFile")) $("fFile").value = "";
 
         renderChips();
         renderImage();
 
         openModal($("formModal"), trigger);
 
-        $("fName").focus();
+        $("fName")?.focus();
     }
 
     // =====================================================
@@ -949,7 +980,7 @@ $("vSodium").textContent =
     // =====================================================
 
     function addIngredient() {
-        const raw = $("fIngInput").value.trim();
+        const raw = $("fIngInput")?.value.trim();
 
         if (!raw) return;
 
@@ -967,16 +998,16 @@ $("vSodium").textContent =
             fs.ingredients.push(match.name);
         }
 
-        $("fIngInput").value = "";
+        if ($("fIngInput")) $("fIngInput").value = "";
 
         renderChips();
 
-        $("fIngInput").focus();
+        $("fIngInput")?.focus();
     }
 
-    $("fIngAdd").addEventListener("click", addIngredient);
+    $("fIngAdd")?.addEventListener("click", addIngredient);
 
-    $("fIngInput").addEventListener("keydown", (event) => {
+    $("fIngInput")?.addEventListener("keydown", (event) => {
         if (event.key === "Enter") {
             event.preventDefault();
             addIngredient();
@@ -987,8 +1018,8 @@ $("vSodium").textContent =
     // ALLERGEN CHIPS
     // =====================================================
 
-    $("fAllAdd").addEventListener("click", () => {
-        const value = $("fAllSel").value;
+    $("fAllAdd")?.addEventListener("click", () => {
+        const value = $("fAllSel")?.value;
 
         if (!value) {
             toast("Select an allergen first.");
@@ -999,12 +1030,12 @@ $("vSodium").textContent =
             fs.allergens.push(value);
         }
 
-        $("fAllSel").value = "";
+        if ($("fAllSel")) $("fAllSel").value = "";
 
         renderChips();
     });
 
-    $("fIngs").addEventListener("click", (event) => {
+    $("fIngs")?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-rm-ing]");
 
         if (!button) return;
@@ -1014,7 +1045,7 @@ $("vSodium").textContent =
         renderChips();
     });
 
-    $("fAlls").addEventListener("click", (event) => {
+    $("fAlls")?.addEventListener("click", (event) => {
         const button = event.target.closest("[data-rm-all]");
 
         if (!button) return;
@@ -1026,36 +1057,36 @@ $("vSodium").textContent =
 
     // =====================================================
     // IMAGE PREVIEW
-    // Image hosting will be added later.
     // =====================================================
 
-    $("fChoose").addEventListener("click", () => {
-        $("fFile").click();
+    $("fChoose")?.addEventListener("click", () => {
+        $("fFile")?.click();
     });
 
-    $("fRemoveImg").addEventListener("click", () => {
-    if (fs.previewUrl) {
-        URL.revokeObjectURL(fs.previewUrl);
+    $("fRemoveImg")?.addEventListener("click", () => {
+        if (fs.previewUrl) {
+            URL.revokeObjectURL(fs.previewUrl);
         }
-            fs.image = "";
-            fs.imageName = "";
-            fs.imageMeta = "";
-            fs.imageRemoved = true;
-            fs.previewUrl = null;
-            fs.selectedFile = null;
 
-            $("fFile").value = "";
+        fs.image = "";
+        fs.imageName = "";
+        fs.imageMeta = "";
+        fs.imageRemoved = true;
+        fs.previewUrl = null;
+        fs.selectedFile = null;
+
+        if ($("fFile")) $("fFile").value = "";
 
         renderImage();
-        });
+    });
 
-    $("fFile").addEventListener("change", (event) => {
+    $("fFile")?.addEventListener("change", (event) => {
         const file = event.target.files[0];
 
         if (!file) return;
 
         const errorElement =
-            form.querySelector('[data-err="image"]');
+            form?.querySelector('[data-err="image"]');
 
         if (errorElement) {
             errorElement.textContent = "";
@@ -1089,15 +1120,15 @@ $("vSodium").textContent =
     // SAVE PRODUCT
     // =====================================================
 
-    form.addEventListener("submit", async (event) => {
+    form?.addEventListener("submit", async (event) => {
         event.preventDefault();
 
         if (!fs) return;
 
         clearErrors();
 
-        const name = $("fName").value.trim();
-        const category = $("fCat").value;
+        const name = $("fName")?.value.trim() || "";
+        const category = $("fCat")?.value || "";
 
         let valid = true;
 
@@ -1128,8 +1159,8 @@ $("vSodium").textContent =
 
         const nutrition = {};
 
-        for (const [key, id] of Object.entries(NUM_IDS)) {
-            const raw = $(id).value.trim();
+        for (const [key, inputId] of Object.entries(NUM_IDS)) {
+            const raw = $(inputId)?.value.trim() ?? "";
 
             if (raw === "") {
                 nutrition[key] = null;
@@ -1142,7 +1173,7 @@ $("vSodium").textContent =
                 setErr(
                     "nutri",
                     "Nutrition values must be zero or greater.",
-                    id
+                    inputId
                 );
 
                 valid = false;
@@ -1175,31 +1206,31 @@ $("vSodium").textContent =
             sub: fs.mode === "edit"
                 ? products.find((item) => item.id === fs.id)?.sub || ""
                 : "",
-            desc: $("fDesc").value.trim(),
+            desc: $("fDesc")?.value.trim() || "",
             ingredients: [...fs.ingredients],
             allergens: [...fs.allergens],
             image: fs.imageRemoved ? null : undefined,
             imageName: fs.imageRemoved ? null : undefined,
             imageMeta: fs.imageRemoved ? null : undefined,
-            cross: $("fCross").value.trim(),
-            verify: $("fVerify").value,
-            serving: $("nServ").value.trim(),
+            cross: $("fCross")?.value.trim() || "",
+            verify: $("fVerify")?.value || "Unknown",
+            serving: $("nServ")?.value.trim() || "",
             status,
             ...nutrition
         };
 
         const saveButton = $("fSave");
+        const originalButtonHTML = saveButton?.innerHTML || "";
 
-        saveButton.disabled = true;
-
-        const originalButtonHTML = saveButton.innerHTML;
-
-        saveButton.innerHTML = "Saving...";
+        if (saveButton) {
+            saveButton.disabled = true;
+            saveButton.innerHTML = "Saving...";
+        }
 
         try {
             const isEditing = fs.mode === "edit";
 
-            const result = await apiRequest(
+            await apiRequest(
                 isEditing
                     ? `/api/admin/products/${fs.id}`
                     : "/api/admin/products",
@@ -1218,7 +1249,7 @@ $("vSodium").textContent =
             state.sort = "updated";
             state.page = 1;
 
-            $("fSort").value = "updated";
+            if ($("fSort")) $("fSort").value = "updated";
 
             await loadProducts();
 
@@ -1233,28 +1264,27 @@ $("vSodium").textContent =
                     "Image preview was not uploaded. Image hosting is a later step."
                 );
             }
-
         } catch (error) {
             console.error("Product save failed:", error);
-
             toast(error.message || "Unable to save product.");
-
         } finally {
-            saveButton.disabled = false;
-            saveButton.innerHTML = originalButtonHTML;
+            if (saveButton) {
+                saveButton.disabled = false;
+                saveButton.innerHTML = originalButtonHTML;
+            }
         }
     });
 
     // =====================================================
-    // INITIAL PAGE LOAD
+    // AUTHENTICATION CHECK & INITIAL PAGE LOAD
     // =====================================================
 
     try {
+        await apiRequest("/api/auth/me");
         await loadCatalog();
         await loadProducts();
 
         console.log("Bread Management connected to PostgreSQL.");
-
     } catch (error) {
         console.error("Bread Management initialization failed:", error);
 

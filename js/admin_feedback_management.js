@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const $ = (id) => document.getElementById(id);
 
   const shell = document.querySelector(".app-shell");
+  const mainWrapper = document.querySelector(".main-wrapper");
   const rows = $("feedbackRows");
   const modal = $("detailModal");
   const searchInput = $("searchInput");
@@ -10,8 +11,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const categoryFilter = $("categoryFilter");
   const toast = $("toast");
 
+  // Keep #detailModal inside .main-wrapper so the header and sidebar stay clear
+  if (mainWrapper && modal && modal.parentElement !== mainWrapper) {
+    mainWrapper.appendChild(modal);
+  }
+
   let allFeedback = [];
   let selectedFeedbackId = null;
+  let lastTrigger = null;
   let toastTimer = null;
 
   async function apiRequest(endpoint, options = {}) {
@@ -102,7 +109,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <tr>
           <td class="feedback-date">${escapeHtml(formatDate(item.createdAt))}</td>
           <td><div class="feedback-customer"><strong>${escapeHtml(item.customerName)}</strong><small>${escapeHtml(item.customerEmail)}</small></div></td>
-          <td>${escapeHtml(item.category)}</td>
+          <td><span class="category-pill">${escapeHtml(item.category)}</span></td>
           <td class="feedback-subject">${escapeHtml(item.subject)}</td>
           <td><span class="feedback-status ${statusClass(item.status)}">${escapeHtml(item.status)}</span></td>
           <td class="ta-r"><button class="feedback-view-btn" type="button" data-open-feedback="${Number(item.id)}">View</button></td>
@@ -126,8 +133,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function openDetail(item) {
+  function openDetail(item, trigger = null) {
     selectedFeedbackId = item.id;
+    lastTrigger = trigger;
     $("detailReference").textContent = `Submission #${item.id}`;
     $("detailName").textContent = item.customerName || "—";
     $("detailEmail").textContent = item.customerEmail || "—";
@@ -137,6 +145,8 @@ document.addEventListener("DOMContentLoaded", () => {
     $("detailMessage").textContent = item.message || "";
     $("detailStatus").value = item.status;
     $("modalError").hidden = true;
+
+    mainWrapper?.classList.add("modal-open");
     modal.classList.add("is-visible");
     modal.setAttribute("aria-hidden", "false");
     $("closeModalBtn").focus();
@@ -145,14 +155,16 @@ document.addEventListener("DOMContentLoaded", () => {
   function closeDetail() {
     modal.classList.remove("is-visible");
     modal.setAttribute("aria-hidden", "true");
+    mainWrapper?.classList.remove("modal-open");
     selectedFeedbackId = null;
+    lastTrigger?.focus?.();
   }
 
   rows.addEventListener("click", (event) => {
     const button = event.target.closest("[data-open-feedback]");
     if (!button) return;
     const item = allFeedback.find((entry) => entry.id === Number(button.dataset.openFeedback));
-    if (item) openDetail(item);
+    if (item) openDetail(item, button);
   });
 
   async function saveStatus() {
@@ -174,11 +186,9 @@ document.addEventListener("DOMContentLoaded", () => {
       renderRows();
       closeDetail();
       showToast(result.message || "Feedback status saved.");
-
     } catch (error) {
       $("modalError").textContent = error.message;
       $("modalError").hidden = false;
-
     } finally {
       button.disabled = false;
     }
@@ -214,4 +224,4 @@ document.addEventListener("DOMContentLoaded", () => {
     console.error("Admin authentication failed:", error);
     window.location.href = "login.html";
   });
-});
+});ss
