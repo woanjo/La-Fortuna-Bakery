@@ -8,23 +8,21 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
-
-    <!-- Reuse the established admin visual system, then add this page's styles. -->
-    <link rel="stylesheet" href="../css/admin_bread_management.css" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../css/admin_ingredient_management.css" />
 </head>
 <body>
     <div class="app-shell" style="visibility: hidden;">
+        <!-- Top Header -->
         <header class="top-header">
             <div class="brand-area">
                 <div class="brand-logo" aria-label="La Fortuna Bakeshop logo">
-                    <span>LA FORTUNA</span>
+                    <span>La Fortuna</span>
                     <small>BAKESHOP</small>
                 </div>
-                <div>
-                    <div class="brand-title">La Fortuna Bakeshop</div>
-                    <div class="brand-subtitle">ADMINISTRATION PORTAL</div>
+                <div class="brand-text">
+                    <h1 class="brand-title">LA FORTUNA BAKESHOP</h1>
+                    <p class="brand-subtitle">SYSTEM ADMINISTRATION PORTAL</p>
                 </div>
             </div>
 
@@ -32,9 +30,9 @@
                 <div class="header-divider"></div>
                 <div class="admin-badge">
                     <div class="admin-badge-icon" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                            <circle cx="12" cy="7" r="4" />
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
                         </svg>
                     </div>
                     <div class="admin-badge-info">
@@ -45,49 +43,79 @@
             </div>
         </header>
 
+        <!-- Workspace Container -->
         <div class="workspace">
-            <aside class="sidebar">
-                <nav class="sidebar-nav" aria-label="Admin navigation">
-                    <a href="dashboard.html" class="nav-item">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-                        <span>Dashboard</span>
-                    </a>
-                    <a href="bread_management.html" class="nav-item">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 0 1 16 0v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M8 10v2m4-4v3m4-1v2"/></svg>
-                        <span>Bread Management</span>
-                    </a>
-                    <a href="ingredient_management.html" class="nav-item active" aria-current="page">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3 4-6 7.1-6 11a6 6 0 0 0 12 0c0-3.9-3-7-6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg>
-                        <span>Ingredient Management</span>
-                    </a>
-                    <a href="feedback_management.html" class="nav-item">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8A8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
-                        <span>Feedback &amp; Inquiries</span>
-                    </a>
-                    <a href="account_settings.html" class="nav-item">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/></svg>
-                        <span>Account Settings</span>
-                    </a>
-                </nav>
+            <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <nav class="sidebar-nav">
+            <a href="dashboard.html" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="bread_management.html" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                </svg>
+                <span>Bread Management</span>
+            </a>
+            <a href="ingredient_management.html" class="nav-item active">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                <polyline points="2 17 12 22 22 17"></polyline>
+                <polyline points="2 12 12 17 22 12"></polyline>
+                </svg>
+                <span>Ingredient Management</span>
+            </a>
+            <a href="feedback_management.html" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                <line x1="8" y1="9" x2="16" y2="9"></line>
+                <line x1="8" y1="13" x2="14" y2="13"></line>
+                </svg>
+                <span>Feedback &amp; Inquiries</span>
+            </a>
+            <a href="account_settings.html" class="nav-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Account Settings</span>
+            </a>
+            </nav>
 
-                <div class="sidebar-footer">
-                    <a href="#" id="logoutBtn" class="nav-item logout-item">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
-                        <span>Logout</span>
-                    </a>
-                </div>
-            </aside>
+            <div class="sidebar-footer">
+            <a href="login.html" id="logoutBtn" class="nav-item logout-item">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+                </svg>
+                <span>Logout</span>
+            </a>
+            </div>
+        </aside>
 
-            <div class="main-wrapper">
-                <main class="main-content">
+            <!-- Main Content Wrapper -->
+            <div class="main-wrapper" id="mainWrapper">
+                <main class="main-content" id="mainContent">
                     <div class="page-header page-header--row">
                         <div>
-                            <h1 class="page-title">Ingredient Management</h1>
+                            <div class="eyebrow">
+                                <span class="eyebrow-dot"></span>
+                                <span>BAKERY CATALOG</span>
+                            </div>
+                            <h2 class="page-title">Ingredient Management</h2>
                             <p class="page-description">Manage the ingredient catalog used by bread products and customer dietary preferences.</p>
                         </div>
                         <button type="button" class="btn-primary" id="addBtn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                            Add Ingredient
+                            <span>Add Ingredient</span>
                         </button>
                     </div>
 
@@ -158,47 +186,47 @@
                         </div>
                     </section>
                 </main>
+
+                <!-- Scoped Modal Backdrop (Covers ONLY main-wrapper) -->
+                <div class="modal-backdrop" id="ingredientModal" aria-hidden="true">
+                    <section class="modal-dialog ingredient-modal" role="dialog" aria-modal="true" aria-labelledby="fTitle">
+                        <div class="modal-header">
+                            <div class="modal-header-left">
+                                <div class="modal-header-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-3 4-6 7.1-6 11a6 6 0 0 0 12 0c0-3.9-3-7-6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg>
+                                </div>
+                                <div>
+                                    <h3 class="modal-title" id="fTitle">Add Ingredient</h3>
+                                    <p class="modal-subtitle" id="fSubtitle">Add a new item to the ingredient catalog.</p>
+                                </div>
+                            </div>
+                            <button type="button" class="modal-close-btn" id="closeModalBtn" aria-label="Close dialog">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+
+                        <form id="ingredientForm" class="modal-body" novalidate>
+                            <div class="form-group">
+                                <label for="fName">INGREDIENT NAME <span class="required">*</span></label>
+                                <input type="text" id="fName" class="form-input" maxlength="150" placeholder="e.g. Unbleached Bread Flour" autocomplete="off" required />
+                                <small class="field-error" id="fNameError" role="alert"></small>
+                                <small class="fine">Maximum 150 characters. Ingredient names must be unique.</small>
+                            </div>
+
+                            <div class="ingredient-info-note">
+                                <strong>Relationship protection</strong>
+                                <p>Renaming an ingredient keeps its existing product and customer preference links. An ingredient cannot be deleted while those links exist.</p>
+                            </div>
+
+                            <div class="modal-footer modal-footer--end">
+                                <button type="button" class="btn-cancel" id="cancelModalBtn">Cancel</button>
+                                <button type="submit" class="btn-primary" id="fSave">Save Ingredient</button>
+                            </div>
+                        </form>
+                    </section>
+                </div>
             </div>
         </div>
-    </div>
-
-    <!-- Add / Edit modal -->
-    <div class="modal-backdrop" id="ingredientModal" aria-hidden="true">
-        <section class="modal-dialog ingredient-modal" role="dialog" aria-modal="true" aria-labelledby="fTitle">
-            <div class="modal-header">
-                <div class="modal-header-left">
-                    <div class="modal-header-icon" aria-hidden="true">
-                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-3 4-6 7.1-6 11a6 6 0 0 0 12 0c0-3.9-3-7-6-11Z"/><path d="M9 15a3 3 0 0 0 3 3"/></svg>
-                    </div>
-                    <div>
-                        <h2 class="modal-title" id="fTitle">Add Ingredient</h2>
-                        <p class="modal-subtitle" id="fSubtitle">Add a new item to the ingredient catalog.</p>
-                    </div>
-                </div>
-                <button type="button" class="modal-close-btn" id="closeModalBtn" aria-label="Close dialog">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
-                </button>
-            </div>
-
-            <form id="ingredientForm" class="modal-body" novalidate>
-                <div class="form-group">
-                    <label for="fName">INGREDIENT NAME <span class="required">*</span></label>
-                    <input type="text" id="fName" class="form-input" maxlength="150" placeholder="e.g. Unbleached Bread Flour" autocomplete="off" required />
-                    <small class="field-error" id="fNameError" role="alert"></small>
-                    <small class="fine">Maximum 150 characters. Ingredient names must be unique.</small>
-                </div>
-
-                <div class="ingredient-info-note">
-                    <strong>Relationship protection</strong>
-                    <p>Renaming an ingredient keeps its existing product and customer preference links. An ingredient cannot be deleted while those links exist.</p>
-                </div>
-
-                <div class="modal-footer modal-footer--end">
-                    <button type="button" class="btn-cancel" id="cancelModalBtn">Cancel</button>
-                    <button type="submit" class="btn-primary" id="fSave">Save Ingredient</button>
-                </div>
-            </form>
-        </section>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
