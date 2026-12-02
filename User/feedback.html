@@ -8,7 +8,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/dashboard.css">
   <link rel="stylesheet" href="../css/user_feedback.css">
 </head>
 <body>
@@ -34,12 +33,15 @@
       <a href="feedback.html" class="is-active" aria-current="page">Feedback</a>
     </nav>
 
-    <a class="profile" href="profile_settings.html" aria-label="My profile">
-      <span class="profile_avatar">LF</span>
-      <span>
-        <span class="profile_name">My Account</span>
-        <span class="profile_sub">My Profile</span>
-      </span>
+    <a href="profile_settings.html" class="user-pill-badge" aria-label="My profile">
+      <div class="nav-avatar-circle" id="navAvatarBox">
+        <span id="navAvatarInitials">--</span>
+        <img id="navAvatarImg" src="" alt="User Avatar" hidden />
+      </div>
+      <div class="nav-user-meta">
+        <span class="nav-user-name" id="navDisplayName">Member Profile</span>
+        <span class="nav-user-sub">My Profile</span>
+      </div>
     </a>
   </header>
 
