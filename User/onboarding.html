@@ -39,7 +39,7 @@
       </div>
       <div class="nav-user-meta">
         <span class="nav-user-name" id="userName">New Member</span>
-        <span class="nav-user-sub">First-Time Setup</span>
+        <span class="nav-user-sub">My Profile</span>
       </div>
     </div>
   </header>
@@ -49,7 +49,7 @@
       <div class="onboard_head">
         <span class="onboard_eyebrow" id="stepEyebrow">WELCOME SETUP &bull; STEP 1 OF 3</span>
         <h1 id="onboardTitle">Welcome, <span id="firstName">Friend</span>! Let&rsquo;s Personalize Your Bakery Picks</h1>
-        <p>Tell us your allergies, nutrition goals, and favorite bread styles so our AI can filter and rank La Fortuna breads for you. You can update these anytime in your Profile.</p>
+        <p>Tell us your allergies, nutrition goals, and favorite bread styles so we can filter and recommend La Fortuna breads for you. You can update these anytime in your Profile.</p>
 
         <div class="stepper" aria-hidden="true">
           <div class="stepper_bar is-active" data-step-bar="1"></div>
@@ -62,7 +62,7 @@
         <!-- Step 1: Allergens -->
         <div class="step_panel" data-step-panel="1">
           <h2>1. Do you have any food allergies we must strictly exclude?</h2>
-          <p class="step_desc">Any bread containing your selected allergens will be excluded before AI ranking.</p>
+          <p class="step_desc">Any bread containing your selected allergens will be excluded before recommendation.</p>
 
           <div class="chip_pool" id="allergenOptions"></div>
 
@@ -122,9 +122,9 @@
       <div class="onboard_foot">
         <button type="button" class="skip_btn" id="skipBtn">Skip for now</button>
         <div class="foot_actions">
-          <button type="button" class="btn btn-ghost" id="prevBtn" hidden>Back</button>
+          <button type="button" class="btn btn-ghost" id="prevBtn" disabled>Back</button>
           <button type="button" class="btn btn-dark" id="nextBtn">Next Step &rarr;</button>
-          <button type="button" class="btn btn-dark" id="saveBtn" hidden>Save &amp; Continue to Dashboard</button>
+          <button type="button" class="btn btn-dark" id="saveBtn" hidden>Save</button>
         </div>
       </div>
     </section>

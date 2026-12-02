@@ -89,19 +89,22 @@ ONBOARDING_DIETARY_GOALS = [
 
 def _get_current_user_id():
     """Retrieve the logged-in user's ID from the active Flask session."""
+    for key in ("user_id", "id", "account_id", "uid"):
+        if session.get(key) is not None:
+            return session.get(key)
     user_obj = session.get("user")
-    return (
-        session.get("user_id")
-        or session.get("id")
-        or (user_obj.get("id") if isinstance(user_obj, dict) else None)
-    )
+    if isinstance(user_obj, dict):
+        for key in ("id", "user_id", "account_id"):
+            if user_obj.get(key) is not None:
+                return user_obj.get(key)
+    return None
 
 
 def _ensure_preferences_schema():
-    """Ensure public.user_preferences exists and has the onboarding_completed flag."""
+    """Inspect public.user_preferences and ensure required preference columns exist."""
     cols = db.session.execute(
         text("""
-            SELECT column_name, data_type
+            SELECT column_name, data_type, udt_name, is_nullable, column_default
             FROM information_schema.columns
             WHERE table_schema = 'public' AND table_name = 'user_preferences'
         """)
@@ -123,35 +126,70 @@ def _ensure_preferences_schema():
         )
         db.session.commit()
         return {
-            "allergens": "ARRAY",
-            "dietary_goals": "ARRAY",
-            "preferred_categories": "ARRAY",
-            "disliked_ingredients": "ARRAY",
-            "onboarding_completed": "boolean",
-            "updated_at": "timestamp without time zone",
+            "user_id": {"data_type": "integer", "udt_name": "int4", "nullable": False, "default": None},
+            "allergens": {"data_type": "ARRAY", "udt_name": "_text", "nullable": True, "default": "'{}'"},
+            "dietary_goals": {"data_type": "ARRAY", "udt_name": "_text", "nullable": True, "default": "'{}'"},
+            "preferred_categories": {"data_type": "ARRAY", "udt_name": "_text", "nullable": True, "default": "'{}'"},
+            "disliked_ingredients": {"data_type": "ARRAY", "udt_name": "_text", "nullable": True, "default": "'{}'"},
+            "onboarding_completed": {"data_type": "boolean", "udt_name": "bool", "nullable": True, "default": "false"},
+            "updated_at": {"data_type": "timestamp without time zone", "udt_name": "timestamp", "nullable": True, "default": "now()"},
         }
 
-    col_map = {row[0]: row[1] for row in cols}
-    if "onboarding_completed" not in col_map:
-        db.session.execute(
-            text("""
-                ALTER TABLE public.user_preferences
-                ADD COLUMN IF NOT EXISTS onboarding_completed BOOLEAN DEFAULT FALSE
-            """)
-        )
+    col_info = {
+        row[0]: {
+            "data_type": row[1],
+            "udt_name": row[2],
+            "nullable": row[3] == "YES",
+            "default": row[4],
+        }
+        for row in cols
+    }
+
+    expected_columns = {
+        "allergens": ("TEXT[] DEFAULT '{}'", "ARRAY", "_text"),
+        "dietary_goals": ("TEXT[] DEFAULT '{}'", "ARRAY", "_text"),
+        "preferred_categories": ("TEXT[] DEFAULT '{}'", "ARRAY", "_text"),
+        "disliked_ingredients": ("TEXT[] DEFAULT '{}'", "ARRAY", "_text"),
+        "onboarding_completed": ("BOOLEAN DEFAULT FALSE", "boolean", "bool"),
+    }
+
+    added = False
+    for col_name, (col_def, dtype, udt) in expected_columns.items():
+        if col_name not in col_info and not (
+            (col_name == "preferred_categories" and "bread_preferences" in col_info)
+            or (col_name == "disliked_ingredients" and "avoided_ingredients" in col_info)
+        ):
+            db.session.execute(
+                text(f"ALTER TABLE public.user_preferences ADD COLUMN IF NOT EXISTS {col_name} {col_def}")
+            )
+            col_info[col_name] = {"data_type": dtype, "udt_name": udt, "nullable": True, "default": None}
+            added = True
+
+    if added:
         db.session.commit()
-        col_map["onboarding_completed"] = "boolean"
 
-    return col_map
+    return col_info
 
 
-def _serialize_pref_list(values, data_type):
-    """Format a Python list to match the PostgreSQL column type (ARRAY, JSONB, or TEXT)."""
+def _pick_column(col_info, candidates):
+    """Return the first matching column name present in col_info."""
+    for name in candidates:
+        if name in col_info:
+            return name
+    return None
+
+
+def _bind_list_param(param_name, values, meta):
+    """Return (SQL expression, bound Python value) matching the exact PostgreSQL column type."""
+    data_type = meta["data_type"]
+    udt_name = meta["udt_name"]
+
     if data_type == "ARRAY":
-        return values
+        base_type = udt_name[1:] if udt_name.startswith("_") else "text"
+        return f"CAST(:{param_name} AS {base_type}[])", values
     if data_type in ("json", "jsonb"):
-        return json.dumps(values)
-    return ", ".join(values)
+        return f"CAST(:{param_name} AS {data_type})", json.dumps(values)
+    return f":{param_name}", ", ".join(values)
 
 
 def _deserialize_pref_list(raw_val):
@@ -180,9 +218,15 @@ def user_preferences():
         return jsonify({"message": "Authentication required."}), 401
 
     try:
-        col_map = _ensure_preferences_schema()
+        col_info = _ensure_preferences_schema()
 
-        # Save preferences submitted from onboarding.html or profile_settings.html
+        allergens_col = _pick_column(col_info, ["allergens", "dietary_allergens"])
+        goals_col = _pick_column(col_info, ["dietary_goals", "nutrition_goals", "health_goals"])
+        cats_col = _pick_column(col_info, ["preferred_categories", "bread_preferences"])
+        avoided_col = _pick_column(col_info, ["disliked_ingredients", "avoided_ingredients"])
+        onboard_col = _pick_column(col_info, ["onboarding_completed"])
+
+        # POST: Save preferences from onboarding.html or profile_settings.html
         if request.method == "POST":
             data = request.get_json(silent=True) or {}
             allergens = [str(x).strip() for x in data.get("allergens", []) if str(x).strip()]
@@ -191,46 +235,95 @@ def user_preferences():
             avoided_ingredients = [str(x).strip() for x in data.get("avoided_ingredients", []) if str(x).strip()]
             onboarding_completed = bool(data.get("onboarding_completed", True))
 
-            a_type = col_map.get("allergens", "ARRAY")
-            g_type = col_map.get("dietary_goals", "ARRAY")
-            c_type = col_map.get("preferred_categories", "ARRAY")
-            i_type = col_map.get("disliked_ingredients", "ARRAY")
+            field_specs = [
+                (allergens_col, "allergens", allergens),
+                (goals_col, "goals", dietary_goals),
+                (cats_col, "categories", bread_preferences),
+                (avoided_col, "avoided", avoided_ingredients),
+            ]
 
-            a_cast = "CAST(:allergens AS jsonb)" if a_type in ("json", "jsonb") else ":allergens"
-            g_cast = "CAST(:goals AS jsonb)" if g_type in ("json", "jsonb") else ":goals"
-            c_cast = "CAST(:categories AS jsonb)" if c_type in ("json", "jsonb") else ":categories"
-            i_cast = "CAST(:avoided AS jsonb)" if i_type in ("json", "jsonb") else ":avoided"
+            params = {"uid": user_id}
+            insert_cols = ["user_id"]
+            insert_vals = [":uid"]
+            update_sets = []
+            handled_cols = {"user_id"}
 
-            updated_col = ", updated_at" if "updated_at" in col_map else ""
-            updated_val = ", NOW()" if "updated_at" in col_map else ""
-            updated_set = ", updated_at = NOW()" if "updated_at" in col_map else ""
+            for col_name, param_name, values in field_specs:
+                if not col_name:
+                    continue
+                sql_expr, bound_val = _bind_list_param(param_name, values, col_info[col_name])
+                params[param_name] = bound_val
+                insert_cols.append(col_name)
+                insert_vals.append(sql_expr)
+                update_sets.append(f"{col_name} = {sql_expr}")
+                handled_cols.add(col_name)
 
-            db.session.execute(
-                text(f"""
-                    INSERT INTO public.user_preferences (
-                        user_id, allergens, dietary_goals, preferred_categories,
-                        disliked_ingredients, onboarding_completed{updated_col}
-                    )
-                    VALUES (
-                        :uid, {a_cast}, {g_cast}, {c_cast},
-                        {i_cast}, :completed{updated_val}
-                    )
-                    ON CONFLICT (user_id) DO UPDATE SET
-                        allergens = EXCLUDED.allergens,
-                        dietary_goals = EXCLUDED.dietary_goals,
-                        preferred_categories = EXCLUDED.preferred_categories,
-                        disliked_ingredients = EXCLUDED.disliked_ingredients,
-                        onboarding_completed = EXCLUDED.onboarding_completed{updated_set}
-                """),
-                {
-                    "uid": user_id,
-                    "allergens": _serialize_pref_list(allergens, a_type),
-                    "goals": _serialize_pref_list(dietary_goals, g_type),
-                    "categories": _serialize_pref_list(bread_preferences, c_type),
-                    "avoided": _serialize_pref_list(avoided_ingredients, i_type),
-                    "completed": onboarding_completed,
-                },
-            )
+            if onboard_col:
+                params["completed"] = onboarding_completed
+                insert_cols.append(onboard_col)
+                insert_vals.append(":completed")
+                update_sets.append(f"{onboard_col} = :completed")
+                handled_cols.add(onboard_col)
+
+            if "updated_at" in col_info:
+                insert_cols.append("updated_at")
+                insert_vals.append("NOW()")
+                update_sets.append("updated_at = NOW()")
+                handled_cols.add("updated_at")
+
+            if "created_at" in col_info:
+                insert_cols.append("created_at")
+                insert_vals.append("NOW()")
+                handled_cols.add("created_at")
+
+            # Supply safe defaults for any extra NOT NULL columns without defaults in existing schemas
+            for extra_col, meta in col_info.items():
+                if extra_col in handled_cols or meta["nullable"] or meta["default"] is not None:
+                    continue
+                dtype = meta["data_type"]
+                if dtype == "ARRAY":
+                    base_type = meta["udt_name"][1:] if meta["udt_name"].startswith("_") else "text"
+                    insert_cols.append(extra_col)
+                    insert_vals.append(f"CAST('{{}}' AS {base_type}[])")
+                elif dtype in ("json", "jsonb"):
+                    insert_cols.append(extra_col)
+                    insert_vals.append(f"CAST('[]' AS {dtype})")
+                elif dtype == "boolean":
+                    insert_cols.append(extra_col)
+                    insert_vals.append("FALSE")
+                elif dtype in ("integer", "bigint", "smallint", "numeric", "real", "double precision"):
+                    insert_cols.append(extra_col)
+                    insert_vals.append("0")
+                elif "timestamp" in dtype or dtype == "date":
+                    insert_cols.append(extra_col)
+                    insert_vals.append("NOW()")
+                else:
+                    insert_cols.append(extra_col)
+                    insert_vals.append("''")
+
+            existing = db.session.execute(
+                text("SELECT 1 FROM public.user_preferences WHERE user_id = :uid LIMIT 1"),
+                {"uid": user_id},
+            ).fetchone()
+
+            if existing:
+                db.session.execute(
+                    text(f"""
+                        UPDATE public.user_preferences
+                        SET {", ".join(update_sets)}
+                        WHERE user_id = :uid
+                    """),
+                    params,
+                )
+            else:
+                db.session.execute(
+                    text(f"""
+                        INSERT INTO public.user_preferences ({", ".join(insert_cols)})
+                        VALUES ({", ".join(insert_vals)})
+                    """),
+                    params,
+                )
+
             db.session.commit()
 
             return jsonify({
@@ -245,15 +338,23 @@ def user_preferences():
                 },
             }), 200
 
-        # GET: Fetch existing user preferences and catalog choices for onboarding
-        row = db.session.execute(
-            text("""
-                SELECT allergens, dietary_goals, preferred_categories, disliked_ingredients, onboarding_completed
-                FROM public.user_preferences
-                WHERE user_id = :uid
-            """),
-            {"uid": user_id},
-        ).fetchone()
+        # GET: Fetch existing user preferences and catalog choices
+        select_cols = [c for c in [allergens_col, goals_col, cats_col, avoided_col, onboard_col] if c]
+        row_map = {}
+
+        if select_cols:
+            row = db.session.execute(
+                text(f"""
+                    SELECT {", ".join(select_cols)}
+                    FROM public.user_preferences
+                    WHERE user_id = :uid
+                    LIMIT 1
+                """),
+                {"uid": user_id},
+            ).fetchone()
+
+            if row:
+                row_map = dict(zip(select_cols, row))
 
         def _fetch_names(table_name):
             try:
@@ -266,11 +367,11 @@ def user_preferences():
 
         return jsonify({
             "preferences": {
-                "allergens": _deserialize_pref_list(row[0]) if row else [],
-                "dietary_goals": _deserialize_pref_list(row[1]) if row else [],
-                "bread_preferences": _deserialize_pref_list(row[2]) if row else [],
-                "avoided_ingredients": _deserialize_pref_list(row[3]) if row else [],
-                "onboarding_completed": bool(row[4]) if row else False,
+                "allergens": _deserialize_pref_list(row_map.get(allergens_col)),
+                "dietary_goals": _deserialize_pref_list(row_map.get(goals_col)),
+                "bread_preferences": _deserialize_pref_list(row_map.get(cats_col)),
+                "avoided_ingredients": _deserialize_pref_list(row_map.get(avoided_col)),
+                "onboarding_completed": bool(row_map.get(onboard_col, False)),
             },
             "options": {
                 "allergens": _fetch_names("allergens"),
@@ -280,10 +381,10 @@ def user_preferences():
             },
         }), 200
 
-    except Exception:
+    except Exception as exc:
         db.session.rollback()
         app.logger.exception("Failed to process user preferences.")
-        return jsonify({"message": "Unable to process dietary preferences."}), 500
+        return jsonify({"message": f"Unable to process dietary preferences: {exc}"}), 500
 # ==============================================================================
 
 

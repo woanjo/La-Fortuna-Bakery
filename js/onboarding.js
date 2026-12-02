@@ -87,11 +87,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       panel.hidden = Number(panel.dataset.stepPanel) !== step;
     });
 
-    $('prevBtn').hidden = step === 1;
+    $('prevBtn').disabled = step === 1;
     $('nextBtn').hidden = step === 3;
     $('saveBtn').hidden = step !== 3;
   }
-
+  
   function renderAvoidedTags() {
     const box = $('avoidedTags');
     box.replaceChildren();

@@ -504,6 +504,10 @@ button {
     cursor: not-allowed;
 }
 
+.btn[hidden] {
+    display: none;
+}
+
 .btn-dark {
     background: #470011;
     color: #fff;
