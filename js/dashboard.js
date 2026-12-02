@@ -1,52 +1,209 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = id => document.getElementById(id);
-  const grid = $('breadGrid'), modal = $('modal');
+  const grid = $('breadGrid');
+  const modal = $('modal');
   const API = 'http://127.0.0.1:5000';
-  const text = (id, value) => { $(id).textContent = value ?? 'Not recorded'; };
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const list = values => values?.length ? values.join(', ') : 'None recorded';
-  const number = (v, unit) => v == null ? 'Not recorded' : `${v} ${unit}`;
+
+  const text = (id, value) => {
+    const el = $(id);
+    if (el) el.textContent = value ?? 'Not recorded';
+  };
+
+  const esc = value =>
+    String(value ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+
+  const list = values => (values?.length ? values.join(', ') : 'None recorded');
+  const number = (v, unit) => (v == null ? 'Not recorded' : `${v} ${unit}`);
+
   const image = (el, p) => {
     const raw = p.image || (p.imageName ? '../img/' + encodeURIComponent(p.imageName) : '');
     if (!raw) return;
-    try { const u = new URL(raw, document.baseURI); if (['http:', 'https:'].includes(u.protocol)) el.style.backgroundImage = `url(${JSON.stringify(u.href)})`; } catch {}
+    try {
+      const u = new URL(raw, document.baseURI);
+      if (['http:', 'https:'].includes(u.protocol)) {
+        el.style.backgroundImage = `url(${JSON.stringify(u.href)})`;
+      }
+    } catch {}
   };
-  async function get(path) {
-    const r = await fetch(API + path, {credentials:'include', cache:'no-store'});
-    if (r.status === 401) { location.replace('login.html'); throw Error('Login required'); }
+
+  async function request(path) {
+    const r = await fetch(API + path, { credentials: 'include', cache: 'no-store' });
+    if (r.status === 401) {
+      location.replace('login.html');
+      throw Error('Login required');
+    }
     if (!r.ok) throw Error('Request failed: ' + r.status);
     return r.json();
   }
-  let breads = [], favorites = new Set(), opener;
-  function close() { modal.hidden = true; document.body.classList.remove('is-locked'); opener?.focus(); }
-  modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) close(); });
-  document.addEventListener('keydown', e => { if (!modal.hidden && e.key === 'Escape') close(); });
-  grid.addEventListener('click', e => {
-    const btn = e.target.closest('[data-id]'); if (!btn) return;
-    const p = breads.find(b => String(b.id) === btn.dataset.id); if (!p) return;
-    opener = btn; $('mImg').style.backgroundImage = ''; image($('mImg'), p);
-    text('mCat',p.cat); text('mName',p.name); text('mPrice','Price not recorded'); text('mYield','');
-    text('mDesc',p.desc); text('mKcal',number(p.kcal,'kcal')); text('mSugar',number(p.sugar,'g'));
-    text('mSugarNote','Recorded value'); text('mServing',p.serving); text('mServingNote','');
-    $('mWhy').replaceChildren(); const li = document.createElement('li'); li.textContent = 'Verification status: ' + (p.verify || 'Unknown') + (p.flag ? ' — recipe update flagged' : ''); $('mWhy').append(li);
-    text('mIng',list(p.ingredients)); text('mAll',list(p.allergens) + '. Cross-contact: ' + (p.cross || 'Not recorded'));
-    $('favBtn').disabled = true; text('favText',favorites.has(p.id) ? 'Saved favorite' : 'Favorites editing coming next');
-    modal.hidden = false; document.body.classList.add('is-locked'); modal.querySelector('.modal_x').focus();
+
+  let breads = [];
+  let favorites = new Set();
+  let opener;
+
+  const GOAL_LABELS = {
+    low_calorie: 'Low Calorie',
+    low_sugar: 'Low Sugar',
+    high_protein: 'High Protein',
+    high_fiber: 'High Fiber',
+    low_fat: 'Low Fat',
+    low_sodium: 'Low Sodium'
+  };
+
+  const formatGoal = id =>
+    GOAL_LABELS[id] || id.replace(/_/g, ' ').replace(/\b\w/g, m => m.toUpperCase());
+
+  function closeModal() {
+    modal.hidden = true;
+    document.body.classList.remove('is-locked');
+    opener?.focus();
+  }
+
+  modal.addEventListener('click', e => {
+    if (e.target === modal || e.target.closest('[data-close]')) closeModal();
   });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !modal.hidden) closeModal();
+  });
+
+  grid.addEventListener('click', e => {
+    const btn = e.target.closest('[data-id]');
+    if (!btn) return;
+    const p = breads.find(b => String(b.id) === btn.dataset.id);
+    if (!p) return;
+
+    opener = btn;
+    $('mImg').style.backgroundImage = '';
+    image($('mImg'), p);
+    text('mCat', p.cat);
+    text('mName', p.name);
+    text('mPrice', p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded');
+    text('mYield', '');
+    text('mDesc', p.desc);
+    text('mKcal', number(p.kcal, 'kcal'));
+    text('mSugar', number(p.sugar, 'g'));
+    text('mSugarNote', 'Recorded value');
+    text('mServing', p.serving);
+    text('mServingNote', '');
+
+    $('mWhy').replaceChildren();
+    const li = document.createElement('li');
+    li.textContent = 'Verification status: ' + (p.verify || 'Unknown') + (p.flag ? ' — recipe update flagged' : '');
+    $('mWhy').append(li);
+
+    text('mIng', list(p.ingredients));
+    text('mAll', list(p.allergens) + '. Cross-contact: ' + (p.cross || 'Not recorded'));
+    $('favBtn').disabled = true;
+    text('favText', favorites.has(p.id) ? 'Saved favorite' : 'Favorites editing coming next');
+
+    modal.hidden = false;
+    document.body.classList.add('is-locked');
+    modal.querySelector('.modal_x').focus();
+  });
+
+  function renderTags(containerId, items, tagClass) {
+    const box = $(containerId);
+    if (!box) return;
+    box.replaceChildren();
+    const values = items?.length ? items : ['None recorded'];
+    for (const val of values) {
+      const span = document.createElement('span');
+      span.className = `tag ${items?.length ? tagClass : 'tag-grey'}`;
+      span.textContent = val;
+      box.append(span);
+    }
+  }
+
   grid.textContent = 'Loading dashboard…';
   try {
-    const data = await get('/api/auth/user/dashboard'); const u = data.user, p = data.preferences;
-    text('firstName',u.first_name); text('userName',`${u.first_name} ${u.last_name}`); text('avatar',`${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}`);
-    favorites = new Set(data.favorite_ids);
-    const groups = document.querySelectorAll('.prefs_grid .tags');
-    [p.allergens,p.avoided_ingredients,p.bread_preferences].forEach((values,i) => { groups[i].replaceChildren(); for (const value of values.length ? values : ['None recorded']) { const tag = document.createElement('span'); tag.className = 'tag tag-grey'; tag.textContent = value; groups[i].append(tag); } });
-    document.querySelector('.prefs_grid .pref:nth-child(2) h3').textContent = 'Ingredients to avoid';
-    document.querySelector('.goals').textContent = 'Personalized nutrition matching not enabled.';
-    const stats = document.querySelectorAll('.welcome_stats li'); stats[1].textContent = `${favorites.size} saved favorites`; stats[2].textContent = 'Catalog preview';
-    const result = await get('/api/products'); breads = result.products;
-    text('matchCount',`${breads.length} active products`);
-    grid.innerHTML = breads.map(p => `<article class="bcard"><div class="bcard_img"><span class="badge">${esc(p.verify || 'Unknown verification')}</span></div><div class="bcard_body"><div class="bcard_meta"><span>${esc(p.cat || 'Uncategorized')}</span></div><h3>${esc(p.name)}</h3><p>${esc(p.desc || 'No description recorded')}</p><button class="bcard_btn" type="button" data-id="${esc(p.id)}">View Details →</button></div></article>`).join('');
-    grid.querySelectorAll('.bcard_img').forEach((el,i) => image(el,breads[i]));
+    const [dashData, prodResult, prefMeta] = await Promise.all([
+      request('/api/auth/user/dashboard'),
+      request('/api/products'),
+      request('/api/user/preferences').catch(() => null)
+    ]);
+
+    const user = dashData.user;
+    const prefs = prefMeta?.preferences || dashData.preferences || {};
+    const allergens = prefs.allergens || [];
+    const avoided = prefs.avoided_ingredients || prefs.disliked_ingredients || [];
+    const preferredCats = prefs.bread_preferences || prefs.preferred_categories || [];
+    const goals = prefs.dietary_goals || [];
+
+    const hasExistingPrefs =
+      allergens.length > 0 || avoided.length > 0 || preferredCats.length > 0 || goals.length > 0;
+    const localSeen = user?.id && localStorage.getItem(`lf_onboarded_${user.id}`) === 'true';
+
+    // Redirect new first-time users straight to the dedicated onboarding page
+    if (!prefs.onboarding_completed && !localSeen && !hasExistingPrefs) {
+      location.replace('onboarding.html');
+      return;
+    }
+
+    text('firstName', user.first_name);
+    text('userName', `${user.first_name} ${user.last_name}`);
+    text('avatar', `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`);
+    favorites = new Set(dashData.favorite_ids || []);
+
+    renderTags('prefAllergenTags', allergens, 'tag-red');
+    renderTags('prefAvoidedTags', avoided, 'tag-grey');
+    renderTags('prefBreadTags', preferredCats, 'tag-gold');
+
+    const goalList = $('prefGoalList');
+    if (goalList) {
+      goalList.replaceChildren();
+      if (goals.length) {
+        for (const goalId of goals) {
+          const row = document.createElement('div');
+          const dt = document.createElement('dt');
+          dt.textContent = formatGoal(goalId);
+          const dd = document.createElement('dd');
+          dd.textContent = 'ACTIVE';
+          row.append(dt, dd);
+          goalList.append(row);
+        }
+      } else {
+        const empty = document.createElement('p');
+        empty.className = 'goals-empty';
+        empty.textContent = 'No nutrition goals selected yet.';
+        goalList.append(empty);
+      }
+    }
+
+    const totalSelected = allergens.length + avoided.length + preferredCats.length + goals.length;
+    text('statFavorites', `${favorites.size} saved favorites`);
+    text(
+      'statPrefStatus',
+      totalSelected > 0 ? `${totalSelected} dietary preferences active` : 'No dietary preferences set'
+    );
+
+    const pill = $('recStatusPill');
+    if (pill) {
+      if (totalSelected > 0) {
+        pill.classList.add('is-personalized');
+        pill.innerHTML = '&#10003; Preferences saved for AI ranking';
+      } else {
+        pill.classList.remove('is-personalized');
+        pill.textContent = 'Not personalized yet';
+      }
+    }
+
+    breads = prodResult.products || [];
+    text('matchCount', `${breads.length} active products`);
+    grid.innerHTML = breads
+      .map(
+        b => `<article class="bcard"><div class="bcard_img"><span class="badge">${esc(b.verify || 'Unknown verification')}</span></div><div class="bcard_body"><div class="bcard_meta"><span>${esc(b.cat || 'Uncategorized')}</span></div><h3>${esc(b.name)}</h3><p>${esc(b.desc || 'No description recorded')}</p><button class="bcard_btn" type="button" data-id="${esc(b.id)}">View Details &rarr;</button></div></article>`
+      )
+      .join('');
+    grid.querySelectorAll('.bcard_img').forEach((el, i) => image(el, breads[i]));
     if (!breads.length) grid.textContent = 'No active products available.';
-  } catch (e) { grid.textContent = 'Unable to load dashboard. Check Flask and refresh.'; console.error(e); }
+  } catch (e) {
+    grid.textContent = 'Unable to load dashboard. Check Flask and refresh.';
+    console.error(e);
+  }
 });

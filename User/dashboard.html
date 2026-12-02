@@ -77,12 +77,12 @@
         </span>
         <div>
           <h2 id="prefsTitle">Your Dietary Preferences</h2>
-          <p>Your saved preferences helps personalized your bread recommendations.</p>
+          <p>Your saved preferences help personalize your AI bread recommendations and allergen safety filters.</p>
         </div>
         <a class="btn btn-dark" href="profile_settings.html">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="11" viewBox="0 0 12 11" fill="none">
             <path d="M0 6.66667V5.33333H4.66667V6.66667H0V6.66667M0 4V2.66667H7.33333V4H0V4M0 1.33333V0H7.33333V1.33333H0V1.33333M6 10.6667V8.61667L9.68333 4.95C9.78333 4.85 9.89444 4.77778 10.0167 4.73333C10.1389 4.68889 10.2611 4.66667 10.3833 4.66667C10.5167 4.66667 10.6444 4.69167 10.7667 4.74167C10.8889 4.79167 11 4.86667 11.1 4.96667L11.7167 5.58333C11.8056 5.68333 11.875 5.79444 11.925 5.91667C11.975 6.03889 12 6.16111 12 6.28333C12 6.40556 11.9778 6.53056 11.9333 6.65833C11.8889 6.78611 11.8167 6.9 11.7167 7L8.05 10.6667H6V10.6667M11 6.28333V6.28333L10.3833 5.66667V5.66667L11 6.28333V6.28333M7 9.66667H7.63333L9.65 7.63333L9.35 7.31667L9.03333 7.01667L7 9.03333V9.66667V9.66667M9.35 7.31667L9.03333 7.01667V7.01667L9.65 7.63333V7.63333L9.35 7.31667V7.31667" fill="white"/>
-          </svg> View Profile
+          </svg> Edit in Profile
         </a>
       </div>
 
@@ -93,7 +93,7 @@
               <path d="M0 14.25L8.25 0L16.5 14.25H0V14.25M2.5875 12.75H13.9125L8.25 3L2.5875 12.75V12.75M8.25 12C8.4625 12 8.64062 11.9281 8.78438 11.7844C8.92813 11.6406 9 11.4625 9 11.25C9 11.0375 8.92813 10.8594 8.78438 10.7156C8.64062 10.5719 8.4625 10.5 8.25 10.5C8.0375 10.5 7.85938 10.5719 7.71562 10.7156C7.57187 10.8594 7.5 11.0375 7.5 11.25C7.5 11.4625 7.57187 11.6406 7.71562 11.7844C7.85938 11.9281 8.0375 12 8.25 12V12M7.5 9.75H9V6H7.5V9.75V9.75M8.25 7.875V7.875V7.875V7.875V7.875" fill="#BA1A1A"/>
             </svg>
           </span></h3>
-          <div class="tags">
+          <div class="tags" id="prefAllergenTags">
             <span class="tag tag-grey">Loading...</span>
           </div>
         </div>
@@ -101,10 +101,10 @@
         <div class="pref">
           <h3>Ingredients to avoid <span class="pref_icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 15 15" fill="none">
-              <path d="M7.5 15C6.5875 14.8875 5.68125 14.6406 4.78125 14.2594C3.88125 13.8781 3.07812 13.3312 2.37188 12.6187C1.66563 11.9062 1.09375 11.0062 0.65625 9.91875C0.21875 8.83125 0 7.525 0 6V5.25H0.75C1.3875 5.25 2.04375 5.33125 2.71875 5.49375C3.39375 5.65625 4.025 5.9 4.6125 6.225C4.7625 5.15 5.10313 4.04688 5.63438 2.91563C6.16563 1.78438 6.7875 0.8125 7.5 0C8.2125 0.8125 8.83438 1.78438 9.36563 2.91563C9.89688 4.04688 10.2375 5.15 10.3875 6.225C10.975 5.9 11.6062 5.65625 12.2812 5.49375C12.9563 5.33125 13.6125 5.25 14.25 5.25H15V6C15 7.525 14.7812 8.83125 14.3438 9.91875C13.9062 11.0062 13.3344 11.9062 12.6281 12.6187C11.9219 13.3312 11.1219 13.8781 10.2281 14.2594C9.33437 14.6406 8.425 14.8875 7.5 15V15M7.4625 13.4625C7.325 11.3875 6.70937 9.81875 5.61562 8.75625C4.52187 7.69375 3.1625 7.0375 1.5375 6.7875C1.675 8.925 2.30937 10.5188 3.44062 11.5688C4.57188 12.6188 5.9125 13.25 7.4625 13.4625V13.4625M7.5 8.7C7.6875 8.425 7.91562 8.14062 8.18437 7.84688C8.45312 7.55313 8.7125 7.3 8.9625 7.0875C8.9375 6.375 8.79688 5.63125 8.54062 4.85625C8.28437 4.08125 7.9375 3.325 7.5 2.5875C7.0625 3.325 6.71562 4.08125 6.45937 4.85625C6.20312 5.63125 6.0625 6.375 6.0375 7.0875C6.2875 7.3 6.55 7.55313 6.825 7.84688C7.1 8.14062 7.325 8.425 7.5 8.7V8.7M8.9625 13.125C9.425 12.975 9.90625 12.7563 10.4062 12.4688C10.9062 12.1812 11.3719 11.7906 11.8031 11.2969C12.2344 10.8031 12.6031 10.1875 12.9094 9.45C13.2156 8.7125 13.4 7.825 13.4625 6.7875C12.2875 6.9625 11.2562 7.35313 10.3687 7.95937C9.48125 8.56563 8.8 9.3375 8.325 10.275C8.475 10.675 8.60313 11.1125 8.70938 11.5875C8.81563 12.0625 8.9 12.575 8.9625 13.125V13.125M7.5 8.7V8.7V8.7V8.7V8.7V8.7V8.7V8.7V8.7V8.7M8.9625 13.125V13.125V13.125V13.125V13.125V13.125V13.125V13.125V13.125V13.125M7.4625 13.4625V13.4625V13.4625V13.4625V13.4625V13.4625M8.325 10.275V10.275V10.275V10.275V10.275V10.275V10.275V10.275V10.275V10.275V10.275V10.275V10.275M7.5 15V15V15V15V15V15V15V15V15V15V15V15V15V15V15V15V15V15V15V15V15" fill="#7B5900"/>
+              <path d="M7.5 15C6.5875 14.8875 5.68125 14.6406 4.78125 14.2594C3.88125 13.8781 3.07812 13.3312 2.37188 12.6187C1.66563 11.9062 1.09375 11.0062 0.65625 9.91875C0.21875 8.83125 0 7.525 0 6V5.25H0.75C1.3875 5.25 2.04375 5.33125 2.71875 5.49375C3.39375 5.65625 4.025 5.9 4.6125 6.225C4.7625 5.15 5.10313 4.04688 5.63438 2.91563C6.16563 1.78438 6.7875 0.8125 7.5 0C8.2125 0.8125 8.83438 1.78438 9.36563 2.91563C9.89688 4.04688 10.2375 5.15 10.3875 6.225C10.975 5.9 11.6062 5.65625 12.2812 5.49375C12.9563 5.33125 13.6125 5.25 14.25 5.25H15V6C15 7.525 14.7812 8.83125 14.3438 9.91875C13.9062 11.0062 13.3344 11.9062 12.6281 12.6187C11.9219 13.3312 11.1219 13.8781 10.2281 14.2594C9.33437 14.6406 8.425 14.8875 7.5 15V15" fill="#7B5900"/>
             </svg>
           </span></h3>
-          <div class="tags">
+          <div class="tags" id="prefAvoidedTags">
             <span class="tag tag-grey">Loading...</span>
           </div>
         </div>
@@ -112,10 +112,10 @@
         <div class="pref">
           <h3>Bread preferences <span class="pref_icon">
             <svg xmlns="http://www.w3.org/2000/svg" width="15" height="14" viewBox="0 0 15 14" fill="none">
-              <path d="M1.5 13.5L0 12H15L13.5 13.5H1.5V13.5M0.75 11.25C0.825 11.025 0.925 10.8125 1.05 10.6125C1.175 10.4125 1.325 10.225 1.5 10.05V4.5H0.75V3.375H1.5V2.8125H0.75V1.6875H1.5V1.125H0.75V0H6C6.4125 0 6.76562 0.146875 7.05937 0.440625C7.35312 0.734375 7.5 1.0875 7.5 1.5V1.6875H14.25V2.8125H7.5V3C7.5 3.4125 7.35312 3.76562 7.05937 4.05937C6.76562 4.35312 6.4125 4.5 6 4.5H4.5V9.075C4.675 9.1 4.85 9.1375 5.025 9.1875C5.2 9.2375 5.3625 9.3125 5.5125 9.4125C5.8375 8.6 6.35625 7.95312 7.06875 7.47188C7.78125 6.99063 8.56875 6.75 9.43125 6.75C10.5562 6.75 11.5156 7.13437 12.3094 7.90312C13.1031 8.67188 13.5 9.6125 13.5 10.725V11.25H0.75V11.25M7.0125 9.75H11.7375C11.525 9.3 11.2125 8.9375 10.8 8.6625C10.3875 8.3875 9.93125 8.25 9.43125 8.25C8.90625 8.25 8.425 8.38125 7.9875 8.64375C7.55 8.90625 7.225 9.275 7.0125 9.75V9.75M4.5 1.6875H6V1.125V1.125V1.125H4.5V1.6875V1.6875M4.5 3.375H6V3.375V3.375V2.8125H4.5V3.375V3.375M2.625 1.6875H3.375V1.125H2.625V1.6875V1.6875M2.625 3.375H3.375V2.8125H2.625V3.375V3.375M2.625 9.2625C2.75 9.2 2.87187 9.15312 2.99062 9.12187C3.10938 9.09062 3.2375 9.0625 3.375 9.0375V4.5H2.625V9.2625V9.2625M9.375 9.75V9.75V9.75V9.75V9.75V9.75V9.75" fill="#7B5900"/>
+              <path d="M1.5 13.5L0 12H15L13.5 13.5H1.5V13.5M0.75 11.25C0.825 11.025 0.925 10.8125 1.05 10.6125C1.175 10.4125 1.325 10.225 1.5 10.05V4.5H0.75V3.375H1.5V2.8125H0.75V1.6875H1.5V1.125H0.75V0H6C6.4125 0 6.76562 0.146875 7.05937 0.440625C7.35312 0.734375 7.5 1.0875 7.5 1.5V1.6875H14.25V2.8125H7.5V3C7.5 3.4125 7.35312 3.76562 7.05937 4.05937C6.76562 4.35312 6.4125 4.5 6 4.5H4.5V9.075C4.675 9.1 4.85 9.1375 5.025 9.1875C5.2 9.2375 5.3625 9.3125 5.5125 9.4125C5.8375 8.6 6.35625 7.95312 7.06875 7.47188C7.78125 6.99063 8.56875 6.75 9.43125 6.75C10.5562 6.75 11.5156 7.13437 12.3094 7.90312C13.1031 8.67188 13.5 9.6125 13.5 10.725V11.25H0.75V11.25" fill="#7B5900"/>
             </svg>
           </span></h3>
-          <div class="tags">
+          <div class="tags" id="prefBreadTags">
             <span class="tag tag-gold">Loading...</span>
           </div>
         </div>
@@ -126,7 +126,7 @@
               <path d="M0 13.5V12L1.5 10.5V13.5H0V13.5M3 13.5V9L4.5 7.5V7.5V13.5H3V13.5M6 13.5V7.5L7.5 9.01875V13.5H6V13.5M9 13.5V9.01875L10.5 7.51875V13.5H9V13.5M12 13.5V6L13.5 4.5V13.5H12V13.5M0 9.61875V7.5L5.25 2.25L8.25 5.25L13.5 0V2.11875L8.25 7.36875L5.25 4.36875L0 9.61875V9.61875" fill="#7B5900"/>
             </svg>
           </span></h3>
-          <dl class="goals"></dl>
+          <dl class="goals" id="prefGoalList"></dl>
         </div>
       </div>
     </section>
@@ -142,29 +142,6 @@
       </div>
       <div class="grid" id="breadGrid"></div>
     </section>
-
-    <!-- ==================== YOUR DIETARY PREFERENCES CARD ==================== -->
-  <section class="pref-summary-card" aria-labelledby="prefCardTitle">
-    <div class="pref-summary-header">
-      <div class="pref-summary-title-wrap">
-        <div class="pref-icon-box" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="4" y1="21" x2="4" y2="14"></line>
-            <line x1="4" y1="10" x2="4" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12" y2="3"></line>
-            <line x1="20" y1="21" x2="20" y2="16"></line>
-            <line x1="20" y1="12" x2="20" y2="3"></line>
-            <line x1="1" y1="14" x2="7" y2="14"></line>
-            <line x1="9" y1="8" x2="15" y2="8"></line>
-            <line x1="17" y1="16" x2="23" y2="16"></line>
-          </svg>
-        </div>
-        <div>
-          <h2 id="prefCardTitle" class="pref-card-title">Your Dietary Preferences</h2>
-          <p class="pref-card-sub">Your saved preferences personalize your AI bread recommendations and safety filters.</p>
-        </div>
-      </div>
 
       <button type="button" id="editPreferencesBtn" class="btn-maroon">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -205,93 +182,6 @@
       </div>
     </div>
   </section>
-
-    <!-- ==================== 3-STEP DIETARY PREFERENCE MODAL ==================== -->
-    <div id="prefOnboardingModal" class="lf-modal-backdrop" aria-hidden="true">
-      <div class="lf-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="prefModalTitle">
-        <div class="lf-modal-header">
-          <div>
-            <span class="lf-modal-eyebrow" id="prefStepEyebrow">PERSONALIZE YOUR EXPERIENCE • STEP 1 OF 3</span>
-            <h2 id="prefModalTitle" class="lf-modal-title">Set Your Dietary Preferences</h2>
-            <p class="lf-modal-subtitle">Help our AI recommend safe, personalized breads from La Fortuna Bakery.</p>
-          </div>
-          <button type="button" id="closePrefModalBtn" class="lf-modal-close" aria-label="Close modal">&times;</button>
-        </div>
-
-        <!-- Step Progress Bar -->
-        <div class="lf-stepper" aria-hidden="true">
-          <div class="lf-step-bar is-active" data-step-bar="1"></div>
-          <div class="lf-step-bar" data-step-bar="2"></div>
-          <div class="lf-step-bar" data-step-bar="3"></div>
-        </div>
-
-        <div class="lf-modal-body">
-          <!-- STEP 1: CONFIRMED ALLERGENS -->
-          <div class="lf-step-panel is-active" data-step-panel="1">
-            <h3 class="lf-question-title">1. Do you have any food allergies we must strictly exclude?</h3>
-            <p class="lf-question-help">
-              Any bread containing your selected allergens will be completely filtered out before AI ranking.
-            </p>
-
-            <div class="lf-option-grid" id="modalAllergenOptions"></div>
-
-            <button type="button" id="noAllergensBtn" class="lf-none-btn">
-              &#10003; I have no known food allergies
-            </button>
-          </div>
-
-          <!-- STEP 2: NUTRITIONAL & DIETARY GOALS -->
-          <div class="lf-step-panel" data-step-panel="2" hidden>
-            <h3 class="lf-question-title">2. What are your nutritional goals when choosing bread?</h3>
-            <p class="lf-question-help">
-              Select one or more goals. Our Content-Based AI uses these weights to rank the best breads for you.
-            </p>
-
-            <div class="lf-goal-grid" id="modalGoalOptions"></div>
-          </div>
-
-          <!-- STEP 3: BREAD STYLES & DISLIKED INGREDIENTS -->
-          <div class="lf-step-panel" data-step-panel="3" hidden>
-            <h3 class="lf-question-title">3. Which bread styles do you enjoy, and any ingredients to avoid?</h3>
-            <p class="lf-question-help">
-              Choose your favorite La Fortuna bread categories and optionally list ingredients you prefer to skip.
-            </p>
-
-            <label class="lf-field-label">PREFERRED BREAD CATEGORIES</label>
-            <div class="lf-option-grid" id="modalCategoryOptions"></div>
-
-            <label class="lf-field-label" for="dislikedIngInput" style="margin-top: 18px;">
-              NON-ALLERGY INGREDIENTS TO AVOID (OPTIONAL)
-            </label>
-            <div class="lf-ing-input-row">
-              <input
-                type="text"
-                id="dislikedIngInput"
-                list="masterIngredientDatalist"
-                class="lf-text-input"
-                autocomplete="off"
-              >
-              <datalist id="masterIngredientDatalist"></datalist>
-              <button type="button" id="addDislikedIngBtn" class="btn-outline-maroon">Add</button>
-            </div>
-
-            <div id="modalDislikedChips" class="pref-chip-row" style="margin-top: 10px;"></div>
-          </div>
-        </div>
-
-        <div class="lf-modal-footer">
-          <button type="button" id="skipPrefBtn" class="lf-btn-ghost">Skip for now</button>
-
-          <div class="lf-footer-actions">
-            <button type="button" id="prevStepBtn" class="lf-btn-secondary" hidden>Back</button>
-            <button type="button" id="nextStepBtn" class="btn-maroon">Next Step &rarr;</button>
-            <button type="button" id="savePrefBtn" class="btn-maroon" hidden>Save Preferences</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div id="prefToast" class="lf-toast" hidden></div>
   </main>
 
   <footer class="footer">
