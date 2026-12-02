@@ -1,3 +1,20 @@
+:root {
+    --maroon: #4d0c16;
+    --maroon-deep: #4a0411;
+    --maroon-dark: #38060e;
+    --maroon-soft: #f9f1f2;
+    --gold: #8a6012;
+    --white: #ffffff;
+    --text-dark: #241819;
+    --text-muted: #69585a;
+    --border-soft: #ece0e1;
+    --font-serif: "Playfair Display", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --serif: "Playfair Display", Georgia, serif;
+    --sans: "Figtree", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+
 *,
 *::before,
 *::after {
@@ -6,9 +23,9 @@
 
 body {
     margin: 0;
-    font-family: "Figtree", system-ui, sans-serif;
-    color: #2b1d1f;
-    background: #fdf9f8;
+    font-family: var(--sans);
+    color: var(--text-dark);
+    background: #fdf7f7;
     line-height: 1.5;
 }
 
@@ -36,12 +53,16 @@ button {
     outline-offset: 2px;
 }
 
+[hidden] {
+    display: none !important;
+}
+
 body.is-locked {
     overflow: hidden;
 }
 
 /* ==========================================================================
-   TOP BAR & HEADER (Copied from dashboard.css)
+   TOP BAR & HEADER (Matched to user_feedback.css)
    ========================================================================== */
 .topbar {
     background: #470011;
@@ -53,7 +74,7 @@ body.is-locked {
     padding: 8px 30px;
     font-size: 11px;
     font-weight: 500;
-    letter-spacing: .03em;
+    letter-spacing: 0.03em;
     text-transform: uppercase;
 }
 
@@ -65,9 +86,10 @@ body.is-locked {
 }
 
 .topbar_meta {
+    flex-wrap: wrap;
     text-transform: none;
     letter-spacing: 0;
-    color: #ffffff;
+    color: #fff;
 }
 
 .header {
@@ -76,7 +98,7 @@ body.is-locked {
     justify-content: space-between;
     gap: 24px;
     padding: 12px 40px;
-    background: #ffffff;
+    background: #fff;
     box-shadow: 0 4px 14px rgba(70, 0, 17, 0.06);
     position: sticky;
     top: 0;
@@ -103,12 +125,12 @@ body.is-locked {
 
 .brand_name {
     display: block;
-    font-family: "Playfair Display", Georgia, serif;
+    font-family: var(--serif);
     font-weight: 600;
     font-size: 1.4rem;
     line-height: 1.15;
     color: #6b1426;
-    letter-spacing: .01em;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
 }
 
@@ -116,9 +138,9 @@ body.is-locked {
     display: block;
     color: #7a5600;
     font-weight: 600;
-    letter-spacing: .1em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    font-size: .72rem;
+    font-size: 0.72rem;
 }
 
 .nav {
@@ -129,10 +151,10 @@ body.is-locked {
 
 .nav a {
     padding: 9px 16px;
-    font-size: .84rem;
+    font-size: 0.84rem;
     font-weight: 500;
     white-space: nowrap;
-    letter-spacing: .02em;
+    letter-spacing: 0.02em;
     text-transform: uppercase;
     color: #6b1426;
     line-height: 1.2;
@@ -148,120 +170,115 @@ body.is-locked {
 .nav a.is-active {
     background: #f6e9eb;
     border-bottom-color: #6b1426;
-    font-weight: 600;
 }
 
 /* Profile Pill */
 .user-pill-badge {
-  background-color: var(--maroon-deep, #4a0411);
-  color: var(--white, #ffffff);
-  border-radius: 999px;
-  padding: 5px 18px 5px 6px;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  box-shadow: 0 3px 10px rgba(74, 4, 17, 0.18);
-  flex-shrink: 0;
+    background-color: var(--maroon-deep, #4a0411);
+    color: var(--white, #ffffff);
+    border-radius: 999px;
+    padding: 5px 18px 5px 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    box-shadow: 0 3px 10px rgba(74, 4, 17, 0.18);
+    flex-shrink: 0;
 }
 
 .nav-avatar-circle {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background-color: #78202f;
-  color: #f3d299;
-  font-family: var(--font-serif, Georgia, serif);
-  font-size: 12px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #78202f;
+    color: #f3d299;
+    font-family: var(--serif);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
 }
 
 .nav-avatar-circle img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .nav-user-meta {
-  display: flex;
-  flex-direction: column;
+    display: flex;
+    flex-direction: column;
 }
 
 .nav-user-name {
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.15;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.15;
 }
 
 .nav-user-sub {
-  font-size: 9.5px;
-  color: rgba(255, 255, 255, 0.78);
+    font-size: 9.5px;
+    color: rgba(255, 255, 255, 0.78);
 }
 
 /* ==========================================================================
-   HERO BANNER
+   MAIN CONTENT & HERO SECTION
    ========================================================================== */
-.fav_hero {
-    background: linear-gradient(90deg, #f8ece6 0%, #f6e7e4 55%, #f9f1ee 100%);
-    padding: 44px 40px 48px;
-    border-bottom: 1px solid #f0e3e3;
+.main-content {
+    flex: 1;
+    padding: 30px 34px 70px;
 }
 
-.fav_hero_inner {
-    max-width: 1360px;
-    margin: 0 auto;
-}
-
-.saved_badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #ffffff;
-    color: #7a5600;
-    font-family: "JetBrains Mono", ui-monospace, monospace;
-    font-size: 0.72rem;
+.eyebrow {
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.08em;
-    padding: 5px 14px;
-    border-radius: 999px;
-    margin-bottom: 22px;
-    box-shadow: 0 2px 6px rgba(71, 0, 17, 0.04);
+    letter-spacing: 1.1px;
+    color: var(--gold);
+    display: block;
+    margin-bottom: 6px;
 }
 
-.saved_badge .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #7a5600;
+.hero-title {
+    font-family: var(--font-serif);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--maroon);
+    line-height: 1.2;
 }
 
-.fav_hero h1 {
-    font-family: "Playfair Display", Georgia, serif;
-    font-weight: 500;
-    font-size: clamp(2.1rem, 3.8vw, 2.9rem);
-    color: #470011;
-    line-height: 1.15;
-    margin-bottom: 10px;
+.hero-subtitle {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-top: 6px;
 }
 
-.fav_hero p {
-    color: #6f5a5d;
-    font-size: 1.05rem;
+.ornament-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 24px 0;
+    color: var(--gold);
+}
+
+.ornament-divider span {
+    flex: 1;
+    height: 1px;
+    background-color: var(--border-soft);
 }
 
 /* ==========================================================================
    MAIN PAGE & CONTROLS
    ========================================================================== */
-.page {
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 32px 40px 70px;
+.favorites-panel {
+    background: #FFFFFF;
+    border: 1px solid #EFE8E1;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 8px 24px rgba(71, 0, 17, 0.045);
 }
 
 .controls_bar {
@@ -490,7 +507,6 @@ body.is-locked {
 }
 
 .nutri_val {
-    font-family: "Figtree", system-ui, sans-serif;
     font-weight: 700;
     font-size: 1.05rem;
     color: #470011;
@@ -581,7 +597,7 @@ body.is-locked {
 }
 
 /* ==========================================================================
-   FOOTER (Copied from dashboard.css)
+   FOOTER (Matched to user_feedback.css)
    ========================================================================== */
 .footer {
     background: #470011;
@@ -593,6 +609,7 @@ body.is-locked {
     display: flex;
     align-items: center;
     color: #f3c969;
+    margin-bottom: 16px;
 }
 
 .footer_rule::before,
@@ -618,10 +635,10 @@ body.is-locked {
 }
 
 .footer_brand {
-    font-family: "Playfair Display", Georgia, serif;
+    font-family: var(--serif);
     color: #f3c969;
     font-size: 16px;
-    letter-spacing: .06em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
@@ -634,7 +651,7 @@ body.is-locked {
 .footer_copy {
     text-align: right;
     font-size: 14px;
-    opacity: .75;
+    opacity: 0.75;
 }
 
 /* ==========================================================================
@@ -770,7 +787,7 @@ body.is-locked {
 }
 
 .modal-prod-info h4 {
-    font-family: var(--font-heading, 'Playfair Display', serif);
+    font-family: var(--serif);
     font-size: 18px;
     color: #59121E;
     margin: 0 0 4px 0;
@@ -975,28 +992,47 @@ body.is-locked {
     color: #2C221E;
 }
 
-/* Responsive */
-@media (max-width: 1100px) {
-    .fav_grid {
-        grid-template-columns: repeat(2, 1fr);
-    }
-
+/* Responsive Breakpoints (Matched to user_feedback.css) */
+@media (max-width: 1200px) {
     .nav {
         display: none;
     }
 }
 
-@media (max-width: 800px) {
-    .page {
-        padding: 24px 16px 50px;
+@media (max-width: 1100px) {
+    .fav_grid {
+        grid-template-columns: repeat(2, 1fr);
     }
+}
 
-    .fav_hero {
-        padding: 32px 20px;
+@media (max-width: 800px) {
+    .topbar {
+        padding: 8px 20px;
     }
 
     .header {
         padding-inline: 16px;
+    }
+
+    .brand_name {
+        font-size: 1.3rem;
+    }
+
+    .nav-user-meta {
+        display: none;
+    }
+
+    .user-pill-badge {
+        padding: 5px;
+    }
+
+    .main-content {
+        padding: 24px 16px 50px;
+    }
+
+    .favorites-panel {
+        padding: 20px 16px;
+        border-radius: 12px;
     }
 
     .controls_bar {
@@ -1005,20 +1041,12 @@ body.is-locked {
     }
 
     .fav_grid,
-    .modal_body {
+    .modal-grid {
         grid-template-columns: 1fr;
     }
 
-    .profile > span:last-child {
-        display: none;
-    }
-
-    .profile {
-        padding: 6px;
-    }
-
     .footer {
-        padding: 36px 20px;
+        padding: 28px 24px;
     }
 
     .footer_grid {
