@@ -86,23 +86,18 @@ body.is-locked {
     text-transform: uppercase
 }
 
+.topbar_brand,
 .topbar_meta {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    text-transform: none;
-    letter-spacing: 0;
-    color: #fff
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.topbar_meta span+span::before {
-    content: "\2022";
-    margin-right: 20px;
-    opacity: .7
-}
-
-.topbar_gold {
-    color: #f3c969;
+.topbar_meta {
+  flex-wrap: wrap;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #fff;
 }
 
 /* Header */
