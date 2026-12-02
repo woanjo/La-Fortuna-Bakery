@@ -6,7 +6,7 @@
 
 :root {
     --serif: "Playfair Display", Georgia, serif;
-    --sans: "Plus Jakarta Sans", "Figtree", system-ui, -apple-system, sans-serif;
+    --sans: "Figtree", system-ui, sans-serif;
     --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
     --ink: #2c221e;
     --maroon-deep: #4a0411;
@@ -55,9 +55,11 @@ body.is-locked {
     color: #f3c969;
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 16px;
     flex-wrap: wrap;
     padding: 8px 30px;
+    font-family: var(--sans);
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.03em;
@@ -72,21 +74,10 @@ body.is-locked {
 }
 
 .topbar_meta {
-    gap: 10px;
     flex-wrap: wrap;
     text-transform: none;
     letter-spacing: 0;
     color: #fff;
-}
-
-.topbar_meta span + span::before {
-    content: "\2022";
-    margin-right: 20px;
-    opacity: 0.7;
-}
-
-.topbar_gold {
-    color: #f3c969;
 }
 
 /* Header */
@@ -94,7 +85,7 @@ body.is-locked {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: 24px; 
     padding: 12px 40px;
     background: #fff;
     box-shadow: 0 4px 14px rgba(70, 0, 17, 0.06);
@@ -108,6 +99,7 @@ body.is-locked {
     align-items: center;
     gap: 14px;
     white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .brand_mark {
@@ -134,6 +126,7 @@ body.is-locked {
 
 .brand_tag {
     display: block;
+    font-family: var(--sans);
     color: #7a5600;
     font-weight: 600;
     letter-spacing: 0.1em;
@@ -148,6 +141,7 @@ body.is-locked {
 }
 
 .nav a {
+    font-family: var(--sans);
     padding: 9px 16px;
     font-size: 0.84rem;
     font-weight: 500;
@@ -174,6 +168,7 @@ body.is-locked {
 .user-pill-badge {
     background-color: var(--maroon-deep, #4a0411);
     color: var(--white, #ffffff);
+    font-family: var(--sans);
     border-radius: 999px;
     padding: 5px 18px 5px 6px;
     display: inline-flex;
@@ -213,12 +208,14 @@ body.is-locked {
 }
 
 .nav-user-name {
+    font-family: var(--sans);
     font-size: 12.5px;
     font-weight: 700;
     line-height: 1.15;
 }
 
 .nav-user-sub {
+    font-family: var(--sans);
     font-size: 9.5px;
     color: rgba(255, 255, 255, 0.78);
 }
