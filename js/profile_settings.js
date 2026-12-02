@@ -508,9 +508,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  document.getElementById("logoutBtn").addEventListener("click", () => {
-    showToast("Logging out...");
-  });
+  
+ // ==========================================
+  // LOGOUT
+  // ==========================================
+
+  const logoutBtn =
+    document.getElementById("logoutBtn") ||
+    document.querySelector(".logout-item");
+
+  if (logoutBtn) {
+    logoutBtn.addEventListener("click", async (event) => {
+      event.preventDefault();
+      logoutBtn.style.pointerEvents = "none";
+
+      try {
+        await apiRequest("/api/auth/logout", {
+          method: "POST",
+          body: JSON.stringify({})
+        });
+      } catch (error) {
+        console.error("Logout failed:", error);
+      } finally {
+        window.location.replace("login.html");
+      }
+    });
+  }
 
   // Initialize Clean UI
   syncPersonalUI();
