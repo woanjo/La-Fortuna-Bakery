@@ -142,6 +142,156 @@
       </div>
       <div class="grid" id="breadGrid"></div>
     </section>
+
+    <!-- ==================== YOUR DIETARY PREFERENCES CARD ==================== -->
+  <section class="pref-summary-card" aria-labelledby="prefCardTitle">
+    <div class="pref-summary-header">
+      <div class="pref-summary-title-wrap">
+        <div class="pref-icon-box" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="4" y1="21" x2="4" y2="14"></line>
+            <line x1="4" y1="10" x2="4" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12" y2="3"></line>
+            <line x1="20" y1="21" x2="20" y2="16"></line>
+            <line x1="20" y1="12" x2="20" y2="3"></line>
+            <line x1="1" y1="14" x2="7" y2="14"></line>
+            <line x1="9" y1="8" x2="15" y2="8"></line>
+            <line x1="17" y1="16" x2="23" y2="16"></line>
+          </svg>
+        </div>
+        <div>
+          <h2 id="prefCardTitle" class="pref-card-title">Your Dietary Preferences</h2>
+          <p class="pref-card-sub">Your saved preferences personalize your AI bread recommendations and safety filters.</p>
+        </div>
+      </div>
+
+      <button type="button" id="editPreferencesBtn" class="btn-maroon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+        <span>EDIT PREFERENCES</span>
+      </button>
+    </div>
+
+    <div class="pref-summary-grid">
+      <div class="pref-group-box">
+        <span class="pref-group-label">EXCLUDED ALLERGENS (STRICT FILTER)</span>
+        <div id="dashAllergenChips" class="pref-chip-row">
+          <span class="pref-empty-text">No confirmed allergens excluded</span>
+        </div>
+      </div>
+
+      <div class="pref-group-box">
+        <span class="pref-group-label">NUTRITIONAL &amp; DIETARY GOALS</span>
+        <div id="dashGoalChips" class="pref-chip-row">
+          <span class="pref-empty-text">No specific nutritional goals selected</span>
+        </div>
+      </div>
+
+      <div class="pref-group-box">
+        <span class="pref-group-label">PREFERRED BREAD STYLES</span>
+        <div id="dashCategoryChips" class="pref-chip-row">
+          <span class="pref-empty-text">All Osmeña Blvd categories</span>
+        </div>
+      </div>
+
+      <div class="pref-group-box">
+        <span class="pref-group-label">INGREDIENTS TO AVOID</span>
+        <div id="dashDislikedChips" class="pref-chip-row">
+          <span class="pref-empty-text">None specified</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    <!-- ==================== 3-STEP DIETARY PREFERENCE MODAL ==================== -->
+    <div id="prefOnboardingModal" class="lf-modal-backdrop" aria-hidden="true">
+      <div class="lf-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="prefModalTitle">
+        <div class="lf-modal-header">
+          <div>
+            <span class="lf-modal-eyebrow" id="prefStepEyebrow">PERSONALIZE YOUR EXPERIENCE • STEP 1 OF 3</span>
+            <h2 id="prefModalTitle" class="lf-modal-title">Set Your Dietary Preferences</h2>
+            <p class="lf-modal-subtitle">Help our AI recommend safe, personalized breads from La Fortuna Bakery.</p>
+          </div>
+          <button type="button" id="closePrefModalBtn" class="lf-modal-close" aria-label="Close modal">&times;</button>
+        </div>
+
+        <!-- Step Progress Bar -->
+        <div class="lf-stepper" aria-hidden="true">
+          <div class="lf-step-bar is-active" data-step-bar="1"></div>
+          <div class="lf-step-bar" data-step-bar="2"></div>
+          <div class="lf-step-bar" data-step-bar="3"></div>
+        </div>
+
+        <div class="lf-modal-body">
+          <!-- STEP 1: CONFIRMED ALLERGENS -->
+          <div class="lf-step-panel is-active" data-step-panel="1">
+            <h3 class="lf-question-title">1. Do you have any food allergies we must strictly exclude?</h3>
+            <p class="lf-question-help">
+              Any bread containing your selected allergens will be completely filtered out before AI ranking.
+            </p>
+
+            <div class="lf-option-grid" id="modalAllergenOptions"></div>
+
+            <button type="button" id="noAllergensBtn" class="lf-none-btn">
+              &#10003; I have no known food allergies
+            </button>
+          </div>
+
+          <!-- STEP 2: NUTRITIONAL & DIETARY GOALS -->
+          <div class="lf-step-panel" data-step-panel="2" hidden>
+            <h3 class="lf-question-title">2. What are your nutritional goals when choosing bread?</h3>
+            <p class="lf-question-help">
+              Select one or more goals. Our Content-Based AI uses these weights to rank the best breads for you.
+            </p>
+
+            <div class="lf-goal-grid" id="modalGoalOptions"></div>
+          </div>
+
+          <!-- STEP 3: BREAD STYLES & DISLIKED INGREDIENTS -->
+          <div class="lf-step-panel" data-step-panel="3" hidden>
+            <h3 class="lf-question-title">3. Which bread styles do you enjoy, and any ingredients to avoid?</h3>
+            <p class="lf-question-help">
+              Choose your favorite La Fortuna bread categories and optionally list ingredients you prefer to skip.
+            </p>
+
+            <label class="lf-field-label">PREFERRED BREAD CATEGORIES</label>
+            <div class="lf-option-grid" id="modalCategoryOptions"></div>
+
+            <label class="lf-field-label" for="dislikedIngInput" style="margin-top: 18px;">
+              NON-ALLERGY INGREDIENTS TO AVOID (OPTIONAL)
+            </label>
+            <div class="lf-ing-input-row">
+              <input
+                type="text"
+                id="dislikedIngInput"
+                list="masterIngredientDatalist"
+                class="lf-text-input"
+                autocomplete="off"
+              >
+              <datalist id="masterIngredientDatalist"></datalist>
+              <button type="button" id="addDislikedIngBtn" class="btn-outline-maroon">Add</button>
+            </div>
+
+            <div id="modalDislikedChips" class="pref-chip-row" style="margin-top: 10px;"></div>
+          </div>
+        </div>
+
+        <div class="lf-modal-footer">
+          <button type="button" id="skipPrefBtn" class="lf-btn-ghost">Skip for now</button>
+
+          <div class="lf-footer-actions">
+            <button type="button" id="prevStepBtn" class="lf-btn-secondary" hidden>Back</button>
+            <button type="button" id="nextStepBtn" class="btn-maroon">Next Step &rarr;</button>
+            <button type="button" id="savePrefBtn" class="btn-maroon" hidden>Save Preferences</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="prefToast" class="lf-toast" hidden></div>
   </main>
 
   <footer class="footer">
