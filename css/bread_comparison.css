@@ -246,8 +246,6 @@ body.is-locked {
     justify-content: space-between;
     align-items: flex-end;
     margin-bottom: 24px;
-    padding-bottom: 19px;
-    border-bottom: 1px solid rgba(218, 192, 193, 0.50);
 }
 
 .store-tag {
@@ -398,6 +396,20 @@ body.is-locked {
     font-size: 13px;
     color: var(--color-text-muted);
     font-weight: 600;
+}
+
+.ornament-divider {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 24px 0;
+    color: var(--color-gold);
+}
+
+.ornament-divider span {
+    flex: 1;
+    height: 1px;
+    background-color: rgba(218, 192, 193, 0.65);
 }
 
 /* Product Grid */
