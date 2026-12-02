@@ -17,7 +17,7 @@
   --fb-ink: #2d2022;
   --fb-muted: #77696b;
   --fb-border: #eadfe0;
-  --fb-bg: #fcf9f7;
+  --fb-bg: #fdf7f7;
 }
 
 body {
@@ -41,6 +41,10 @@ button {
 :focus-visible {
   outline: 3px solid #c8962e;
   outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* Top Bar */
@@ -437,11 +441,15 @@ button {
 }
 
 .feedback-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   border: 0;
   border-radius: 9px;
   background: var(--fb-maroon);
   color: #fff;
-  padding: 13px 19px;
+  padding: 13px 20px;
   font: 700 13px var(--sans);
   cursor: pointer;
   transition: background 0.2s, transform 0.2s;
@@ -459,7 +467,8 @@ button {
 }
 
 .feedback-submit span {
-  margin-left: 11px;
+  display: inline-flex;
+  align-items: center;
   color: #ffdea4;
 }
 
@@ -497,15 +506,60 @@ button {
   margin: 0 0 22px;
 }
 
-/* Footer */
-.feedback-footer {
+/* Footer (Matched to bread_comparison.css) */
+.footer {
+  background: #470011;
+  color: #d9c5c8;
+  padding: 20px 30px 0;
+}
+
+.footer_rule {
   display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  border-top: 1px solid var(--fb-border);
-  padding: 22px max(28px, calc((100% - 1104px) / 2));
-  color: #827477;
-  font-size: 11px;
+  align-items: center;
+  color: #f3c969;
+  margin-bottom: 16px;
+}
+
+.footer_rule::before,
+.footer_rule::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin: 0 10px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.footer_grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 40px;
+  padding: 0 80px 30px;
+  align-items: center;
+}
+
+.footer p {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.footer_brand {
+  font-family: var(--serif);
+  color: #f3c969;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.footer_label {
+  color: #fff;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.footer_copy {
+  text-align: right;
+  font-size: 14px;
+  opacity: 0.75;
 }
 
 /* Responsive Breakpoints */
@@ -549,6 +603,20 @@ button {
   .user-pill-badge {
     padding: 5px;
   }
+
+  .footer {
+    padding: 28px 24px;
+  }
+
+  .footer_grid {
+    grid-template-columns: 1fr;
+    padding: 0;
+    gap: 20px;
+  }
+
+  .footer_copy {
+    text-align: left;
+  }
 }
 
 @media (max-width: 600px) {
@@ -565,14 +633,9 @@ button {
     gap: 0;
   }
 
-  .feedback-submit-row,
-  .feedback-footer {
+  .feedback-submit-row {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .feedback-footer {
-    padding: 18px 16px;
   }
 
   .feedback-submit-row .feedback-submit {
