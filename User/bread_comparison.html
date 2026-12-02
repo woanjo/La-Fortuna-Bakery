@@ -56,12 +56,15 @@
             <a href="feedback.html" id="navFeedback">Feedback</a>
         </nav>
 
-        <a class="profile" href="profile_settings.html" aria-label="My profile">
-            <span class="profile_avatar" id="avatar">--</span>
-            <span>
-                <span class="profile_name" id="userName">Member Profile</span>
-                <span class="profile_sub">My Profile</span>
-            </span>
+        <a href="profile_settings.html" class="user-pill-badge" aria-label="My profile">
+            <div class="nav-avatar-circle" id="navAvatarBox">
+                <span id="avatar">--</span>
+                <img id="navAvatarImg" src="" alt="User Avatar" hidden />
+            </div>
+            <div class="nav-user-meta">
+                <span class="nav-user-name" id="userName">Member Profile</span>
+                <span class="nav-user-sub">My Profile</span>
+            </div>
         </a>
     </header>
 
