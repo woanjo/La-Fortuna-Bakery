@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
       adminNameBadge.textContent = resolvedName;
     }
     if (adminRoleLabel) {
-      adminRoleLabel.textContent = "System Administrator";
+      adminRoleLabel.textContent = "Admin";
     }
 
     displayBannerName.textContent = fullName || username || "—";

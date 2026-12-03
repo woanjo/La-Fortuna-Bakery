@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     $("adminName").textContent = fullName || result.user.email || "Administrator";
                 }
                 if ($("adminRoleLabel")) {
-                    $("adminRoleLabel").textContent = "System Administrator";
+                    $("adminRoleLabel").textContent = "Admin";
                 }
             }
 
