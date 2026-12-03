@@ -1280,7 +1280,24 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =====================================================
 
     try {
-        await apiRequest("/api/auth/me");
+        const authData = await apiRequest("/api/auth/me");
+
+        if (authData.user && authData.user.role && authData.user.role !== "admin") {
+            window.location.replace("login.html");
+            return;
+        }
+
+        const adminRoleEl = document.querySelector(".admin-role");
+        if (adminRoleEl && authData.user) {
+            const fullName = [authData.user.first_name, authData.user.last_name]
+                .filter(Boolean)
+                .join(" ")
+                .trim();
+            if (fullName) {
+                adminRoleEl.textContent = fullName;
+            }
+        }
+
         await loadCatalog();
         await loadProducts();
 
