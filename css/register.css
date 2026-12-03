@@ -79,25 +79,22 @@ a {
 
 /* Register page */
 .shell {
-    max-width: 100%;
-    margin: 50px auto 0;
-    padding: 0 20px;
+    margin: 30px 90px 30px;
     display: grid;
-    grid-template-columns: 5fr 7fr;
-    gap: 30px;
-    align-items: stretch;
+    grid-template-columns: 3fr 4fr;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px #4600111f;
+    background: #fff
 }
 
 .intro {
-    border-radius: 20px;
-    padding: 56px 60px;
-    background: 
-        linear-gradient(180deg, #e8dcdcf2, #dccdcdf2),
-        url("../img/register-ibg.png") center/cover;
-    box-shadow: 0 12px 30px rgba(70, 0, 17, .08);
+    background: linear-gradient(180deg, #e8dcdcf2, #dccdcdf2);
+    padding: 26px 48px 110px;
+    align-self: start;
     display: flex;
     flex-direction: column;
-    gap: 34px;
+    gap: 24px;
 }
 
 .intro_guild {
@@ -110,33 +107,37 @@ a {
     margin: 0
 }
 
-.intro_mark {
-    display: grid;
-    place-items: center;
-    width: 50px;
-    height: 50px;
-    border-radius: 12px;
-    background: var(--maroon);
-    color: var(--gold-soft);
-    font-size: 1.6rem
-}
-
 .intro_name {
     font-weight: 600;
     text-transform: uppercase;
-    color: var(--maroon)
+    color: var(--maroon);
+    font-size: 12px;
+    letter-spacing: .06em;
+}
+
+.story_badge {
+    display: inline-block;
+    margin: 0 0 20px;
+    padding: 14px 19px;
+    border-radius: 999px;
+    background: #f7393914;
+    color: var(--maroon);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: .08em;
+    text-transform: uppercase
 }
 
 .intro_sub {
     color: #554243;
-    font-size: 16px;
+    font-size: 10px;
 }
 
 .intro h1 {
-    font-size: 69px;
-    line-height: 1.02;
+    font-size: 25px;
+    line-height: 1.25;
     color: var(--maroon);
-    letter-spacing: -.02em
+    margin-bottom: 8px;
 }
 
 .steps {
@@ -145,17 +146,15 @@ a {
     backdrop-filter: blur(4px);
     border-radius: 8px;
     display: flex;
-    padding: 16px;
+    padding: 14px;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 16px;
-    align-self: stretch;
+    gap: 12px;
 }
 
 .steps_title {
-    margin: 0 0 18px;
+    margin: 0 0 10px;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 19px;
     color: #1E1B1C;
     letter-spacing: .04em;
     text-transform: uppercase
@@ -166,46 +165,42 @@ a {
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 22px
+    gap: 15px
 }
 
 .steps li {
     display: flex;
-    gap: 16px;
+    gap: 12px;
     color: #6a5a5c
 }
 
-.steps_n {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: #f1ebeb;
-    font-weight: 800
-}
-
+.steps_n,
 .steps_n_one {
     flex: none;
     display: grid;
     place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
+    width: 29px;
+    height: 29px;
+    border-radius: 6px;
+    background: #f1ebeb;
+    font-weight: 800;
+    font-size: 13px;
+}
+
+.steps_n_one {
     color: #FFDEA4;
     background: #440010;
-    font-weight: 800
 }
 
 .steps h3 {
     font-family: var(--sans);
     font-weight: 500;
-    font-size: 18px;
+    font-size: 13px;
     display: flex;
-    gap: 12px;
+    gap: 8px;
     align-items: center;
-    flex-wrap: wrap
+    flex-wrap: wrap;
+    color: var(--ink);
 }
 
 .steps_one {
@@ -214,64 +209,53 @@ a {
 
 .steps p {
     margin: 2px 0 0;
-    font-size: 14px;
+    font-size: 11px;
 }
 
 .steps em {
     font-style: normal;
-    font-size: .8rem;
+    font-size: 10px;
     font-weight: 600;
     background: #fbd9de;
     color: #440010;
-    padding: 4px 12px;
+    padding: 2px 8px;
     border-radius: 999px;
-}
-
-.steps .is-current {
-    color: var(--ink)
-}
-
-.steps .is-current .steps__n {
-    background: var(--maroon);
-    color: #fff
 }
 
 .pledge {
     margin: 0;
-    padding: 24px;
+    padding: 10px 14px ;
     border-radius: 12px;
     background: rgba(255, 255, 255, .35)
 }
 
 .pledge_label {
-    margin: 0 0 10px;
+    margin: 0 0 6px;
     color: var(--gold);
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: uppercase;
-    font-size: .92rem
+    font-size: 11px
 }
 
 .pledge_quote {
-    margin: 0 0 16px;
+    margin: 0 0 10px;
     font-style: italic;
-    font-size: 17px;
-    line-height: 1.6;
+    font-size: 13px;
+    line-height: 1.5;
     color: #440010;
 }
 
 .pledge_src {
     margin: 0;
     text-align: right;
-    font-size: 14px;
+    font-size: 10px;
     color: #554243;
 }
 
 .panel {
     background: #fff;
-    border-radius: 20px;
-    padding: 56px 60px;
-    box-shadow: 0 12px 30px rgba(70, 0, 17, .06)
+    padding: 24px 40px ;
 }
 
 .panel_eyebrow {
@@ -280,46 +264,45 @@ a {
     font-weight: 600;
     letter-spacing: .08em;
     text-transform: uppercase;
-    font-size: 13px;
+    font-size: 9px;
 }
 
 .panel h2 {
-    font-size: 30px;
-    color: var(--maroon);
-    margin-bottom: 10px
+    font-size: 23px;
+    color: var(--ink);
+    margin-bottom: 6px
 }
 
 .panel_intro {
-    font-size: 17px;
+    font-size: 11px;
     color: var(--muted);
-    margin: 0 0 34px
+    margin: 0 0 20px
 }
 
-/* FORM ROW */
 .row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 22px;
 }
 
 .field {
     width: 100%;
     min-width: 0;
-    margin-bottom: 30px;
+    margin-bottom: 14px;
+}
+
+.field .hint {
+    grid-column: span 2;
 }
 
 .field_label {
     display: flex;
     align-items: center;
     gap: 3px;
-    font-weight: 700;
-    font-size: 13px;
+    font-weight: 500;
+    font-size: 12px;
     margin-bottom: 6px;
     color: #292326;
-}
-
-.field_icon {
-    padding: 0 12px 0 4px;
 }
 
 .field_label b {
@@ -328,72 +311,51 @@ a {
 
 .field_box {
     width: 100%;
-    height: 42px;
+    height: 44px;
     display: flex;
     align-items: center;
-    padding: 0 15px;
+    padding: 0 12px;
     background: #FBF1F2;
     border: 1px solid transparent;
     border-radius: 5px;
     box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
 }
 
-/* Increase input text size across all form fields */
 .field_box input {
-  font-size: 15px; /* Increases text size from small to easily readable */
-  padding: 12px 16px;
+  font-size: 14px;
+  padding: 0;
+  margin: 0;
   width: 100%;
+  height: 100%;
   box-sizing: border-box;
   background: transparent;
   border: none;
   outline: none;
-  color: inherit;
+  color: #292326;
   font-family: inherit;
+  box-shadow: none;
 }
 
-.field_box input[type="email"],
-.field_box input[type="text"],
-.field_box input[type="date"] {
+.field_box input::placeholder {
+  color: #A0A9B7;
 }
 
-
-.field_box input[type="password"],
-.field_box input[type="text"].password-visible {
-  padding-left: 42px; 
-  padding-right: 48px; 
-}
-
-.field_box {
+.field_icon {
+  color: var(--muted);
   display: flex;
   align-items: center;
-  position: relative;
-  width: 100%;
-  background: #fff; /* or your desired input background */
-  border: 1px solid #d0d5dd;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.field_box .field_icon {
-  position: absolute;
-  left: 14px;
-  display: flex;
-  align-items: center;
-  pointer-events: none;
-  z-index: 2;
+  padding: 0 8px 0 2px;
 }
 
 .field_box:has(.field_icon) input {
-  padding-left: 42px;
-}
-
-.field_box:has(.eye) input {
-  padding-right: 48px; /* Ensures typed text stops before the eye icon */
+  padding-left: 4px;
 }
 
 .field_box .eye {
   position: absolute;
-  right: 12px;
+  right: 8px;
   background: none;
   border: none;
   cursor: pointer;
@@ -401,36 +363,32 @@ a {
   align-items: center;
   justify-content: center;
   padding: 4px;
-  z-index: 3;
+  color: var(--muted);
 }
 
 .hint {
-    margin: 8px 0 0;
+    margin: 6px 0 0;
     color: var(--gold);
-    font-size: 14px
-}
-
-.hint.is-ok {
-    color: #2e6b3a
-}
-
-.hint.is-bad {
-    color: #b3261e
+    font-size: 10px
 }
 
 .check {
     display: flex;
-    gap: 5px;
+    gap: 8px;
     align-items: flex-start;
-    font-size: 14px;
-    cursor: pointer
+    font-size: 11px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    color: var(--ink);
+    grid-column: span 2;
 }
 
 .check input {
     flex: none;
-    width: 14px;
-    height: 14px;
-    accent-color: var(--maroon)
+    width: 13px;
+    height: 13px;
+    accent-color: var(--maroon);
+    margin-top: 2px;
 }
 
 .btn {
@@ -438,10 +396,10 @@ a {
     border: 0;
     border-radius: 8px;
     background: var(--maroon);
-    margin-top: 50px;
+    margin-top: 18px;
     color: #fff;
     font: inherit;
-    font-size: 20px;
+    font-size: 15px;
     font-weight: 500;
     padding: 10px;
     cursor: pointer;
@@ -455,19 +413,28 @@ a {
 
 .switch {
     text-align: center;
-    font-size: 15px;
-    color: var(--muted)
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 16px;
+    grid-column: span 2;
+}
+
+/* Wrapper for the entire form to make it a 2-column layout grid */
+#registerForm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
 }
 
 .directive {
-    width: calc(100% - 92px);
-    max-width: 1250px;
-    margin: 35px auto 45px;
-    padding: 25px 26px;
+    width: calc(100% - 180px);
+    max-width: 1100px;
+    margin: 25px auto 35px;
+    padding: 18px 22px;
     display: grid;
-    grid-template-columns: 50px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     align-items: center;
-    gap: 18px;
+    gap: 16px;
     background: #f5ecee;
     border-radius: 10px;
     box-sizing: border-box;
@@ -476,34 +443,30 @@ a {
 .directive_mark {
     flex: none;
     display: grid;
-    margin-left: 20px;
     place-items: center;
-    width: 50px;
-    height: 50px;
-    border-radius: 14px;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
     background: var(--maroon);
     color: var(--gold-soft);
-    font-size: 1.6rem
+    font-size: 1.2rem
 }
 
 .directive h3 {
-    font-size: 20px;
-    margin-left: 30px;
+    font-size: 14px;
     color: var(--maroon);
-    margin-bottom: 6px
+    margin-bottom: 4px
 }
 
 .directive p {
     margin: 0;
-    margin-left: 30px;
-    font-size: 13px;
-    max-width: 62ch;
+    font-size: 11px;
     color: var(--muted)
 }
 
 .directive_lock {
     color: var(--gold);
-    font-size: 12px;
+    font-size: 10px;
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -513,102 +476,37 @@ a {
 @media (max-width:1100px) {
     .shell {
         grid-template-columns: 1fr;
-        padding: 0 20px;
-        gap: 30px
+        margin: 40px 20px 0
     }
 
     .intro,
     .panel {
-        padding: 36px 24px
+        padding: 26px 24px 0
+    }
+
+    #registerForm {
+        grid-template-columns: 1fr;
     }
 
     .row {
         grid-template-columns: 1fr
     }
 
-    .directive {
-        flex-direction: column;
-        align-items: flex-start;
-        margin: 50px 20px 0
+    .field .hint,
+    .check,
+    .switch {
+        grid-column: span 1;
     }
-}
 
-/* Footer */
-.footer {
-  background: var(--maroon);
-  color: #d9c5c8;
-  padding: 20px 30px 0;
-  margin-top: 60px;
-}
-
-.footer_rule {
-  display: flex;
-  align-items: center;
-  color: var(--gold-soft);
-}
-
-.footer_rule::before,
-.footer_rule::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  margin: 0 10px;
-  background: rgba(255, 255, 255, .25)
-}
-
-.footer_grid {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
-  gap: 40px;
-  padding: 0 80px 30px;
-  align-items: center
-}
-
-.footer p {
-  margin: 0 0 6px;
-  font-size: 12px;
-}
-
-.footer_brand {
-  font-family: var(--serif);
-  color: var(--gold-soft);
-  font-size: 16px;
-  letter-spacing: .06em;
-  text-transform: uppercase
-}
-
-.footer_label {
-  color: #fff;
-  font-weight: 500;
-  font-size: 14px;
-}
-
-.footer_copy {
-  text-align: right;
-  font-size: 14px;
-  opacity: .75
+    .directive {
+        width: calc(100% - 40px);
+        margin: 30px 20px 0;
+        grid-template-columns: 1fr;
+    }
 }
 
 @media (max-width:900px) {
     .topbar {
         padding: 8px 20px
-    }
-
-    .footer {
-        padding: 44px 24px
-    }
-
-    .footer_grid {
-        grid-template-columns: 1fr
-    }
-
-    .footer_copy {
-        text-align: left
-    }
-}
-
-@media (prefers-reduced-motion:reduce) {
-    * {
-        transition: none !important
     }
 }
