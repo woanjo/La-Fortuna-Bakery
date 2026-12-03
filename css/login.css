@@ -72,62 +72,6 @@ h3 {
     color: var(--gold-soft)
 }
 
-/* Footer */
-.footer {
-  background: var(--maroon);
-  color: #d9c5c8;
-  padding: 20px 30px 0;
-  margin-top: 60px;
-}
-
-.footer_rule {
-  display: flex;
-  align-items: center;
-  color: var(--gold-soft);
-}
-
-.footer_rule::before,
-.footer_rule::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  margin: 0 10px;
-  background: rgba(255, 255, 255, .25)
-}
-
-.footer_grid {
-  display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
-  gap: 40px;
-  padding: 0 80px 30px;
-  align-items: center
-}
-
-.footer p {
-  margin: 0 0 6px;
-  font-size: 12px;
-}
-
-.footer_brand {
-  font-family: var(--serif);
-  color: var(--gold-soft);
-  font-size: 16px;
-  letter-spacing: .06em;
-  text-transform: uppercase
-}
-
-.footer_label {
-  color: #fff;
-  font-weight: 500;
-  font-size: 14px;
-}
-
-.footer_copy {
-  text-align: right;
-  font-size: 14px;
-  opacity: .75
-}
-
 @media (max-width:900px) {
     .topbar {
         padding: 8px 20px
@@ -154,9 +98,9 @@ h3 {
 
 /* Login page */
 .shell {
-    margin: 40px 20px 0;
+    margin: 40px 90px 30px;
     display: grid;
-    grid-template-columns: 5fr 7fr;
+    grid-template-columns: 3fr 3fr;
     border-radius: 20px;
     overflow: hidden;
     box-shadow: 0 20px 50px #4600111f;
@@ -166,7 +110,7 @@ h3 {
 .story {
     background: var(--maroon);
     color: #fff;
-    padding: 26px 48px 40px;
+    padding: 26px 48px 36px;
     align-self: start
 }
 
@@ -184,17 +128,17 @@ h3 {
 }
 
 .story h1 {
-    font-size: 35px;
+    font-size: 20px;
     line-height: 1.25;
-    margin-bottom: 46px
+    margin-bottom: 26px
 }
 
 .perks {
     list-style: none;
-    margin: 0 0 38px;
+    margin: 0 0 18px;
     padding: 0;
     display: grid;
-    gap: 30px
+    gap: 10px
 }
 
 .perks li {
@@ -206,8 +150,8 @@ h3 {
     flex: none;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     background: #ffffff14;
     color: var(--gold-soft)
@@ -216,7 +160,7 @@ h3 {
 .perks h3 {
     font-family: var(--sans);
     font-weight: 400;
-    font-size: 15px;
+    font-size: 12px;
     color: var(--gold-soft);
     margin-bottom: 4px
 }
@@ -224,12 +168,12 @@ h3 {
 .perks p {
     margin: 0;
     color: #ecd9dc;
-    font-size: 13px;
+    font-size: 11px;
 }
 
 .ledger {
     margin: 0;
-    padding: 26px;
+    padding: 16px;
     border-radius: 12px;
     background: rgba(255, 255, 255, .06)
 }
@@ -237,7 +181,7 @@ h3 {
 .ledger_label {
     margin: 0 0 10px;
     color: var(--gold-soft);
-    font-size: 14px;
+    font-size: 10px;
     font-weight: 500;
     letter-spacing: .06em;
     text-transform: uppercase
@@ -247,7 +191,7 @@ h3 {
     margin: 0 0 13px;
     font-family: var(--serif);
     font-style: italic;
-    font-size: 19px;
+    font-size: 15px;
     color: #FFDEA4;
     line-height: 1.55
 }
@@ -255,11 +199,11 @@ h3 {
 .ledger_src {
     margin: 0;
     color: #e6d3d6;
-    font-size: 13px
+    font-size: 9px
 }
 
 .panel {
-    padding: 64px 56px;
+    padding: 24px 40px;
     background: #fff
 }
 
@@ -267,7 +211,7 @@ h3 {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 60px
+    margin-bottom: 10px
 }
 
 .logo {
@@ -279,12 +223,12 @@ h3 {
 .logo_mark {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
     background: var(--maroon);
     color: var(--gold-soft);
-    font-size: 1.7rem
+    font-size: 18px
 }
 
 .logo p {
@@ -294,39 +238,31 @@ h3 {
 .logo_name {
     font-weight: 600;
     letter-spacing: .12em;
-    font-size: 17px;
+    font-size: 12px;
     text-transform: uppercase;
     color: var(--maroon)
 }
 
 .logo_tag {
     color: var(--gold);
-    font-size: 11px;
+    font-size: 9px;
     letter-spacing: .06em;
     text-transform: uppercase
 }
 
-.chip {
-    background: #f1ecec;
-    border-radius: 6px;
-    padding: 6px 10px;
-    font-weight: 500;
-    color: var(--maroon-2)
-}
-
 .panel h2 {
-    font-size: 48px;
+    font-size: 28px;
 }
 
 .panel_intro {
-    font-size: 15px;
+    font-size: 11px;
     color: var(--muted);
-    margin: 0 0 64px
+    margin: 0 0 24px;
 }
 
 /* Form fields */
 .field {
-    margin-bottom: 22px
+    margin-bottom: 16px
 }
 
 .field_label {
@@ -334,7 +270,7 @@ h3 {
     align-items: center;
     gap: 3px;
     font-weight: 500;
-    font-size: 13px;
+    font-size: 11px;
     margin-bottom: 8px;
     color: #292326;
 }
@@ -345,7 +281,7 @@ h3 {
 
 .field_box {
     width: 100%;
-    height: 52px;
+    height: 38px;
     display: flex;
     align-items: center;
     padding: 0 13px;
@@ -381,7 +317,7 @@ h3 {
 }
 
 .field_label {
-    font-size: 16px
+    font-size: 14px
 }
 
 a {
@@ -390,7 +326,7 @@ a {
 }
 
 .forgot {
-    font-size: 11px;
+    font-size: 10px;
     color: var(--gold)
 }
 
@@ -398,14 +334,14 @@ a {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: 30px 0 10px;
-    font-size: 15px;
+    margin: 10px 0 10px;
+    font-size: 12px;
     cursor: pointer
 }
 
 .remember input {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
     accent-color: var(--maroon)
 }
 
@@ -415,7 +351,7 @@ a {
 
 .switch {
      text-align: center;
-    font-size: 15px;
+    font-size: 12px;
     color: var(--muted)
 }
 
@@ -427,6 +363,11 @@ a {
     padding: 4px;
     display: grid
 }
+
+.field_icon {
+    padding: 0 12px 0 4px;
+}
+
 
 .error {
     color: #b3261e;
@@ -440,10 +381,10 @@ a {
     border: 0;
     border-radius: 8px;
     background: var(--maroon);
-    margin-top: 30px;
+    margin-top: 18px;
     color: #fff;
     font: inherit;
-    font-size: 20px;
+    font-size: 15px;
     font-weight: 500;
     padding: 10px;
     cursor: pointer;
@@ -462,11 +403,11 @@ a {
     }
 
     .panel {
-        padding: 40px 24px
+        padding: 20px 12px
     }
 
     .story {
-        padding: 26px 24px 36px
+        padding: 26px 24px 26px
     }
 
     .perks h3 {
