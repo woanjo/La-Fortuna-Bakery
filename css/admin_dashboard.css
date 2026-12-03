@@ -222,7 +222,6 @@ body {
   transition: filter 0.25s ease;
 }
 
-/* Blurs ONLY the main content when modal is active */
 .main-wrapper.modal-open .main-content {
   filter: blur(5px);
   pointer-events: none;
@@ -374,6 +373,8 @@ body {
   padding: 26px 28px;
   border: 1px solid #f4ebeb;
   box-shadow: 0 4px 24px rgba(35, 24, 25, 0.035);
+  display: flex;
+  flex-direction: column;
 }
 
 .panel-header {
@@ -572,13 +573,57 @@ body {
 .status-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+  max-height: 440px;
+  overflow-y: auto;
+  padding-right: 4px;
+  flex: 1;
+}
+
+.status-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.status-list::-webkit-scrollbar-track {
+  background: #f8eff0;
+  border-radius: 999px;
+}
+
+.status-list::-webkit-scrollbar-thumb {
+  background: #d8c3c5;
+  border-radius: 999px;
+}
+
+.status-list::-webkit-scrollbar-thumb:hover {
+  background: #b89a9d;
+}
+
+.status-list-footer {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.status-footer-link {
+  color: var(--maroon-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.status-footer-link:hover {
+  text-decoration: underline;
 }
 
 .product-row {
   background-color: var(--maroon-tile-bg);
   border-radius: 12px;
-  padding: 16px 18px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -596,6 +641,8 @@ body {
   display: flex;
   align-items: flex-start;
   gap: 14px;
+  min-width: 0;
+  flex: 1;
 }
 
 .product-monogram {
@@ -626,6 +673,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .product-name {
@@ -704,9 +752,9 @@ body {
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px;
+  padding: 36px 24px 24px;
   z-index: 30;
   opacity: 0;
   visibility: hidden;
@@ -719,13 +767,15 @@ body {
 }
 
 .modal-dialog {
+  position: sticky;
+  top: 108px;
   background-color: var(--white);
   width: 100%;
   max-width: 540px;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(24, 12, 14, 0.25);
-  transform: translateY(12px) scale(0.98);
+  transform: translateY(-8px) scale(0.98);
   transition: transform 0.25s ease;
 }
 
@@ -805,6 +855,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
 }
 

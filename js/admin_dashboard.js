@@ -490,6 +490,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!productStatusList) return;
 
     productStatusList.innerHTML = "";
+    const statusListSummary = document.getElementById("statusListSummary");
 
     if (kpiRegisteredUsers) {
       kpiRegisteredUsers.textContent =
@@ -501,31 +502,41 @@ document.addEventListener("DOMContentLoaded", async () => {
         dashboardState.userFeedback.toLocaleString();
     }
 
-    let incompleteCount = 0;
+    const incompleteItems = dashboardState.products.filter(
+      (item) => item.status !== "COMPLETE"
+    );
+    const incompleteCount = incompleteItems.length;
 
     if (!dashboardState.products.length) {
       const emptyRow = document.createElement("div");
-
       emptyRow.className = "product-row";
       emptyRow.style.justifyContent = "center";
       emptyRow.style.padding = "28px 18px";
 
       const message = document.createElement("p");
-
       message.textContent = "No product records available.";
       message.style.fontSize = "13px";
       message.style.color = "var(--text-muted)";
 
       emptyRow.appendChild(message);
       productStatusList.appendChild(emptyRow);
+    } else if (!incompleteItems.length) {
+      const clearRow = document.createElement("div");
+      clearRow.className = "product-row";
+      clearRow.style.justifyContent = "center";
+      clearRow.style.padding = "28px 18px";
+      clearRow.style.backgroundColor = "var(--green-bg)";
+
+      const message = document.createElement("p");
+      message.textContent = "All bread products have complete and verified catalog details.";
+      message.style.fontSize = "13px";
+      message.style.fontWeight = "600";
+      message.style.color = "var(--green-text)";
+
+      clearRow.appendChild(message);
+      productStatusList.appendChild(clearRow);
     } else {
-      dashboardState.products.forEach((item) => {
-        const isComplete = item.status === "COMPLETE";
-
-        if (!isComplete) {
-          incompleteCount++;
-        }
-
+      incompleteItems.forEach((item) => {
         const row = document.createElement("div");
         row.className = "product-row";
 
@@ -533,12 +544,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         left.className = "product-left";
 
         const monogram = document.createElement("div");
-
-        monogram.className =
-          `product-monogram ${
-            isComplete ? "monogram-complete" : "monogram-incomplete"
-          }`;
-
+        monogram.className = "product-monogram monogram-incomplete";
         monogram.textContent = item.monogram || "PR";
 
         const info = document.createElement("div");
@@ -549,21 +555,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         name.textContent = item.name || "Unnamed Product";
 
         const status = document.createElement("span");
-
-        status.className =
-          `status-tag ${
-            isComplete ? "tag-complete" : "tag-incomplete"
-          }`;
-
+        status.className = "status-tag tag-incomplete";
         status.textContent = item.status || "INCOMPLETE";
 
         const issue = document.createElement("div");
-
-        issue.className =
-          `product-issue ${
-            isComplete ? "issue-complete" : "issue-incomplete"
-          }`;
-
+        issue.className = "product-issue issue-incomplete";
         issue.textContent = item.issue || "";
 
         const category = document.createElement("div");
@@ -574,11 +570,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         left.append(monogram, info);
 
         const action = document.createElement("button");
-
         action.type = "button";
         action.className = "btn-row-action";
         action.dataset.id = item.id;
-        action.textContent = isComplete ? "View" : "Edit";
+        action.textContent = "Edit";
 
         row.append(left, action);
         productStatusList.appendChild(row);
@@ -589,6 +584,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       dashboardState.totalProducts,
       dashboardState.products.length
     );
+
+    if (statusListSummary) {
+      statusListSummary.textContent =
+        incompleteCount > 0
+          ? `Showing ${incompleteCount} of ${total} products needing attention`
+          : `All ${total} products verified`;
+    }
 
     if (kpiTotalProducts) {
       kpiTotalProducts.textContent = total.toLocaleString();
