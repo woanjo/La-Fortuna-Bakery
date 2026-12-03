@@ -111,7 +111,7 @@
                                 <span>BAKERY CATALOG</span>
                             </div>
                             <h2 class="page-title">Ingredient Management</h2>
-                            <p class="page-description">Manage the ingredient catalog used by bread products and customer dietary preferences.</p>
+                            <p class="page-description">Manage the ingredient catalog, categories, and associated allergens used across bread products.</p>
                         </div>
                         <button type="button" class="btn-primary" id="addBtn">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -150,8 +150,11 @@
                                     <input type="search" id="search" class="form-input has-icon" placeholder="Search ingredients..." autocomplete="off" />
                                 </div>
                             </div>
+                            <select id="fCategory" class="form-input toolbar-select" aria-label="Filter by category">
+                                <option value="all">All Categories</option>
+                            </select>
                             <select id="fUsage" class="form-input toolbar-select" aria-label="Filter by usage">
-                                <option value="all">All ingredients</option>
+                                <option value="all">All Usage</option>
                                 <option value="products">Used in products</option>
                                 <option value="customers">Customer references</option>
                                 <option value="unused">No references (Unused)</option>
@@ -169,14 +172,16 @@
                                 <thead>
                                     <tr>
                                         <th>Ingredient</th>
+                                        <th>Category</th>
+                                        <th>Associated Allergen</th>
                                         <th>Product usage</th>
-                                        <th>Customer references</th>
+                                        <th>Customer refs</th>
                                         <th>Relationship status</th>
                                         <th class="ta-r">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody id="rows">
-                                    <tr><td colspan="5" class="ingredient-loading">Loading ingredients...</td></tr>
+                                    <tr><td colspan="7" class="ingredient-loading">Loading ingredients...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -212,8 +217,25 @@
                                 <input type="text" id="fName" class="form-input" maxlength="150" placeholder="e.g. Unbleached Bread Flour" autocomplete="off" required />
                                 <small class="field-error" id="fNameError" role="alert"></small>
                                 <small class="duplicate-warning" id="fDuplicateHint" hidden></small>
-                                <small class="fine">Maximum 150 characters. Names are shared across bread recipes and customer dietary filters.</small>
                             </div>
+
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="fCat">INGREDIENT CATEGORY <span class="required">*</span></label>
+                                    <select id="fCat" class="form-input" required></select>
+                                    <small class="field-error" id="fCatError" role="alert"></small>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="fAllergen">ASSOCIATED ALLERGEN (OPTIONAL)</label>
+                                    <select id="fAllergen" class="form-input">
+                                        <option value="">None (No allergen link)</option>
+                                    </select>
+                                    <small class="field-error" id="fAllergenError" role="alert"></small>
+                                </div>
+                            </div>
+
+                            <small class="fine">Select an Associated Allergen if this ingredient naturally contains a known allergen (e.g., Dairy for Butter, Wheat for Flour).</small>
 
                             <!-- Live Usage & Linked Breads (shown when editing an existing ingredient) -->
                             <div class="modal-usage-panel" id="fUsageSummary" hidden>
@@ -244,7 +266,7 @@
 
                             <div class="ingredient-info-note">
                                 <strong>Relationship protection</strong>
-                                <p>Renaming an ingredient automatically updates every linked bread recipe and customer preference. Deletion is only allowed when both product usage and customer references are 0.</p>
+                                <p>Renaming or updating an ingredient preserves its existing bread and customer preference links. Deletion is only allowed when both product usage and customer references are 0.</p>
                             </div>
 
                             <div class="modal-footer modal-footer--end">

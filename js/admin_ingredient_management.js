@@ -4,8 +4,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     const API_BASE = "http://127.0.0.1:5000";
     const $ = (id) => document.getElementById(id);
 
+    const DEFAULT_CATEGORIES = [
+        "Flours & Grains",
+        "Dairy & Eggs",
+        "Fats & Oils",
+        "Sweeteners",
+        "Nuts & Seeds",
+        "Fruits & Fillings",
+        "Leaveners, Yeast & Spices",
+        "Other"
+    ];
+
     const state = {
         ingredients: [],
+        categories: [...DEFAULT_CATEGORIES],
+        allergens: [],
         filtered: [],
         page: 1,
         pageSize: 8,
@@ -22,6 +35,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const deleteModal = $("deleteModal");
     const form = $("ingredientForm");
     const nameInput = $("fName");
+    const categoryInput = $("fCat");
+    const allergenInput = $("fAllergen");
     const saveButton = $("fSave");
     const confirmDeleteBtn = $("confirmDeleteBtn");
 
@@ -49,7 +64,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function setPageError(message) {
         $("rows").innerHTML = `
             <tr>
-                <td colspan="5" class="ingredient-empty">
+                <td colspan="7" class="ingredient-empty">
                     <strong>Unable to load ingredients</strong>
                     ${escapeHTML(message)}
                 </td>
@@ -138,6 +153,46 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    function populateDropdowns() {
+        const currentFilterCat = $("fCategory")?.value || "all";
+
+        if ($("fCategory")) {
+            $("fCategory").innerHTML =
+                `<option value="all">All Categories (${state.categories.length})</option>` +
+                state.categories.map((cat) =>
+                    `<option value="${escapeHTML(cat)}">${escapeHTML(cat)}</option>`
+                ).join("");
+            $("fCategory").value = state.categories.includes(currentFilterCat)
+                ? currentFilterCat
+                : "all";
+        }
+
+        if (categoryInput) {
+            categoryInput.innerHTML =
+                '<option value="">Select category</option>' +
+                state.categories.map((cat) =>
+                    `<option value="${escapeHTML(cat)}">${escapeHTML(cat)}</option>`
+                ).join("");
+        }
+
+        if (allergenInput) {
+            allergenInput.innerHTML =
+                '<option value="">None (No allergen link)</option>' +
+                state.allergens.map((allergen) =>
+                    `<option value="${allergen.id}">${escapeHTML(allergen.name)}</option>`
+                ).join("");
+        }
+    }
+
+    function clearFormErrors() {
+        $("fNameError").textContent = "";
+        $("fCatError").textContent = "";
+        $("fAllergenError").textContent = "";
+        nameInput.classList.remove("is-invalid");
+        categoryInput.classList.remove("is-invalid");
+        allergenInput.classList.remove("is-invalid");
+    }
+
     function checkDuplicateHint() {
         const raw = nameInput.value.trim().toLocaleLowerCase();
         const hint = $("fDuplicateHint");
@@ -165,17 +220,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     function openModal(mode, ingredient = null) {
         state.editingId = mode === "edit" ? ingredient.id : null;
         form.reset();
-        $("fNameError").textContent = "";
+        clearFormErrors();
         $("fDuplicateHint").hidden = true;
-        nameInput.classList.remove("is-invalid");
 
         const usageSummary = $("fUsageSummary");
 
         if (mode === "edit" && ingredient) {
             $("fTitle").textContent = "Edit Ingredient";
-            $("fSubtitle").textContent = "Update the ingredient name. Existing links will be preserved.";
+            $("fSubtitle").textContent = "Update the ingredient name, category, or associated allergen.";
             saveButton.textContent = "Save Changes";
             nameInput.value = ingredient.name;
+            categoryInput.value = state.categories.includes(ingredient.category)
+                ? ingredient.category
+                : "Other";
+            allergenInput.value = ingredient.allergenId ? String(ingredient.allergenId) : "";
 
             if (usageSummary) {
                 usageSummary.hidden = false;
@@ -200,6 +258,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             $("fSubtitle").textContent = "Add a new item to the master ingredient dictionary.";
             saveButton.textContent = "Save Ingredient";
             nameInput.value = "";
+            categoryInput.value = "";
+            allergenInput.value = "";
 
             if (usageSummary) {
                 usageSummary.hidden = true;
@@ -220,9 +280,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         mainWrapper?.classList.remove("modal-open");
         state.editingId = null;
         form.reset();
-        $("fNameError").textContent = "";
+        clearFormErrors();
         $("fDuplicateHint").hidden = true;
-        nameInput.classList.remove("is-invalid");
     }
 
     function openDeleteModal(ingredient) {
@@ -254,16 +313,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function applyFilters() {
         const searchTerm = $("search").value.trim().toLocaleLowerCase();
+        const categoryFilter = $("fCategory")?.value || "all";
         const usageFilter = $("fUsage").value;
         const sortMode = $("fSort").value;
 
         let result = state.ingredients.filter((item) => {
-            const matchesSearch = item.name.toLocaleLowerCase().includes(searchTerm);
+            const matchesSearch = item.name.toLocaleLowerCase().includes(searchTerm)
+                || (item.allergenName && item.allergenName.toLocaleLowerCase().includes(searchTerm));
+            const matchesCategory = categoryFilter === "all"
+                || (item.category || "Other") === categoryFilter;
             const matchesUsage = usageFilter === "all"
                 || (usageFilter === "products" && item.productUsage > 0)
                 || (usageFilter === "customers" && item.customerUsage > 0)
                 || (usageFilter === "unused" && item.totalUsage === 0);
-            return matchesSearch && matchesUsage;
+            return matchesSearch && matchesCategory && matchesUsage;
         });
 
         result.sort((a, b) => {
@@ -306,7 +369,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const hasIngredients = state.ingredients.length > 0;
             $("rows").innerHTML = `
                 <tr>
-                    <td colspan="5" class="ingredient-empty">
+                    <td colspan="7" class="ingredient-empty">
                         <strong>${hasIngredients ? "No matching ingredients" : "No ingredients found"}</strong>
                         ${hasIngredients
                             ? "Try changing your search or filter."
@@ -324,6 +387,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                     ? "Delete unused ingredient"
                     : `Protected: ${item.productUsage} bread product(s), ${item.customerUsage} customer preference(s)`;
 
+                const allergenCell = item.allergenName
+                    ? `<span class="allergen-tag">&#9888; ${escapeHTML(item.allergenName)}</span>`
+                    : '<span class="allergen-none">None</span>';
+
                 return `
                     <tr data-id="${item.id}">
                         <td>
@@ -332,6 +399,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                                 <small>Ingredient ID: ${item.id}</small>
                             </div>
                         </td>
+                        <td><span class="cat-pill">${escapeHTML(item.category || "Other")}</span></td>
+                        <td>${allergenCell}</td>
                         <td><span class="usage-count ${item.productUsage === 0 ? "is-zero" : ""}" title="${escapeHTML(productTooltip)}">${item.productUsage}</span></td>
                         <td><span class="usage-count ${item.customerUsage === 0 ? "is-zero" : ""}">${item.customerUsage}</span></td>
                         <td><span class="reference-status ${badge.cls}" title="${escapeHTML(deleteTitle)}">${badge.label}</span></td>
@@ -376,11 +445,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     async function loadIngredients({ keepPage = false } = {}) {
         if (state.loading) return;
         state.loading = true;
-        $("rows").innerHTML = '<tr><td colspan="5" class="ingredient-loading">Loading ingredients...</td></tr>';
+        $("rows").innerHTML = '<tr><td colspan="7" class="ingredient-loading">Loading ingredients...</td></tr>';
 
         try {
             const result = await apiRequest("/api/admin/ingredients");
             state.ingredients = Array.isArray(result.ingredients) ? result.ingredients : [];
+
+            if (Array.isArray(result.categories) && result.categories.length) {
+                state.categories = result.categories;
+            }
+            if (Array.isArray(result.allergens)) {
+                state.allergens = result.allergens;
+            }
+
+            populateDropdowns();
+
             if (!keepPage) state.page = 1;
             updateStats();
             applyFilters();
@@ -395,21 +474,33 @@ document.addEventListener("DOMContentLoaded", async () => {
         event.preventDefault();
         if (state.saving) return;
 
+        clearFormErrors();
+
         const name = nameInput.value.trim();
-        $("fNameError").textContent = "";
-        nameInput.classList.remove("is-invalid");
+        const category = categoryInput.value.trim();
+        const rawAllergen = allergenInput.value;
+        const allergenId = rawAllergen ? Number(rawAllergen) : null;
+
+        let valid = true;
 
         if (!name) {
             $("fNameError").textContent = "Ingredient name is required.";
             nameInput.classList.add("is-invalid");
-            nameInput.focus();
-            return;
-        }
-
-        if (name.length > 150) {
+            valid = false;
+        } else if (name.length > 150) {
             $("fNameError").textContent = "Ingredient name must not exceed 150 characters.";
             nameInput.classList.add("is-invalid");
-            nameInput.focus();
+            valid = false;
+        }
+
+        if (!category) {
+            $("fCatError").textContent = "Select an ingredient category.";
+            categoryInput.classList.add("is-invalid");
+            valid = false;
+        }
+
+        if (!valid) {
+            form.querySelector(".is-invalid")?.focus();
             return;
         }
 
@@ -425,7 +516,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
             const result = await apiRequest(endpoint, {
                 method: isEditing ? "PUT" : "POST",
-                body: JSON.stringify({ name })
+                body: JSON.stringify({
+                    name,
+                    category,
+                    allergenId
+                })
             });
 
             closeModal(true);
@@ -523,6 +618,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     $("search").addEventListener("input", () => {
+        state.page = 1;
+        applyFilters();
+    });
+
+    $("fCategory")?.addEventListener("change", () => {
         state.page = 1;
         applyFilters();
     });

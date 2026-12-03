@@ -12,6 +12,8 @@
   --gold-accent: #8a6d1c;
   --green-text: #1e6b43;
   --green-bg: #e7f4ed;
+  --red-text: #b3261e;
+  --red-bg: #fdd9d9;
   --border-soft: #eee2e3;
   --font-serif: "Playfair Display", Georgia, serif;
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -396,6 +398,12 @@ body {
 }
 
 /* ================= FORM FIELDS ================= */
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -479,6 +487,7 @@ body {
 .fine {
   color: var(--text-muted);
   font-size: 12px;
+  line-height: 1.45;
 }
 
 /* ================= CATALOG PANEL & TOOLBAR ================= */
@@ -503,7 +512,7 @@ body {
 
 .toolbar-search {
   flex: 1;
-  min-width: 240px;
+  min-width: 220px;
 }
 
 .toolbar-search .form-input {
@@ -521,7 +530,7 @@ body {
 
 .form-input.toolbar-select {
   width: auto;
-  min-width: 175px;
+  min-width: 165px;
   flex: 0 0 auto;
   cursor: pointer;
 }
@@ -541,7 +550,7 @@ body {
 }
 
 .ingredient-table {
-  min-width: 780px;
+  min-width: 940px;
 }
 
 .catalog-table thead th {
@@ -593,6 +602,35 @@ body {
   color: var(--text-muted);
   font-size: 11px;
   margin-top: 3px;
+}
+
+.cat-pill {
+  display: inline-block;
+  background-color: var(--maroon-light-bg);
+  color: var(--maroon-dark);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.allergen-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: var(--red-bg);
+  color: var(--red-text);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.allergen-none {
+  color: var(--text-muted);
+  font-size: 12.5px;
 }
 
 .usage-count {
@@ -778,7 +816,7 @@ body {
 .modal-dialog {
   background-color: var(--white);
   width: 100%;
-  max-width: 540px;
+  max-width: 580px;
   max-height: calc(100vh - 112px);
   border-radius: 16px;
   overflow: hidden;
@@ -1063,6 +1101,10 @@ body {
 }
 
 @media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
   .toolbar-search,
   .form-input.toolbar-select {
     width: 100%;

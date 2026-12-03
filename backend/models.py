@@ -182,6 +182,14 @@ class Ingredient(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(150), unique=True, nullable=False)
+    category = db.Column(db.String(80), nullable=False, default="Other")
+    allergen_id = db.Column(
+        db.Integer,
+        db.ForeignKey("allergens.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
+    allergen = db.relationship("Allergen")
 
     users = db.relationship(
         "User",
@@ -194,7 +202,6 @@ class Ingredient(db.Model):
         secondary=product_ingredients,
         back_populates="ingredients"
     )
-
 
 # =====================================================
 # ADMIN PRODUCT CATEGORIES

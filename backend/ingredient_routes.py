@@ -5,9 +5,20 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from extensions import db
-from models import AuditLog, Ingredient, User
+from models import Allergen, AuditLog, Ingredient, User
 
 ingredients_bp = Blueprint("ingredients", __name__, url_prefix="/api")
+
+ALLOWED_INGREDIENT_CATEGORIES = [
+    "Flours & Grains",
+    "Dairy & Eggs",
+    "Fats & Oils",
+    "Sweeteners",
+    "Nuts & Seeds",
+    "Fruits & Fillings",
+    "Leaveners, Yeast & Spices",
+    "Other"
+]
 
 
 # =====================================================
@@ -45,7 +56,8 @@ def admin_required(function):
 def ingredient_query():
     return Ingredient.query.options(
         selectinload(Ingredient.products),
-        selectinload(Ingredient.users)
+        selectinload(Ingredient.users),
+        selectinload(Ingredient.allergen)
     )
 
 
@@ -60,6 +72,9 @@ def serialize_ingredient(ingredient):
     return {
         "id": ingredient.id,
         "name": ingredient.name,
+        "category": ingredient.category or "Other",
+        "allergenId": ingredient.allergen_id,
+        "allergenName": ingredient.allergen.name if ingredient.allergen else None,
         "productUsage": product_count,
         "customerUsage": customer_count,
         "totalUsage": product_count + customer_count,
@@ -83,6 +98,38 @@ def clean_ingredient_name(value):
     return name
 
 
+def clean_ingredient_category(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Ingredient category is required.")
+
+    category = value.strip()
+
+    if category not in ALLOWED_INGREDIENT_CATEGORIES:
+        raise ValueError("Please select a valid ingredient category.")
+
+    return category
+
+
+def clean_allergen_id(value):
+    if value is None or value == "":
+        return None
+
+    if isinstance(value, bool):
+        raise ValueError("Selected allergen is invalid.")
+
+    try:
+        allergen_id = int(value)
+    except (TypeError, ValueError):
+        raise ValueError("Selected allergen is invalid.")
+
+    allergen = db.session.get(Allergen, allergen_id)
+
+    if allergen is None:
+        raise ValueError("Selected allergen does not exist.")
+
+    return allergen.id
+
+
 def find_duplicate_name(name, exclude_id=None):
     query = Ingredient.query.filter(
         db.func.lower(Ingredient.name) == name.casefold()
@@ -94,19 +141,19 @@ def find_duplicate_name(name, exclude_id=None):
     return query.first()
 
 
-def record_ingredient_action(user_id, action, ingredient_id, name):
+def record_ingredient_action(user_id, action, ingredient_id, details_text):
     db.session.add(AuditLog(
         actor_id=user_id,
         action=action,
         entity_type="Ingredient",
         entity_id=str(ingredient_id),
-        details=f"{action}: {name}"
+        details=f"{action}: {details_text}"
     ))
 
 
 # =====================================================
 # ADMIN INGREDIENT LIST
-# Includes relationship counts for safe management.
+# Includes relationship counts, categories, and allergens.
 # =====================================================
 @ingredients_bp.route("/admin/ingredients", methods=["GET"])
 @admin_required
@@ -117,13 +164,19 @@ def admin_get_ingredients():
             .order_by(Ingredient.name.asc())
             .all()
         )
+        allergens = Allergen.query.order_by(Allergen.name.asc()).all()
 
         serialized = [serialize_ingredient(item) for item in ingredients]
 
         return jsonify({
             "status": "success",
             "count": len(serialized),
-            "ingredients": serialized
+            "ingredients": serialized,
+            "categories": ALLOWED_INGREDIENT_CATEGORIES,
+            "allergens": [
+                {"id": allergen.id, "name": allergen.name}
+                for allergen in allergens
+            ]
         }), 200
 
     except SQLAlchemyError:
@@ -150,6 +203,8 @@ def admin_create_ingredient():
 
     try:
         name = clean_ingredient_name(data.get("name"))
+        category = clean_ingredient_category(data.get("category"))
+        allergen_id = clean_allergen_id(data.get("allergenId"))
 
         if find_duplicate_name(name):
             return jsonify({
@@ -157,7 +212,11 @@ def admin_create_ingredient():
                 "message": "An ingredient with that name already exists."
             }), 409
 
-        ingredient = Ingredient(name=name)
+        ingredient = Ingredient(
+            name=name,
+            category=category,
+            allergen_id=allergen_id
+        )
         db.session.add(ingredient)
         db.session.flush()
 
@@ -165,7 +224,7 @@ def admin_create_ingredient():
             session.get("user_id"),
             "CREATE",
             ingredient.id,
-            ingredient.name
+            f"{ingredient.name} ({ingredient.category})"
         )
 
         db.session.commit()
@@ -223,6 +282,8 @@ def admin_update_ingredient(ingredient_id):
             }), 404
 
         name = clean_ingredient_name(data.get("name"))
+        category = clean_ingredient_category(data.get("category"))
+        allergen_id = clean_allergen_id(data.get("allergenId"))
 
         if find_duplicate_name(name, exclude_id=ingredient.id):
             return jsonify({
@@ -232,12 +293,14 @@ def admin_update_ingredient(ingredient_id):
 
         old_name = ingredient.name
         ingredient.name = name
+        ingredient.category = category
+        ingredient.allergen_id = allergen_id
 
         record_ingredient_action(
             session.get("user_id"),
             "UPDATE",
             ingredient.id,
-            f"{old_name} -> {name}"
+            f"{old_name} -> {name} ({category})"
         )
 
         db.session.commit()
