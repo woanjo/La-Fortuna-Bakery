@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="../css/admin_acc_settings.css" />
 </head>
 <body>
-  <div class="app-shell">
+  <div class="app-shell" style="visibility: hidden;">
     <!-- Top Header-->
     <header class="top-header">
       <div class="brand-area">
@@ -35,8 +35,8 @@
             </svg>
           </div>
           <div class="admin-badge-info">
-            <span class="admin-role">Administrator</span>
-            <span class="admin-dept">Bakery Operations</span>
+            <span class="admin-role" id="adminName">Administrator</span>
+            <span class="admin-dept" id="adminRoleLabel">Bakery Operations</span>
           </div>
         </div>
       </div>
@@ -63,8 +63,7 @@
             </svg>
             <span>Bread Management</span>
           </a>
-          <a href="ingredient_management.html"
-   class="nav-item">
+          <a href="ingredient_management.html" class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
               <polyline points="2 17 12 22 22 17"></polyline>
@@ -80,7 +79,7 @@
             </svg>
             <span>Feedback &amp; Inquiries</span>
           </a>
-          <a href="account_settings.html" class="nav-item active">
+          <a href="account_settings.html" class="nav-item active" aria-current="page">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <circle cx="12" cy="12" r="3"></circle>
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -264,7 +263,7 @@
                 <span class="system-details-label">SYSTEM ACCOUNT DETAILS (READ-ONLY)</span>
                 <div class="system-status-row">
                   <span>Account Status</span>
-                  <span class="status-pill-soft">
+                  <span class="status-pill-soft" id="modalAccountStatus">
                     <span class="status-dot"></span>
                     Active
                   </span>

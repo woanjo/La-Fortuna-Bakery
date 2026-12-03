@@ -5,9 +5,11 @@ document.addEventListener("DOMContentLoaded", () => {
     fullName: "",
     username: "",
     email: "",
-    photoUrl: ""
+    photoUrl: "",
+    isActive: true
   };
 
+  const shell = document.querySelector(".app-shell");
   const mainWrapper = document.querySelector(".main-wrapper");
   const editProfileModal = document.getElementById("editProfileModal");
   const openEditModalBtn = document.getElementById("openEditModalBtn");
@@ -15,10 +17,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const cancelEditBtn = document.getElementById("cancelEditBtn");
   const editProfileForm = document.getElementById("editProfileForm");
 
+  const adminNameBadge = document.getElementById("adminName");
+  const adminRoleLabel = document.getElementById("adminRoleLabel");
   const displayBannerName = document.getElementById("displayBannerName");
   const displayFullName = document.getElementById("displayFullName");
   const displayEmail = document.getElementById("displayEmail");
   const displayUsername = document.getElementById("displayUsername");
+  const displayAccountStatus = document.getElementById("displayAccountStatus");
+  const modalAccountStatus = document.getElementById("modalAccountStatus");
   const mainAvatarInitials = document.getElementById("mainAvatarInitials");
   const mainAvatarImg = document.getElementById("mainAvatarImg");
 
@@ -40,14 +46,21 @@ document.addEventListener("DOMContentLoaded", () => {
   // ==========================================
 
   async function apiRequest(endpoint, options = {}) {
-    const response = await fetch(`${API_BASE}${endpoint}`, {
-      ...options,
-      credentials: "include",
-      headers: {
-        ...(options.headers || {}),
-        "Content-Type": "application/json"
-      }
-    });
+    const headers = {
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.headers || {})
+    };
+
+    let response;
+    try {
+      response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        credentials: "include",
+        headers
+      });
+    } catch (error) {
+      throw new Error("Cannot reach the Flask server. Make sure the backend is running.");
+    }
 
     const result = await response.json().catch(() => ({}));
 
@@ -88,14 +101,20 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function populateProfile(user) {
-    adminProfileState.fullName = [
+    if (!user || typeof user !== "object") {
+      return;
+    }
+
+    const combinedName = [
       user.first_name || "",
       user.last_name || ""
     ].filter(Boolean).join(" ").trim();
 
+    adminProfileState.fullName = (user.full_name || combinedName).trim();
     adminProfileState.username = user.username || "";
     adminProfileState.email = user.email || "";
     adminProfileState.photoUrl = user.profile_image_url || "";
+    adminProfileState.isActive = user.is_active !== false;
   }
 
   function renderProfile() {
@@ -103,15 +122,40 @@ document.addEventListener("DOMContentLoaded", () => {
       fullName,
       username,
       email,
-      photoUrl
+      photoUrl,
+      isActive
     } = adminProfileState;
 
-    displayBannerName.textContent = fullName || "—";
+    const resolvedName = fullName || username || email || "Administrator";
+
+    if (adminNameBadge) {
+      adminNameBadge.textContent = resolvedName;
+    }
+    if (adminRoleLabel) {
+      adminRoleLabel.textContent = "System Administrator";
+    }
+
+    displayBannerName.textContent = fullName || username || "—";
     displayFullName.textContent = fullName || "—";
     displayUsername.textContent = username || "—";
     displayEmail.textContent = email || "—";
 
-    mainAvatarInitials.textContent = getInitials(fullName);
+    if (displayAccountStatus) {
+      displayAccountStatus.classList.toggle("active", isActive);
+      displayAccountStatus.innerHTML = `
+        <span class="status-dot"></span>
+        ${isActive ? "ACTIVE" : "INACTIVE"}
+      `;
+    }
+
+    if (modalAccountStatus) {
+      modalAccountStatus.innerHTML = `
+        <span class="status-dot"></span>
+        ${isActive ? "Active" : "Inactive"}
+      `;
+    }
+
+    mainAvatarInitials.textContent = getInitials(resolvedName);
 
     if (photoUrl) {
       mainAvatarImg.src = photoUrl;
@@ -145,14 +189,29 @@ document.addEventListener("DOMContentLoaded", () => {
   async function loadProfile() {
     try {
       const result = await apiRequest("/api/auth/me");
+      const user = result.user;
 
-      populateProfile(result.user);
+      if (result.status !== "success" || !user) {
+        window.location.href = "login.html";
+        return;
+      }
+
+      if (user.role && user.role !== "admin") {
+        window.location.href = "login.html";
+        return;
+      }
+
+      populateProfile(user);
       renderProfile();
     } catch (error) {
       console.error("Unable to load administrator profile:", error);
 
       if (!window.location.href.includes("login.html")) {
         alert(error.message || "Unable to load your account information.");
+      }
+    } finally {
+      if (shell) {
+        shell.style.visibility = "visible";
       }
     }
   }
