@@ -36,8 +36,8 @@
                         </svg>
                     </div>
                     <div class="admin-badge-info">
-                        <span class="admin-role">Administrator</span>
-                        <span class="admin-dept">Management Console</span>
+                        <span class="admin-role" id="adminName">Administrator</span>
+                        <span class="admin-dept" id="adminRoleLabel">Bakery Operations</span>
                     </div>
                 </div>
             </div>
@@ -46,60 +46,60 @@
         <!-- Workspace Container -->
         <div class="workspace">
             <!-- Sidebar Navigation -->
-        <aside class="sidebar">
-            <nav class="sidebar-nav">
-            <a href="dashboard.html" class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-                </svg>
-                <span>Dashboard</span>
-            </a>
-            <a href="bread_management.html" class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-                </svg>
-                <span>Bread Management</span>
-            </a>
-            <a href="ingredient_management.html" class="nav-item active">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
-                <polyline points="2 17 12 22 22 17"></polyline>
-                <polyline points="2 12 12 17 22 12"></polyline>
-                </svg>
-                <span>Ingredient Management</span>
-            </a>
-            <a href="feedback_management.html" class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                <line x1="8" y1="9" x2="16" y2="9"></line>
-                <line x1="8" y1="13" x2="14" y2="13"></line>
-                </svg>
-                <span>Feedback &amp; Inquiries</span>
-            </a>
-            <a href="account_settings.html" class="nav-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                </svg>
-                <span>Account Settings</span>
-            </a>
-            </nav>
+            <aside class="sidebar">
+                <nav class="sidebar-nav">
+                    <a href="dashboard.html" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                            <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                        </svg>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="bread_management.html" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                        </svg>
+                        <span>Bread Management</span>
+                    </a>
+                    <a href="ingredient_management.html" class="nav-item active" aria-current="page">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                            <polyline points="2 17 12 22 22 17"></polyline>
+                            <polyline points="2 12 12 17 22 12"></polyline>
+                        </svg>
+                        <span>Ingredient Management</span>
+                    </a>
+                    <a href="feedback_management.html" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                            <line x1="8" y1="9" x2="16" y2="9"></line>
+                            <line x1="8" y1="13" x2="14" y2="13"></line>
+                        </svg>
+                        <span>Feedback &amp; Inquiries</span>
+                    </a>
+                    <a href="account_settings.html" class="nav-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                        </svg>
+                        <span>Account Settings</span>
+                    </a>
+                </nav>
 
-            <div class="sidebar-footer">
-            <a href="login.html" id="logoutBtn" class="nav-item logout-item">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                <polyline points="16 17 21 12 16 7"></polyline>
-                <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                <span>Logout</span>
-            </a>
-            </div>
-        </aside>
+                <div class="sidebar-footer">
+                    <a href="login.html" id="logoutBtn" class="nav-item logout-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Logout</span>
+                    </a>
+                </div>
+            </aside>
 
             <!-- Main Content Wrapper -->
             <div class="main-wrapper" id="mainWrapper">
@@ -153,7 +153,8 @@
                             <select id="fUsage" class="form-input toolbar-select" aria-label="Filter by usage">
                                 <option value="all">All ingredients</option>
                                 <option value="products">Used in products</option>
-                                <option value="unused">No references</option>
+                                <option value="customers">Customer references</option>
+                                <option value="unused">No references (Unused)</option>
                             </select>
                             <select id="fSort" class="form-input toolbar-select" aria-label="Sort ingredients">
                                 <option value="az">Name: A–Z</option>
@@ -187,7 +188,7 @@
                     </section>
                 </main>
 
-                <!-- Scoped Modal Backdrop (Covers ONLY main-wrapper) -->
+                <!-- Add / Edit Ingredient Modal -->
                 <div class="modal-backdrop" id="ingredientModal" aria-hidden="true">
                     <section class="modal-dialog ingredient-modal" role="dialog" aria-modal="true" aria-labelledby="fTitle">
                         <div class="modal-header">
@@ -197,7 +198,7 @@
                                 </div>
                                 <div>
                                     <h3 class="modal-title" id="fTitle">Add Ingredient</h3>
-                                    <p class="modal-subtitle" id="fSubtitle">Add a new item to the ingredient catalog.</p>
+                                    <p class="modal-subtitle" id="fSubtitle">Add a new item to the master ingredient dictionary.</p>
                                 </div>
                             </div>
                             <button type="button" class="modal-close-btn" id="closeModalBtn" aria-label="Close dialog">
@@ -210,12 +211,40 @@
                                 <label for="fName">INGREDIENT NAME <span class="required">*</span></label>
                                 <input type="text" id="fName" class="form-input" maxlength="150" placeholder="e.g. Unbleached Bread Flour" autocomplete="off" required />
                                 <small class="field-error" id="fNameError" role="alert"></small>
-                                <small class="fine">Maximum 150 characters. Ingredient names must be unique.</small>
+                                <small class="duplicate-warning" id="fDuplicateHint" hidden></small>
+                                <small class="fine">Maximum 150 characters. Names are shared across bread recipes and customer dietary filters.</small>
+                            </div>
+
+                            <!-- Live Usage & Linked Breads (shown when editing an existing ingredient) -->
+                            <div class="modal-usage-panel" id="fUsageSummary" hidden>
+                                <div class="modal-usage-header">
+                                    <span>DATABASE LINKS &amp; STATUS</span>
+                                    <span class="modal-usage-badge" id="fMetaProtection">Unused</span>
+                                </div>
+                                <div class="modal-meta-grid">
+                                    <div class="modal-meta-tile">
+                                        <span class="modal-meta-label">Ingredient ID</span>
+                                        <strong class="modal-meta-value" id="fMetaId">—</strong>
+                                    </div>
+                                    <div class="modal-meta-tile">
+                                        <span class="modal-meta-label">Bread Products</span>
+                                        <strong class="modal-meta-value" id="fMetaProducts">0</strong>
+                                    </div>
+                                    <div class="modal-meta-tile">
+                                        <span class="modal-meta-label">Customer Avoids</span>
+                                        <strong class="modal-meta-value" id="fMetaCustomers">0</strong>
+                                    </div>
+                                </div>
+
+                                <div class="linked-breads-box">
+                                    <span class="linked-breads-label">LINKED BREAD PRODUCTS</span>
+                                    <div class="linked-breads-list" id="fLinkedBreads"></div>
+                                </div>
                             </div>
 
                             <div class="ingredient-info-note">
                                 <strong>Relationship protection</strong>
-                                <p>Renaming an ingredient keeps its existing product and customer preference links. An ingredient cannot be deleted while those links exist.</p>
+                                <p>Renaming an ingredient automatically updates every linked bread recipe and customer preference. Deletion is only allowed when both product usage and customer references are 0.</p>
                             </div>
 
                             <div class="modal-footer modal-footer--end">
@@ -223,6 +252,42 @@
                                 <button type="submit" class="btn-primary" id="fSave">Save Ingredient</button>
                             </div>
                         </form>
+                    </section>
+                </div>
+
+                <!-- Delete Confirmation Modal -->
+                <div class="modal-backdrop" id="deleteModal" aria-hidden="true">
+                    <section class="modal-dialog ingredient-modal" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+                        <div class="modal-header">
+                            <div class="modal-header-left">
+                                <div class="modal-header-icon" aria-hidden="true">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5m4-5v5"/></svg>
+                                </div>
+                                <div>
+                                    <h3 class="modal-title" id="dTitle">Delete Ingredient</h3>
+                                    <p class="modal-subtitle">Confirm permanent removal from the catalog.</p>
+                                </div>
+                            </div>
+                            <button type="button" class="modal-close-btn" id="closeDeleteBtn" aria-label="Close dialog">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m18 6-12 12M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+
+                        <div class="modal-body">
+                            <p class="delete-prompt">
+                                Are you sure you want to delete <strong id="dName"></strong> from the ingredient catalog?
+                            </p>
+
+                            <div class="ingredient-info-note">
+                                <strong>Permanent action</strong>
+                                <p>This ingredient has 0 product links and 0 customer references. Once removed, it cannot be recovered.</p>
+                            </div>
+
+                            <div class="modal-footer modal-footer--end">
+                                <button type="button" class="btn-cancel" id="cancelDeleteBtn">Cancel</button>
+                                <button type="button" class="btn-danger btn-danger--lg" id="confirmDeleteBtn">Delete Ingredient</button>
+                            </div>
+                        </div>
                     </section>
                 </div>
             </div>

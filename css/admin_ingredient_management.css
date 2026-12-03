@@ -212,10 +212,9 @@ body {
   transition: filter 0.25s ease;
 }
 
-/* Blurs ONLY the main content when modal is active */
+/* Blurs ONLY the main content when any modal is active */
 .main-wrapper.modal-open .main-content,
-.main-wrapper:has(#ingredientModal.is-visible) .main-content,
-.main-wrapper:has(#ingredientModal[aria-hidden="false"]) .main-content {
+.main-wrapper:has(.modal-backdrop.is-visible) .main-content {
   filter: blur(5px);
   pointer-events: none;
   user-select: none;
@@ -317,12 +316,26 @@ body {
   background: #fff7f7;
   color: #a3262a;
   padding: 8px 12px;
+  font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 
-.btn-danger:hover:not(:disabled) {
+.btn-danger--lg {
+  padding: 11px 20px;
+  font-size: 14px;
+  background: #a3262a;
+  border-color: #a3262a;
+  color: var(--white);
+}
+
+.btn-danger--lg:hover:not(:disabled) {
+  background: #871c20;
+}
+
+.btn-danger:hover:not(:disabled):not(.btn-danger--lg) {
   background: #fdeceb;
 }
 
@@ -418,6 +431,11 @@ body {
   border-color: var(--maroon-dark);
 }
 
+.form-input.is-invalid {
+  border-color: #a3262a;
+  background-color: #fff7f7;
+}
+
 .input-with-icon {
   position: relative;
   display: flex;
@@ -442,6 +460,19 @@ body {
 }
 
 .field-error:empty {
+  display: none;
+}
+
+.duplicate-warning {
+  color: #8a5a19;
+  background-color: #fdf3dc;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.duplicate-warning[hidden] {
   display: none;
 }
 
@@ -598,6 +629,16 @@ body {
   color: var(--green-text);
 }
 
+.reference-status.is-customer {
+  background: #fdf3dc;
+  color: #8a5a19;
+}
+
+.reference-status.is-both {
+  background: var(--maroon-light-bg);
+  color: var(--maroon-dark);
+}
+
 .reference-status.is-unused {
   background: #f4ecec;
   color: #665558;
@@ -706,20 +747,24 @@ body {
   cursor: not-allowed;
 }
 
-/* ================= MODAL POPUP (SCOPED TO MAIN-WRAPPER) ================= */
+/* ================= MODAL POPUP (SCOPED TO WORKSPACE) ================= */
 .modal-backdrop {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 72px;
+  left: 240px;
+  right: 0;
+  bottom: 0;
   background-color: rgba(45, 36, 37, 0.35);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: 20px 24px;
   z-index: 30;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
@@ -727,14 +772,18 @@ body {
 .modal-backdrop[aria-hidden="false"] {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
 }
 
 .modal-dialog {
   background-color: var(--white);
   width: 100%;
   max-width: 540px;
+  max-height: calc(100vh - 112px);
   border-radius: 16px;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
   box-shadow: 0 20px 50px rgba(24, 12, 14, 0.25);
   transform: translateY(12px) scale(0.98);
   transition: transform 0.25s ease;
@@ -748,10 +797,11 @@ body {
 .modal-header {
   background-color: var(--maroon-dark);
   color: var(--white);
-  padding: 22px 26px;
+  padding: 18px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .modal-header-left {
@@ -761,8 +811,8 @@ body {
 }
 
 .modal-header-icon {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
   background-color: rgba(255, 255, 255, 0.12);
   color: #f3c68f;
@@ -774,12 +824,12 @@ body {
 
 .modal-title {
   font-family: var(--font-serif);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 700;
 }
 
 .modal-subtitle {
-  font-size: 13px;
+  font-size: 12.5px;
   color: rgba(255, 255, 255, 0.8);
   margin-top: 2px;
 }
@@ -803,10 +853,119 @@ body {
 }
 
 .modal-body {
-  padding: 24px 26px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Modal Live Usage Panel */
+.modal-usage-panel {
+  background-color: var(--maroon-light-bg);
+  border: 1px solid #ead8da;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.modal-usage-panel[hidden] {
+  display: none;
+}
+
+.modal-usage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--maroon-dark);
+}
+
+.modal-usage-badge {
+  background-color: var(--white);
+  color: var(--maroon-dark);
+  border: 1px solid #dec9cb;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.modal-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.modal-meta-tile {
+  background-color: var(--white);
+  border-radius: 8px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.modal-meta-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.modal-meta-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.linked-breads-box {
+  background-color: var(--white);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.linked-breads-label {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.linked-breads-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 92px;
+  overflow-y: auto;
+}
+
+.bread-chip {
+  display: inline-block;
+  background-color: var(--maroon-tile-bg);
+  border: 1px solid #e6d3d5;
+  color: var(--maroon-dark);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.linked-breads-empty {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.delete-prompt {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--text-dark);
 }
 
 .ingredient-info-note {
@@ -814,27 +973,27 @@ body {
   border-left: 4px solid var(--gold-accent);
   background: var(--maroon-tile-bg);
   border-radius: 8px;
-  padding: 13px 15px;
+  padding: 12px 14px;
 }
 
 .ingredient-info-note strong {
   display: block;
   color: var(--maroon-dark);
   font-size: 12px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .ingredient-info-note p {
   color: var(--text-muted);
   font-size: 12.5px;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .modal-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .modal-footer--end {
@@ -879,6 +1038,11 @@ body {
 @media (max-width: 768px) {
   .sidebar {
     display: none;
+  }
+
+  .modal-backdrop {
+    left: 0;
+    padding: 16px;
   }
 
   .main-content {

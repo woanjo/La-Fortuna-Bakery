@@ -10,16 +10,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         page: 1,
         pageSize: 8,
         editingId: null,
+        deletingItem: null,
         saving: false,
         loading: false,
         toastTimer: null
     };
 
     const shell = document.querySelector(".app-shell");
+    const mainWrapper = $("mainWrapper");
     const modal = $("ingredientModal");
+    const deleteModal = $("deleteModal");
     const form = $("ingredientForm");
     const nameInput = $("fName");
     const saveButton = $("fSave");
+    const confirmDeleteBtn = $("confirmDeleteBtn");
 
     function escapeHTML(value) {
         return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -107,9 +111,22 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
             const result = await response.json();
-            if (result.status !== "success") {
+            if (result.status !== "success" || (result.user?.role && result.user.role !== "admin")) {
                 window.location.href = "login.html";
                 return false;
+            }
+
+            if (result.user) {
+                const fullName = [result.user.first_name, result.user.last_name]
+                    .filter(Boolean)
+                    .join(" ")
+                    .trim();
+                if ($("adminName")) {
+                    $("adminName").textContent = fullName || result.user.email || "Administrator";
+                }
+                if ($("adminRoleLabel")) {
+                    $("adminRoleLabel").textContent = "System Administrator";
+                }
             }
 
             shell.style.visibility = "visible";
@@ -121,28 +138,77 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    function checkDuplicateHint() {
+        const raw = nameInput.value.trim().toLocaleLowerCase();
+        const hint = $("fDuplicateHint");
+        if (!hint) return;
+
+        if (!raw) {
+            hint.hidden = true;
+            hint.textContent = "";
+            return;
+        }
+
+        const existing = state.ingredients.find(
+            (item) => item.name.toLocaleLowerCase() === raw && item.id !== state.editingId
+        );
+
+        if (existing) {
+            hint.textContent = `Heads up: "${existing.name}" already exists in the catalog (ID #${existing.id}).`;
+            hint.hidden = false;
+        } else {
+            hint.hidden = true;
+            hint.textContent = "";
+        }
+    }
+
     function openModal(mode, ingredient = null) {
         state.editingId = mode === "edit" ? ingredient.id : null;
         form.reset();
         $("fNameError").textContent = "";
+        $("fDuplicateHint").hidden = true;
         nameInput.classList.remove("is-invalid");
 
-        if (mode === "edit") {
+        const usageSummary = $("fUsageSummary");
+
+        if (mode === "edit" && ingredient) {
             $("fTitle").textContent = "Edit Ingredient";
             $("fSubtitle").textContent = "Update the ingredient name. Existing links will be preserved.";
             saveButton.textContent = "Save Changes";
             nameInput.value = ingredient.name;
+
+            if (usageSummary) {
+                usageSummary.hidden = false;
+                $("fMetaId").textContent = `#${ingredient.id}`;
+                $("fMetaProducts").textContent = ingredient.productUsage;
+                $("fMetaCustomers").textContent = ingredient.customerUsage;
+                $("fMetaProtection").textContent = ingredient.canDelete
+                    ? "Unused · Deletable"
+                    : "Protected · Linked";
+
+                const linkedBreads = Array.isArray(ingredient.productNames)
+                    ? ingredient.productNames
+                    : [];
+                $("fLinkedBreads").innerHTML = linkedBreads.length
+                    ? linkedBreads.map((breadName) =>
+                        `<span class="bread-chip">${escapeHTML(breadName)}</span>`
+                    ).join("")
+                    : '<span class="linked-breads-empty">Not used in any bread products yet.</span>';
+            }
         } else {
             $("fTitle").textContent = "Add Ingredient";
-            $("fSubtitle").textContent = "Add a new item to the ingredient catalog.";
+            $("fSubtitle").textContent = "Add a new item to the master ingredient dictionary.";
             saveButton.textContent = "Save Ingredient";
             nameInput.value = "";
+
+            if (usageSummary) {
+                usageSummary.hidden = true;
+            }
         }
 
+        mainWrapper?.classList.add("modal-open");
         modal.classList.add("is-visible");
         modal.setAttribute("aria-hidden", "false");
-        document.body.classList.add("modal-active");
-        document.body.style.overflow = "hidden";
         window.setTimeout(() => nameInput.focus(), 80);
     }
 
@@ -151,12 +217,31 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         modal.classList.remove("is-visible");
         modal.setAttribute("aria-hidden", "true");
-        document.body.classList.remove("modal-active");
-        document.body.style.overflow = "";
+        mainWrapper?.classList.remove("modal-open");
         state.editingId = null;
         form.reset();
         $("fNameError").textContent = "";
+        $("fDuplicateHint").hidden = true;
         nameInput.classList.remove("is-invalid");
+    }
+
+    function openDeleteModal(ingredient) {
+        if (!ingredient || !ingredient.canDelete) return;
+        state.deletingItem = ingredient;
+        $("dName").textContent = `"${ingredient.name}"`;
+        mainWrapper?.classList.add("modal-open");
+        deleteModal.classList.add("is-visible");
+        deleteModal.setAttribute("aria-hidden", "false");
+        window.setTimeout(() => confirmDeleteBtn.focus(), 80);
+    }
+
+    function closeDeleteModal(force = false) {
+        if (state.saving && !force) return;
+
+        deleteModal.classList.remove("is-visible");
+        deleteModal.setAttribute("aria-hidden", "true");
+        mainWrapper?.classList.remove("modal-open");
+        state.deletingItem = null;
     }
 
     function updateStats() {
@@ -176,6 +261,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const matchesSearch = item.name.toLocaleLowerCase().includes(searchTerm);
             const matchesUsage = usageFilter === "all"
                 || (usageFilter === "products" && item.productUsage > 0)
+                || (usageFilter === "customers" && item.customerUsage > 0)
                 || (usageFilter === "unused" && item.totalUsage === 0);
             return matchesSearch && matchesUsage;
         });
@@ -197,6 +283,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         renderTable();
     }
 
+    function getRelationshipBadge(item) {
+        if (item.productUsage > 0 && item.customerUsage > 0) {
+            return { label: "Bread & Customer", cls: "is-both" };
+        }
+        if (item.productUsage > 0) {
+            return { label: "Used in Breads", cls: "is-linked" };
+        }
+        if (item.customerUsage > 0) {
+            return { label: "Customer Avoided", cls: "is-customer" };
+        }
+        return { label: "Unused", cls: "is-unused" };
+    }
+
     function renderTable() {
         const total = state.filtered.length;
         const maxPage = Math.max(1, Math.ceil(total / state.pageSize));
@@ -216,12 +315,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 </tr>`;
         } else {
             $("rows").innerHTML = pageItems.map((item) => {
-                const hasLinks = item.totalUsage > 0;
-                const usageLabel = hasLinks ? "Referenced" : "Unused";
-                const usageClass = hasLinks ? "is-linked" : "is-unused";
+                const badge = getRelationshipBadge(item);
+                const linkedBreads = Array.isArray(item.productNames) ? item.productNames : [];
+                const productTooltip = linkedBreads.length
+                    ? `Used in: ${linkedBreads.join(", ")}`
+                    : "Not used in any bread products";
                 const deleteTitle = item.canDelete
-                    ? "Delete ingredient"
-                    : `Cannot delete: ${item.productUsage} product link(s), ${item.customerUsage} customer reference(s)`;
+                    ? "Delete unused ingredient"
+                    : `Protected: ${item.productUsage} bread product(s), ${item.customerUsage} customer preference(s)`;
 
                 return `
                     <tr data-id="${item.id}">
@@ -231,9 +332,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                                 <small>Ingredient ID: ${item.id}</small>
                             </div>
                         </td>
-                        <td><span class="usage-count ${item.productUsage === 0 ? "is-zero" : ""}">${item.productUsage}</span></td>
+                        <td><span class="usage-count ${item.productUsage === 0 ? "is-zero" : ""}" title="${escapeHTML(productTooltip)}">${item.productUsage}</span></td>
                         <td><span class="usage-count ${item.customerUsage === 0 ? "is-zero" : ""}">${item.customerUsage}</span></td>
-                        <td><span class="reference-status ${usageClass}">${usageLabel}</span></td>
+                        <td><span class="reference-status ${badge.cls}" title="${escapeHTML(deleteTitle)}">${badge.label}</span></td>
                         <td>
                             <div class="ingredient-actions">
                                 <button type="button" class="icon-btn" data-edit="${item.id}" aria-label="Edit ${escapeHTML(item.name)}" title="Edit ingredient">
@@ -340,43 +441,54 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    async function deleteIngredient(ingredient) {
-        if (!ingredient || !ingredient.canDelete) return;
+    async function confirmDeleteIngredient() {
+        const ingredient = state.deletingItem;
+        if (!ingredient || !ingredient.canDelete || state.saving) return;
 
-        const confirmed = window.confirm(
-            `Delete "${ingredient.name}" from the ingredient catalog? This cannot be undone.`
-        );
-        if (!confirmed) return;
+        state.saving = true;
+        confirmDeleteBtn.disabled = true;
+        confirmDeleteBtn.textContent = "Deleting...";
 
         try {
             const result = await apiRequest(`/api/admin/ingredients/${ingredient.id}`, {
                 method: "DELETE"
             });
+            closeDeleteModal(true);
             showToast(result.message || "Ingredient deleted.");
             await loadIngredients({ keepPage: true });
         } catch (error) {
+            closeDeleteModal(true);
             showToast(error.message, 4500);
             await loadIngredients({ keepPage: true });
+        } finally {
+            state.saving = false;
+            confirmDeleteBtn.disabled = false;
+            confirmDeleteBtn.textContent = "Delete Ingredient";
         }
     }
 
-    // Move the modal to body so it is not clipped by the main content wrapper.
-    if (modal && modal.parentElement !== document.body) {
-        document.body.appendChild(modal);
-    }
-
     $("addBtn").addEventListener("click", () => openModal("add"));
-    $("closeModalBtn").addEventListener("click", closeModal);
-    $("cancelModalBtn").addEventListener("click", closeModal);
+    $("closeModalBtn").addEventListener("click", () => closeModal());
+    $("cancelModalBtn").addEventListener("click", () => closeModal());
     form.addEventListener("submit", saveIngredient);
+    nameInput.addEventListener("input", checkDuplicateHint);
+
+    $("closeDeleteBtn").addEventListener("click", () => closeDeleteModal());
+    $("cancelDeleteBtn").addEventListener("click", () => closeDeleteModal());
+    confirmDeleteBtn.addEventListener("click", confirmDeleteIngredient);
 
     modal.addEventListener("click", (event) => {
         if (event.target === modal) closeModal();
     });
 
+    deleteModal.addEventListener("click", (event) => {
+        if (event.target === deleteModal) closeDeleteModal();
+    });
+
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && modal.classList.contains("is-visible")) {
-            closeModal();
+        if (event.key === "Escape") {
+            if (modal.classList.contains("is-visible")) closeModal();
+            if (deleteModal.classList.contains("is-visible")) closeDeleteModal();
         }
     });
 
@@ -394,7 +506,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (deleteButton && !deleteButton.disabled) {
             const id = Number(deleteButton.dataset.delete);
             const ingredient = state.ingredients.find((item) => item.id === id);
-            deleteIngredient(ingredient);
+            openDeleteModal(ingredient);
         }
     });
 
@@ -435,13 +547,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         } finally {
             window.location.href = "login.html";
         }
-    });
-
-    document.querySelectorAll(".coming-soon-link").forEach((link) => {
-        link.addEventListener("click", (event) => {
-            event.preventDefault();
-            showToast("Feedback & Inquiries is not available yet.");
-        });
     });
 
     const authenticated = await checkAdminSession();
