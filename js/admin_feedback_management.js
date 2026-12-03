@@ -209,7 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
   categoryFilter.addEventListener("change", renderRows);
   $("refreshBtn").addEventListener("click", loadFeedback);
 
-  $("logoutBtn").addEventListener("click", async (event) => {
+  $("logoutNavBtn")?.addEventListener("click", async (event) => {
     event.preventDefault();
     try {
       await apiRequest("/api/auth/logout", { method: "POST", body: "{}" });
@@ -224,4 +224,4 @@ document.addEventListener("DOMContentLoaded", () => {
     console.error("Admin authentication failed:", error);
     window.location.href = "login.html";
   });
-});ss
+});
