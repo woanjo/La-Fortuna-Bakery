@@ -1,5 +1,6 @@
-const productsData = [];
+const API = 'http://127.0.0.1:5000';
 
+let productsData = [];
 let selectedForCompare = [];
 let favorites = [];
 let isComparisonOpen = false;
@@ -8,16 +9,178 @@ let searchQuery = '';
 let sortOrder = 'az';
 let currentModalBreadId = null;
 
-document.addEventListener('DOMContentLoaded', () => {
+const FALLBACK_IMG =
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260">
+            <defs>
+                <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#c79a63"/>
+                    <stop offset="100%" stop-color="#7a4e2a"/>
+                </linearGradient>
+            </defs>
+            <rect width="400" height="260" fill="url(#g)"/>
+            <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+                  fill="#fff8f0" font-family="Georgia, serif" font-size="18" opacity="0.85">
+                La Fortuna Bakeshop
+            </text>
+        </svg>`
+    );
+
+function esc(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[c]));
+}
+
+function normalizeCategory(rawCat) {
+    const c = String(rawCat || '').trim().toLowerCase();
+    if (c.includes('hopia')) return 'hopia';
+    if (c.includes('rice') || c.includes('glutinous')) return 'rice';
+    if (c.includes('pastr')) return 'pastries';
+    if (c.includes('bread')) return 'breads';
+    return c || 'breads';
+}
+
+function resolveImage(p) {
+    const raw = p.image || (p.imageName ? '../img/' + encodeURIComponent(p.imageName) : '');
+    if (!raw) return FALLBACK_IMG;
+    try {
+        const u = new URL(raw, document.baseURI);
+        if (['http:', 'https:'].includes(u.protocol)) return u.href;
+    } catch {}
+    return FALLBACK_IMG;
+}
+
+function mapProduct(p) {
+    const rawCat = p.cat || 'Uncategorized';
+    const ingredientsArr = Array.isArray(p.ingredients)
+        ? p.ingredients
+        : (p.ingredients ? [String(p.ingredients)] : []);
+    const allergensArr = Array.isArray(p.allergens)
+        ? p.allergens
+        : (p.allergens ? [String(p.allergens)] : []);
+
+    const hasKcal = p.kcal != null && p.kcal !== '';
+    const hasSugar = p.sugar != null && p.sugar !== '';
+    const kcalVal = hasKcal ? Number(p.kcal) : null;
+    const sugarVal = hasSugar ? Number(p.sugar) : null;
+
+    const allergenBadges = allergensArr.length
+        ? allergensArr.map(a => ({
+              type: 'warn',
+              icon: 'fa-triangle-exclamation',
+              text: a
+          }))
+        : [{ type: 'safe', icon: 'fa-check', text: 'No listed allergens' }];
+
+    const allergensText =
+        (allergensArr.length ? allergensArr.join(', ') : 'None recorded') +
+        '. Cross-contact: ' +
+        (p.cross || 'Not recorded');
+
+    return {
+        id: String(p.id),
+        name: p.name || 'Unnamed Bread',
+        category: normalizeCategory(rawCat),
+        categoryTag: rawCat,
+        categoryLabel: rawCat.toUpperCase(),
+        chineseTag: p.chinese_name || p.chineseName || p.zh || '',
+        image: resolveImage(p),
+        price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded',
+        shortUnit: p.serving ? `/ ${p.serving}` : '',
+        description: p.desc || 'No description recorded.',
+        ingredients: ingredientsArr.length ? ingredientsArr.join(', ') : 'None recorded',
+        allergens: allergensText,
+        allergenBadges,
+        allergenSummary: `Cross-contact: ${p.cross || 'Not recorded'}`,
+        calories: kcalVal != null ? `${kcalVal} kcal` : 'N/A',
+        caloriesNum: kcalVal != null ? kcalVal : Number.MAX_SAFE_INTEGER,
+        caloriesSub: p.serving ? `Per ${p.serving}` : 'Recorded value',
+        sugar: sugarVal != null ? `${sugarVal}g` : 'N/A',
+        sugarNum: sugarVal != null ? sugarVal : Number.MAX_SAFE_INTEGER,
+        sugarSub: 'Recorded value',
+        lowSugar: sugarVal != null && sugarVal <= 5,
+        serving: p.serving || 'Not recorded',
+        servingSub: 'Recorded serving',
+        matchReasons: [
+            'Verification status: ' +
+                (p.verify || 'Unknown') +
+                (p.flag ? ' — recipe update flagged' : '')
+        ]
+    };
+}
+
+function syncModalOffset() {
+    const modal = document.getElementById('modal');
+    const header = document.querySelector('.header');
+    if (!modal || !header) return;
+    const offset = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+    modal.style.setProperty('--nav-offset', `${offset}px`);
+}
+
+async function apiRequest(path) {
+    const res = await fetch(API + path, { credentials: 'include', cache: 'no-store' });
+    if (res.status === 401) {
+        location.replace('login.html');
+        throw new Error('Login required');
+    }
+    if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+    return res.json();
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
     setupEventListeners();
-    renderCollection();
     updateSelectionUI();
+
+    const gridContainer = document.getElementById('productsGrid');
+    const showingCount = document.getElementById('showingCount');
+    if (gridContainer) {
+        gridContainer.innerHTML = `<p style="color: var(--color-text-muted); grid-column: 1 / -1;">Loading breads...</p>`;
+    }
+
+    try {
+        const [prodResult, dashData] = await Promise.all([
+            apiRequest('/api/products'),
+            apiRequest('/api/auth/user/dashboard').catch(() => null)
+        ]);
+
+        if (dashData?.user) {
+            const u = dashData.user;
+            const userNameEl = document.getElementById('userName');
+            const avatarEl = document.getElementById('avatar');
+            if (userNameEl) {
+                userNameEl.textContent = `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Member Profile';
+            }
+            if (avatarEl) {
+                avatarEl.textContent = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || '--';
+            }
+            if (Array.isArray(dashData.favorite_ids)) {
+                favorites = dashData.favorite_ids.map(String);
+            }
+        }
+
+        productsData = (prodResult.products || []).map(mapProduct);
+        renderCollection();
+        updateSelectionUI();
+    } catch (err) {
+        console.error(err);
+        if (showingCount) showingCount.textContent = 'Unable to load products';
+        if (gridContainer) {
+            gridContainer.innerHTML = `<p style="color: #b3161c; grid-column: 1 / -1;">Unable to load breads. Make sure Flask is running and refresh.</p>`;
+        }
+    }
 });
 
 function getFilteredAndSortedProducts() {
-    let list = productsData.filter(item => {
+    const list = productsData.filter(item => {
         const matchesCat = activeCategory === 'all' || item.category === activeCategory;
         const matchesQuery =
+            !searchQuery ||
             item.name.toLowerCase().includes(searchQuery) ||
             item.description.toLowerCase().includes(searchQuery);
         return matchesCat && matchesQuery;
@@ -60,24 +223,24 @@ function renderCollection() {
         const cardHtml = `
             <div class="product-card">
                 <div class="card-image-wrap">
-                    <img src="${item.image}" alt="${item.name}">
-                    <span class="category-badge">${item.categoryTag}</span>
-                    <button class="fav-btn-icon ${isFav ? 'favorited' : ''}" onclick="toggleFavorite('${item.id}')" aria-label="Toggle favorite">
+                    <img src="${esc(item.image)}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                    <span class="category-badge">${esc(item.categoryTag)}</span>
+                    <button class="fav-btn-icon ${isFav ? 'favorited' : ''}" onclick="toggleFavorite('${esc(item.id)}')" aria-label="Toggle favorite">
                         <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
                     </button>
                 </div>
                 <div class="card-content">
-                    <h3 class="card-title">${item.name}</h3>
-                    <p class="card-desc">${item.description}</p>
+                    <h3 class="card-title">${esc(item.name)}</h3>
+                    <p class="card-desc">${esc(item.description)}</p>
                     <div class="card-stats">
-                        <span class="stat-chip"><i class="fa-solid fa-fire"></i> ${item.calories}</span>
-                        <span class="stat-chip"><i class="fa-solid fa-cube"></i> ${item.sugar} sugar</span>
+                        <span class="stat-chip"><i class="fa-solid fa-fire"></i> ${esc(item.calories)}</span>
+                        <span class="stat-chip"><i class="fa-solid fa-cube"></i> ${esc(item.sugar)} sugar</span>
                     </div>
                     <div class="card-actions">
-                        <button class="btn-view-details" onclick="openProductModal('${item.id}')">
+                        <button class="btn-view-details" onclick="openProductModal('${esc(item.id)}')">
                             <i class="fa-regular fa-eye"></i> VIEW DETAILS
                         </button>
-                        <button class="btn-compare-check ${isSelected ? 'active' : ''}" onclick="toggleCompare('${item.id}')">
+                        <button class="btn-compare-check ${isSelected ? 'active' : ''}" onclick="toggleCompare('${esc(item.id)}')">
                             <i class="fa-solid ${isSelected ? 'fa-square-check' : 'fa-square'}"></i> Compare
                         </button>
                     </div>
@@ -89,7 +252,8 @@ function renderCollection() {
 }
 
 function toggleCompare(id) {
-    const index = selectedForCompare.indexOf(id);
+    const key = String(id);
+    const index = selectedForCompare.indexOf(key);
     if (index > -1) {
         selectedForCompare.splice(index, 1);
     } else {
@@ -97,7 +261,7 @@ function toggleCompare(id) {
             alert('Maximum 4 products allowed for comparison.');
             return;
         }
-        selectedForCompare.push(id);
+        selectedForCompare.push(key);
     }
 
     if (isComparisonOpen && selectedForCompare.length < 2) {
@@ -111,17 +275,18 @@ function toggleCompare(id) {
 }
 
 function toggleFavorite(id) {
-    const index = favorites.indexOf(id);
+    const key = String(id);
+    const index = favorites.indexOf(key);
     if (index > -1) {
         favorites.splice(index, 1);
     } else {
-        favorites.push(id);
+        favorites.push(key);
     }
     renderCollection();
     if (isComparisonOpen) {
         renderComparisonTable();
     }
-    syncModalFavButton(id);
+    syncModalFavButton(key);
 }
 
 function openComparisonView() {
@@ -163,19 +328,26 @@ function renderComparisonTable() {
 
     const hasEmptySlot = comparedItems.length < 4;
 
-    const headerCols = comparedItems.map(item => `
+    const headerCols =
+        comparedItems
+            .map(
+                item => `
         <th class="col-product">
             <div class="prod-header-card">
-                <span class="tag">${item.categoryLabel}</span>
+                <span class="tag">${esc(item.categoryLabel)}</span>
                 <div class="thumb-container">
-                    <img src="${item.image}" alt="${item.name}">
+                    <img src="${esc(item.image)}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
                 </div>
-                <h4>${item.name}</h4>
-                <div class="price">${item.price} <span class="unit">${item.shortUnit}</span></div>
-                <button class="btn-remove" onclick="toggleCompare('${item.id}')">✕ REMOVE</button>
+                <h4>${esc(item.name)}</h4>
+                <div class="price">${esc(item.price)} <span class="unit">${esc(item.shortUnit)}</span></div>
+                <button class="btn-remove" onclick="toggleCompare('${esc(item.id)}')">✕ REMOVE</button>
             </div>
         </th>
-    `).join('') + (hasEmptySlot ? `
+    `
+            )
+            .join('') +
+        (hasEmptySlot
+            ? `
         <th class="col-product empty-slot">
             <div class="add-slot-card">
                 <div class="plus-icon">+</div>
@@ -184,57 +356,80 @@ function renderComparisonTable() {
                 <button class="btn-add-product" onclick="closeComparisonView()">ADD PRODUCT</button>
             </div>
         </th>
-    ` : '');
+    `
+            : '');
 
     const totalCols = 1 + comparedItems.length + (hasEmptySlot ? 1 : 0);
 
-    const descCells = comparedItems.map(item => `<td>${item.description}</td>`).join('') +
+    const descCells =
+        comparedItems.map(item => `<td>${esc(item.description)}</td>`).join('') +
         (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
 
-    const ingCells = comparedItems.map(item => `<td class="ingredients-text">${item.ingredients}</td>`).join('') +
+    const ingCells =
+        comparedItems.map(item => `<td class="ingredients-text">${esc(item.ingredients)}</td>`).join('') +
         (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
 
-    const allergenCells = comparedItems.map(item => {
-        const badgesHtml = item.allergenBadges.map(b => `
-            <span class="allergen-tag ${b.type}">
-                ${b.icon ? `<i class="fa-solid ${b.icon}"></i> ` : ''}${b.text}
+    const allergenCells =
+        comparedItems
+            .map(item => {
+                const badgesHtml = item.allergenBadges
+                    .map(
+                        b => `
+            <span class="allergen-tag ${esc(b.type)}">
+                ${b.icon ? `<i class="fa-solid ${esc(b.icon)}"></i> ` : ''}${esc(b.text)}
             </span>
-        `).join('');
-        return `
+        `
+                    )
+                    .join('');
+                return `
             <td>
                 <div class="tags-group">${badgesHtml}</div>
-                <div class="allergen-subtext">${item.allergenSummary}</div>
+                <div class="allergen-subtext">${esc(item.allergenSummary)}</div>
             </td>
         `;
-    }).join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
+            })
+            .join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
 
-    const calCells = comparedItems.map(item => `
+    const calCells =
+        comparedItems
+            .map(
+                item => `
         <td>
-            <div class="stat-value">${item.caloriesNum} kcal <span class="unit">${item.caloriesSub.toLowerCase().includes('roll') ? 'per roll' : 'per piece'}</span></div>
-            <div class="stat-sub">${item.caloriesSub}</div>
+            <div class="stat-value">${esc(item.calories)}</div>
+            <div class="stat-sub">${esc(item.caloriesSub)}</div>
         </td>
-    `).join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
+    `
+            )
+            .join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
 
-    const sugarCells = comparedItems.map(item => `
+    const sugarCells =
+        comparedItems
+            .map(
+                item => `
         <td>
             <div class="stat-value">
-                ${item.sugar}
+                ${esc(item.sugar)}
                 ${item.lowSugar ? `<span class="highlight-badge green">LOW SUGAR</span>` : ''}
             </div>
-            <div class="stat-sub">${item.sugarSub}</div>
+            <div class="stat-sub">${esc(item.sugarSub)}</div>
         </td>
-    `).join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
+    `
+            )
+            .join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
 
-    const actionCells = comparedItems.map(item => {
-        const isFav = favorites.includes(item.id);
-        return `
+    const actionCells =
+        comparedItems
+            .map(item => {
+                const isFav = favorites.includes(item.id);
+                return `
             <td>
-                <button class="btn-fav" onclick="toggleFavorite('${item.id}')">
+                <button class="btn-fav" onclick="toggleFavorite('${esc(item.id)}')">
                     <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i> ${isFav ? 'SAVED IN FAVORITES' : 'ADD TO FAVORITES'}
                 </button>
             </td>
         `;
-    }).join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
+            })
+            .join('') + (hasEmptySlot ? `<td class="empty-cell">—</td>` : '');
 
     table.innerHTML = `
         <thead>
@@ -310,8 +505,8 @@ function updateSelectionUI() {
                 const chip = document.createElement('div');
                 chip.className = 'chip';
                 chip.innerHTML = `
-                    ${item.name}
-                    <i class="fa-solid fa-xmark close-chip" onclick="toggleCompare('${id}')"></i>
+                    ${esc(item.name)}
+                    <i class="fa-solid fa-xmark close-chip" onclick="toggleCompare('${esc(id)}')"></i>
                 `;
                 chipsContainer.appendChild(chip);
             }
@@ -320,20 +515,25 @@ function updateSelectionUI() {
 
     const bottomBar = document.getElementById('bottomBar');
     if (bottomBar) {
-        bottomBar.style.display = (count > 0 && !isComparisonOpen) ? 'flex' : 'none';
+        bottomBar.style.display = count > 0 && !isComparisonOpen ? 'flex' : 'none';
     }
 }
 
 function openProductModal(id) {
-    const item = productsData.find(b => b.id === id);
+    const item = productsData.find(b => b.id === String(id));
     if (!item) return;
 
-    currentModalBreadId = id;
+    currentModalBreadId = item.id;
 
     const mImg = document.getElementById('mImg');
-    if (mImg) mImg.style.backgroundImage = `url('${item.image}')`;
+    if (mImg) mImg.style.backgroundImage = `url(${JSON.stringify(item.image)})`;
 
-    document.getElementById('mZh').textContent = item.chineseTag;
+    const mZh = document.getElementById('mZh');
+    if (mZh) {
+        mZh.textContent = item.chineseTag;
+        mZh.hidden = !item.chineseTag;
+    }
+
     document.getElementById('mCat').textContent = item.categoryTag;
     document.getElementById('mName').textContent = item.name;
     document.getElementById('mPrice').textContent = item.price;
@@ -349,7 +549,7 @@ function openProductModal(id) {
 
     const mWhy = document.getElementById('mWhy');
     if (mWhy) {
-        mWhy.innerHTML = (item.matchReasons || []).map(reason => `<li>${reason}</li>`).join('');
+        mWhy.innerHTML = (item.matchReasons || []).map(reason => `<li>${esc(reason)}</li>`).join('');
     }
 
     document.getElementById('mIng').textContent = item.ingredients;
@@ -363,6 +563,7 @@ function openProductModal(id) {
 
     const modal = document.getElementById('modal');
     if (modal) {
+        syncModalOffset();
         modal.hidden = false;
         modal.classList.add('active');
     }
@@ -397,17 +598,26 @@ function clearAllSelections() {
 
 function setupEventListeners() {
     const modal = document.getElementById('modal');
-    
-    // Listen for clicks on any element with data-close attribute
+
+    syncModalOffset();
+    window.addEventListener('scroll', syncModalOffset, { passive: true });
+    window.addEventListener('resize', () => {
+        if (modal && !modal.hidden) syncModalOffset();
+    });
+
     document.querySelectorAll('[data-close]').forEach(element => {
         element.addEventListener('click', closeBreadModal);
     });
 
     if (modal) {
-        modal.addEventListener('click', (e) => {
+        modal.addEventListener('click', e => {
             if (e.target === modal) closeBreadModal();
         });
     }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal && !modal.hidden) closeBreadModal();
+    });
 
     const modalFavBtn = document.getElementById('favBtn');
     if (modalFavBtn) {
@@ -443,7 +653,7 @@ function setupEventListeners() {
 
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
+        searchInput.addEventListener('input', e => {
             searchQuery = e.target.value.trim().toLowerCase();
             renderCollection();
         });
@@ -451,7 +661,7 @@ function setupEventListeners() {
 
     const sortSelect = document.getElementById('sortSelect');
     if (sortSelect) {
-        sortSelect.addEventListener('change', (e) => {
+        sortSelect.addEventListener('change', e => {
             sortOrder = e.target.value;
             renderCollection();
         });
