@@ -51,6 +51,8 @@ body.is-locked {
 
 /* Top bar */
 .topbar {
+    position: relative;
+    z-index: 21;
     background: #470011;
     color: #f3c969;
     display: flex;
@@ -340,8 +342,11 @@ body.is-locked {
 }
 
 .pref_icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     color: #7a5600;
-    font-size: 1.05rem;
 }
 
 .pref_icon-warn {
@@ -636,8 +641,11 @@ body.is-locked {
 /* Modal */
 .modal {
     position: fixed;
-    inset: 0;
-    z-index: 50;
+    top: var(--nav-offset, 102px);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15;
     display: grid;
     place-items: center;
     padding: 20px;
@@ -651,7 +659,7 @@ body.is-locked {
 
 .modal_dialog {
     width: min(1030px, 100%);
-    max-height: calc(100vh - 40px);
+    max-height: calc(100vh - var(--nav-offset, 102px) - 40px);
     overflow: auto;
     background: #fff;
     border-radius: 18px;
@@ -666,6 +674,7 @@ body.is-locked {
     padding: 13px 19px;
     position: sticky;
     top: 0;
+    z-index: 5;
 }
 
 .modal_bar h2 {

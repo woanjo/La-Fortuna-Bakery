@@ -58,11 +58,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   const formatGoal = id =>
     GOAL_LABELS[id] || id.replace(/_/g, ' ').replace(/\b\w/g, m => m.toUpperCase());
 
+  function syncModalOffset() {
+    const header = document.querySelector('.header');
+    if (!header) return;
+    const offset = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+    modal.style.setProperty('--nav-offset', `${offset}px`);
+  }
+
   function closeModal() {
     modal.hidden = true;
     document.body.classList.remove('is-locked');
     opener?.focus();
   }
+
+  window.addEventListener('resize', () => {
+    if (!modal.hidden) syncModalOffset();
+  });
 
   modal.addEventListener('click', e => {
     if (e.target === modal || e.target.closest('[data-close]')) closeModal();
@@ -102,6 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('favBtn').disabled = true;
     text('favText', favorites.has(p.id) ? 'Saved favorite' : 'Favorites editing coming next');
 
+    syncModalOffset();
     modal.hidden = false;
     document.body.classList.add('is-locked');
     modal.querySelector('.modal_x').focus();
@@ -197,7 +209,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     text('matchCount', `${breads.length} active products`);
     grid.innerHTML = breads
       .map(
-        b => `<article class="bcard"><div class="bcard_img"><span class="badge">${esc(b.verify || 'Unknown verification')}</span></div><div class="bcard_body"><div class="bcard_meta"><span>${esc(b.cat || 'Uncategorized')}</span></div><h3>${esc(b.name)}</h3><p>${esc(b.desc || 'No description recorded')}</p><button class="bcard_btn" type="button" data-id="${esc(b.id)}">View Details &rarr;</button></div></article>`
+        b => `<article class="bcard"><div class="bcard_img"><span class="badge">${esc(b.verify || 'Unknown verification')}</span></div><div class="bcard_body"><div class="bcard_meta"><span>${esc(b.cat || 'Uncategorized')}</span></div><h3>${esc(b.name)}</h3><p>${esc(b.desc || 'No description recorded')}</p><button class="bcard_btn" type="button" data-id="${esc(b.id)}">View Details</button></div></article>`
       )
       .join('');
     grid.querySelectorAll('.bcard_img').forEach((el, i) => image(el, breads[i]));
