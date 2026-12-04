@@ -98,7 +98,7 @@ h3 {
 
 /* Login page */
 .shell {
-    margin: 40px 90px 30px;
+    margin: 25px 90px 30px;
     display: grid;
     grid-template-columns: 3fr 3fr;
     border-radius: 20px;
@@ -220,24 +220,18 @@ h3 {
     align-items: center
 }
 
-.logo_mark {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
-    background: var(--maroon);
-    color: var(--gold-soft);
-    font-size: 18px
-}
-
-.logo p {
-    margin: 0
+.brand-logo-img {
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .logo_name {
     font-weight: 600;
     letter-spacing: .12em;
+    margin: 0;
+    line-height: 1.2;
     font-size: 12px;
     text-transform: uppercase;
     color: var(--maroon)
@@ -246,6 +240,8 @@ h3 {
 .logo_tag {
     color: var(--gold);
     font-size: 9px;
+    margin: 0;
+    line-height: 1.2;
     letter-spacing: .06em;
     text-transform: uppercase
 }
