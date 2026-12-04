@@ -85,32 +85,27 @@ body.is-locked {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 24px; 
+    gap: 24px;
     padding: 12px 40px;
     background: #fff;
-    box-shadow: 0 4px 14px rgba(70, 0, 17, 0.06);
+    box-shadow: 0 4px 14px rgba(70, 0, 17, .06);
     position: sticky;
     top: 0;
-    z-index: 20;
+    z-index: 20
+}
+
+.brand-logo-img {
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .brand {
     display: flex;
     align-items: center;
     gap: 14px;
-    white-space: nowrap;
-    flex-shrink: 0;
-}
-
-.brand_mark {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 11px;
-    background: #6b1426;
-    color: #f3c969;
-    font-size: 1.2rem;
+    white-space: nowrap
 }
 
 .brand_name {
@@ -120,18 +115,17 @@ body.is-locked {
     font-size: 1.4rem;
     line-height: 1.15;
     color: #6b1426;
-    letter-spacing: 0.01em;
-    text-transform: uppercase;
+    letter-spacing: .01em;
+    text-transform: uppercase
 }
 
 .brand_tag {
     display: block;
-    font-family: var(--sans);
     color: #7a5600;
     font-weight: 600;
-    letter-spacing: 0.1em;
+    letter-spacing: .1em;
     text-transform: uppercase;
-    font-size: 0.72rem;
+    font-size: .72rem
 }
 
 .nav {

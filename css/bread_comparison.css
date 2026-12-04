@@ -114,22 +114,18 @@ body.is-locked {
     z-index: 20
 }
 
+.brand-logo-img {
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .brand {
     display: flex;
     align-items: center;
     gap: 14px;
     white-space: nowrap
-}
-
-.brand_mark {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 11px;
-    background: #6b1426;
-    color: #f3c969;
-    font-size: 1.2rem
 }
 
 .brand_name {

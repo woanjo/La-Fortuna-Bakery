@@ -83,13 +83,11 @@ button {
     gap: 14px;
 }
 
-.brand_mark {
-    display: grid;
-    place-items: center;
-    width: 46px;
-    height: 46px;
-    border-radius: 11px;
-    background: #6b1426;
+.brand-logo-img {
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .brand_name {
