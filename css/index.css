@@ -40,20 +40,27 @@ h3 {
 
 /* Hero */
 .hero {
-  min-height: 790px;
+  min-height: 390px;
   display: grid;
   place-items: center;
   text-align: center;
   color: #fff;
   padding: 60px 24px;
   background:
-    linear-gradient(180deg, #2d020dc7, #341010e6),
-    url("../img/landing-img1.jpg") center/cover,
+    linear-gradient(180deg, #57061ac7, #341010e6),
+    url("../img/landing_img1.png") center/cover,
     #260206;
 }
 
 .hero_inner {
   max-width: 760px
+}
+
+.brand-logo-img {
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .hero_crest {
@@ -64,14 +71,14 @@ h3 {
   border-radius: 50%;
   background: rgba(255, 255, 255, .12);
   color: var(--gold-soft);
-  font-size: 1.5rem;
+  font-size: 45px;
   border: 1px solid rgba(255, 255, 255, .15)
 }
 
 .hero_eyebrow {
-  margin: 28px 0 6px;
+  margin: 18px 0 6px;
   color: var(--gold);
-  font-size: .95rem;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: .22em;
   text-transform: uppercase
@@ -88,7 +95,7 @@ h3 {
 }
 
 .hero_title {
-  font-size: 70px;
+  font-size: 60px;
   line-height: 1.1;
   margin: 34px 0 22px
 }
@@ -96,7 +103,7 @@ h3 {
 .hero_text {
   color: #c7c5c5b3;
   text-align: center;
-  font-size: 17px;
+  font-size: 14px;
   font-style: normal;
   font-weight: 300;
   line-height: 28px; /* 155.556% */
@@ -113,7 +120,7 @@ h3 {
 .btn {
   display: inline-block;
   min-width: 260px;
-  padding: 15px 24px;
+  padding: 10px 10px;
   border-radius: 999px;
   color: #fff;
   text-decoration: none;
@@ -148,7 +155,7 @@ h3 {
 
 /* About */
 .about {
-  padding: 110px 24px
+  padding: 110px 40px 24px
 }
 
 .about_grid {
@@ -195,6 +202,7 @@ h3 {
 
 .about_copy .kicker {
   display: flex;
+  font-size: 10px;
   align-items: center;
   gap: 12px;
   color: #C89B3C
@@ -215,53 +223,31 @@ h3 {
 
 .about_copy p {
   color: #554243e6;
+  text-align: justify;
   font-size: 16px;
 }
 
 .about_copy .about_lead {
-  font-size: 18px;
+  font-size: 16px;
   line-height: 1.7;
+  text-align: justify;
   color: #554243;
 }
 
 .stats {
   display: flex;
-  padding-top: 8px;
-  align-items: center;
-  gap: 24px;
-  align-self: stretch;  
-  border-top: 1px solid #dac0c180;
-}
-
-.stats div {
-  padding: 0 22px;
-  border-left: 1px solid #eadcdc
-}
-
-.stats div:first-child {
-  padding-left: 0;
-  border-left: 0
-}
-
-.stats dt {
-  font-family: var(--serif);
-  font-size: 15px;
-  color: #611623;
-}
-
-.stats dd {
-  margin: 0;
-  font-size: 12px;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: #554243;
+  font-size: 13px;
+  color: #43424280;
+  padding-top: 10px;
+  align-items: center; 
+  border-top: 1px solid #b1abab80;
 }
 
 /* Heritage */
 .heritage {
   background: var(--blush);
   border-top: 1px solid #efe1e1;
-  padding: 120px 24px 110px
+  padding: 90px 24px 60px
 }
 
 .heritage_head {
@@ -299,6 +285,13 @@ h3 {
   margin: 0
 }
 
+.card_header {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin-bottom: 0.75rem;
+}
+
 .cards {
   max-width: 1180px;
   margin: 0 auto;
@@ -319,32 +312,31 @@ h3 {
 .card_icon {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 57px;
+  height: 42px;
   border-radius: 12px;
   background: var(--blush);
   color: var(--maroon-2);
   font-size: 1.4rem;
-  margin-bottom: 28px
+  margin-bottom: 13px
 }
 
 .card h3 {
-  font-size: 1.45rem;
+  font-size: 20px;
   font-weight: 500;
   color: var(--maroon-2);
   line-height: 1.3;
-  margin-bottom: 16px
+  margin-bottom: 14px
 }
 
 .card p {
-  margin: 0 0 28px;
+  margin: 0 0 15px;
   color: var(--muted);
   flex: 1
 }
 
 .card_tag {
-  border-top: 1px solid #eadcdc;
-  padding-top: 18px;
+  padding-top: 0;
   color: var(--gold);
   font-size: .78rem;
   font-weight: 600;
@@ -357,7 +349,7 @@ h3 {
   background: var(--maroon);
   color: #d9c5c8;
   padding: 20px 30px 0;
-  margin-top: 90px;
+  margin-top: 30px;
 }
 
 .footer_rule {
