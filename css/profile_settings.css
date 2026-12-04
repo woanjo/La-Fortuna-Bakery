@@ -884,75 +884,59 @@ body {
 }
 
 /* ================= 5. DEEP MAROON FOOTER ================= */
-.site-footer {
-  background-color: var(--maroon-deep);
-  color: var(--white);
-  padding: 36px 32px 42px;
-  margin-top: auto;
+/* Footer */
+.footer {
+  background: #470011;
+  color: #d9c5c8;
+  padding: 20px 30px 0;
 }
 
-.footer-inner {
-  max-width: 1440px;
-  width: 100%;
-}
-
-.footer-crest-divider {
+.footer_rule {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  margin-bottom: 24px;
+  color: #f3c969;
 }
 
-.footer-line {
+.footer_rule::before,
+.footer_rule::after {
+  content: "";
   flex: 1;
   height: 1px;
-  background-color: rgba(255, 255, 255, 0.14);
+  margin: 0 10px;
+  background: rgba(255, 255, 255, 0.25);
 }
 
-.footer-crest-icon {
-  color: #d7b16c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.footer-columns {
+.footer_grid {
   display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr;
-  gap: 24px;
-  align-items: start;
-}
-
-.footer-brand {
-  font-family: var(--font-serif);
-  font-size: 16px;
-  font-weight: 700;
-  color: #f3d299;
-  letter-spacing: 0.4px;
-  margin-bottom: 6px;
-}
-
-.footer-sub {
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.footer-center-title {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #f3d299;
-  display: flex;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 40px;
+  padding: 0 80px 30px;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 5px;
 }
 
-.footer-right {
+.footer p {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.footer_brand {
+  font-family: var(--serif);
+  color: #f3c969;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.footer_label {
+  color: #fff;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.footer_copy {
   text-align: right;
-  font-size: 11px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.65);
+  font-size: 14px;
+  opacity: 0.75;
 }
 
 /* ================= MODAL BACKDROP SCOPED BELOW HEADER ================= */

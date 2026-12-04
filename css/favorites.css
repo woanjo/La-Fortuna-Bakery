@@ -592,9 +592,7 @@ body.is-locked {
     background: #6b1426;
 }
 
-/* ==========================================================================
-   FOOTER (Matched to user_feedback.css)
-   ========================================================================== */
+/* Footer */
 .footer {
     background: #470011;
     color: #d9c5c8;
@@ -605,7 +603,6 @@ body.is-locked {
     display: flex;
     align-items: center;
     color: #f3c969;
-    margin-bottom: 16px;
 }
 
 .footer_rule::before,
@@ -1042,13 +1039,11 @@ body.is-locked {
     }
 
     .footer {
-        padding: 28px 24px;
+        padding: 44px 24px;
     }
 
     .footer_grid {
         grid-template-columns: 1fr;
-        padding: 0;
-        gap: 20px;
     }
 
     .footer_copy {
