@@ -31,15 +31,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // Display logged-in administrator name in the header badge if available.
-    const adminRoleEl = document.querySelector(".admin-role");
-    if (adminRoleEl && data.user) {
-      const fullName = [data.user.first_name, data.user.last_name]
+    const adminNameEl = document.getElementById("adminName") || document.querySelector(".admin-role");
+    const adminRoleLabelEl = document.getElementById("adminRoleLabel");
+
+    if (adminNameEl && data.user) {
+      const combinedName = [data.user.first_name, data.user.last_name]
         .filter(Boolean)
         .join(" ")
         .trim();
-      if (fullName) {
-        adminRoleEl.textContent = fullName;
+      const resolvedName = (data.user.full_name || combinedName || data.user.username || data.user.email || "").trim();
+
+      if (resolvedName) {
+        adminNameEl.textContent = resolvedName;
       }
+    }
+
+    if (adminRoleLabelEl) {
+      adminRoleLabelEl.textContent = "System Administrator";
     }
   } catch (error) {
     console.error("Dashboard authentication error:", error);
@@ -103,10 +111,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     userFeedback: 0,
 
     categories: {
-      hearth: 0,
-      flaky: 0,
-      steamed: 0,
-      merienda: 0
+      hopia: 0,
+      cookies: 0,
+      native: 0,
+      breads: 0,
+      cakes: 0
     },
 
     activityDateRange: "—",
@@ -276,22 +285,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         : [];
 
       dashboardState.categories = {
-        hearth: 0,
-        flaky: 0,
-        steamed: 0,
-        merienda: 0
+        hopia: 0,
+        cookies: 0,
+        native: 0,
+        breads: 0,
+        cakes: 0
       };
 
       rawProducts.forEach((product) => {
         const cat = (product.cat || "").toLowerCase();
-        if (cat.includes("hearth") || cat.includes("bread")) {
-          dashboardState.categories.hearth++;
-        } else if (cat.includes("flaky") || cat.includes("pastr")) {
-          dashboardState.categories.flaky++;
-        } else if (cat.includes("steamed") || cat.includes("glutinous")) {
-          dashboardState.categories.steamed++;
-        } else if (cat.includes("merienda") || cat.includes("sweet")) {
-          dashboardState.categories.merienda++;
+        if (cat.includes("hopia")) {
+          dashboardState.categories.hopia++;
+        } else if (cat.includes("cookie") || cat.includes("biscuit")) {
+          dashboardState.categories.cookies++;
+        } else if (cat.includes("native") || cat.includes("cebuano")) {
+          dashboardState.categories.native++;
+        } else if (cat.includes("cake") || cat.includes("pastr")) {
+          dashboardState.categories.cakes++;
+        } else if (cat.includes("bread")) {
+          dashboardState.categories.breads++;
         }
       });
 
@@ -329,40 +341,48 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!categoryTotalPill) return;
 
     const {
-      hearth,
-      flaky,
-      steamed,
-      merienda
+      hopia,
+      cookies,
+      native,
+      breads,
+      cakes
     } = dashboardState.categories;
 
-    const total = hearth + flaky + steamed + merienda;
+    const total = hopia + cookies + native + breads + cakes;
+    const displayTotal = Math.max(dashboardState.totalProducts, total);
 
-    categoryTotalPill.textContent = `${total} Total Items`;
+    categoryTotalPill.textContent = `${displayTotal} Total Items`;
 
     const entries = [
       {
-        key: "hearth",
-        label: "Hearth Breads",
-        count: hearth,
-        metaId: "catMetaHearth"
+        key: "hopia",
+        label: "Hopia",
+        count: hopia,
+        metaId: "catMetaHopia"
       },
       {
-        key: "flaky",
-        label: "Flaky Pastries",
-        count: flaky,
-        metaId: "catMetaFlaky"
+        key: "cookies",
+        label: "Cookies & Biscuits",
+        count: cookies,
+        metaId: "catMetaCookies"
       },
       {
-        key: "steamed",
-        label: "Steamed & Glutinous",
-        count: steamed,
-        metaId: "catMetaSteamed"
+        key: "native",
+        label: "Native & Cebuano Treats",
+        count: native,
+        metaId: "catMetaNative"
       },
       {
-        key: "merienda",
-        label: "Sweet Merienda",
-        count: merienda,
-        metaId: "catMetaMerienda"
+        key: "breads",
+        label: "Breads",
+        count: breads,
+        metaId: "catMetaBreads"
+      },
+      {
+        key: "cakes",
+        label: "Cakes & Pastries",
+        count: cakes,
+        metaId: "catMetaCakes"
       }
     ];
 
@@ -371,7 +391,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         ? Math.round((count / total) * 100)
         : 0;
 
-      const barWidth = total > 0 ? pct : 25;
+      const barWidth = total > 0 ? pct : 20;
 
       const segment = document.querySelector(
         `.bar-segment[data-cat="${key}"]`

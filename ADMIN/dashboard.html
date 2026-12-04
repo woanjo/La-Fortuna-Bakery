@@ -35,8 +35,8 @@
             </svg>
           </div>
           <div class="admin-badge-info">
-            <span class="admin-role">Administrator</span>
-            <span class="admin-dept">Admin</span>
+            <span class="admin-role" id="adminName">Administrator</span>
+            <span class="admin-dept" id="adminRoleLabel">System Administrator</span>
           </div>
         </div>
       </div>
@@ -47,7 +47,7 @@
       <!-- Sidebar Navigation (Unblurred) -->
       <aside class="sidebar">
         <nav class="sidebar-nav" aria-label="Primary Sidebar Navigation">
-          <a href="#dashboard" class="nav-item active" data-nav="Dashboard">
+          <a href="dashboard.html" class="nav-item active" data-nav="Dashboard" aria-current="page">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <rect x="3" y="3" width="7" height="7" rx="1"></rect>
               <rect x="14" y="3" width="7" height="7" rx="1"></rect>
@@ -63,7 +63,7 @@
             </svg>
             <span>Bread Management</span>
           </a>
-         <a href="ingredient_management.html" class="nav-item">
+          <a href="ingredient_management.html" class="nav-item">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
               <polyline points="2 17 12 22 22 17"></polyline>
@@ -89,7 +89,7 @@
         </nav>
 
         <div class="sidebar-footer">
-          <a href="#logout" class="nav-item" id="logoutNavBtn">
+          <a href="login.html" class="nav-item" id="logoutNavBtn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -210,43 +210,52 @@
 
                 <!-- Segmented Distribution Bar -->
                 <div class="segmented-bar" id="categorySegmentedBar" role="img" aria-label="Bread category distribution bar">
-                  <div class="bar-segment" data-cat="hearth" style="width: 25%; background-color: #5b141e;" title="Hearth Breads: 0% (0 items)"></div>
-                  <div class="bar-segment" data-cat="flaky" style="width: 25%; background-color: #8a5a19;" title="Flaky Pastries: 0% (0 items)"></div>
-                  <div class="bar-segment" data-cat="steamed" style="width: 25%; background-color: #7c4d3a;" title="Steamed &amp; Glutinous: 0% (0 items)"></div>
-                  <div class="bar-segment" data-cat="merienda" style="width: 25%; background-color: #e8c882;" title="Sweet Merienda: 0% (0 items)"></div>
+                  <div class="bar-segment" data-cat="hopia" style="width: 20%; background-color: #5b141e;" title="Hopia: 0% (0 items)"></div>
+                  <div class="bar-segment" data-cat="cookies" style="width: 20%; background-color: #8a5a19;" title="Cookies &amp; Biscuits: 0% (0 items)"></div>
+                  <div class="bar-segment" data-cat="native" style="width: 20%; background-color: #7c4d3a;" title="Native &amp; Cebuano Treats: 0% (0 items)"></div>
+                  <div class="bar-segment" data-cat="breads" style="width: 20%; background-color: #b8863b;" title="Breads: 0% (0 items)"></div>
+                  <div class="bar-segment" data-cat="cakes" style="width: 20%; background-color: #e8c882;" title="Cakes &amp; Pastries: 0% (0 items)"></div>
                 </div>
 
-                <!-- 2x2 Category Breakdown Tiles -->
-                <div class="category-grid">
-                  <div class="category-tile" data-cat="hearth">
+                <!-- Category Breakdown Tiles -->
+                <div class="category-grid" id="categoryGrid">
+                  <div class="category-tile" data-cat="hopia">
                     <span class="cat-dot" style="background-color: #5b141e;"></span>
                     <div>
-                      <div class="cat-name">Hearth Breads</div>
-                      <div class="cat-meta" id="catMetaHearth">0% &bull; 0 items</div>
+                      <div class="cat-name">Hopia</div>
+                      <div class="cat-meta" id="catMetaHopia">0% &bull; 0 items</div>
                     </div>
                   </div>
 
-                  <div class="category-tile" data-cat="flaky">
+                  <div class="category-tile" data-cat="cookies">
                     <span class="cat-dot" style="background-color: #8a5a19;"></span>
                     <div>
-                      <div class="cat-name">Flaky Pastries</div>
-                      <div class="cat-meta" id="catMetaFlaky">0% &bull; 0 items</div>
+                      <div class="cat-name">Cookies &amp; Biscuits</div>
+                      <div class="cat-meta" id="catMetaCookies">0% &bull; 0 items</div>
                     </div>
                   </div>
 
-                  <div class="category-tile" data-cat="steamed">
+                  <div class="category-tile" data-cat="native">
                     <span class="cat-dot" style="background-color: #7c4d3a;"></span>
                     <div>
-                      <div class="cat-name">Steamed &amp;<br />Glutinous</div>
-                      <div class="cat-meta" id="catMetaSteamed">0% &bull; 0 items</div>
+                      <div class="cat-name">Native &amp; Cebuano Treats</div>
+                      <div class="cat-meta" id="catMetaNative">0% &bull; 0 items</div>
                     </div>
                   </div>
 
-                  <div class="category-tile" data-cat="merienda">
+                  <div class="category-tile" data-cat="breads">
+                    <span class="cat-dot" style="background-color: #b8863b;"></span>
+                    <div>
+                      <div class="cat-name">Breads</div>
+                      <div class="cat-meta" id="catMetaBreads">0% &bull; 0 items</div>
+                    </div>
+                  </div>
+
+                  <div class="category-tile" data-cat="cakes">
                     <span class="cat-dot" style="background-color: #e8c882;"></span>
                     <div>
-                      <div class="cat-name">Sweet Merienda</div>
-                      <div class="cat-meta" id="catMetaMerienda">0% &bull; 0 items</div>
+                      <div class="cat-name">Cakes &amp; Pastries</div>
+                      <div class="cat-meta" id="catMetaCakes">0% &bull; 0 items</div>
                     </div>
                   </div>
                 </div>
