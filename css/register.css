@@ -89,8 +89,8 @@ a {
 }
 
 .intro {
-    background: linear-gradient(180deg, #e8dcdcf2, #dccdcdf2);
-    padding: 26px 48px 110px;
+    background: #470011;
+    padding: 26px 48px 100px;
     align-self: start;
     display: flex;
     flex-direction: column;
@@ -110,7 +110,7 @@ a {
 .intro_name {
     font-weight: 600;
     text-transform: uppercase;
-    color: var(--maroon);
+    color: #fff;
     font-size: 12px;
     letter-spacing: .06em;
 }
@@ -120,8 +120,8 @@ a {
     margin: 0 0 20px;
     padding: 14px 19px;
     border-radius: 999px;
-    background: #f7393914;
-    color: var(--maroon);
+    background: #f7b6b614;
+    color: #fff;
     font-size: 10px;
     font-weight: 500;
     letter-spacing: .08em;
@@ -136,12 +136,12 @@ a {
 .intro h1 {
     font-size: 25px;
     line-height: 1.25;
-    color: var(--maroon);
+    color: #fff;
     margin-bottom: 8px;
 }
 
 .steps {
-    background: rgba(255, 255, 255, 0.85);
+    background: #ffffff0f;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
     backdrop-filter: blur(4px);
     border-radius: 8px;
@@ -155,7 +155,7 @@ a {
     margin: 0 0 10px;
     font-weight: 600;
     font-size: 19px;
-    color: #1E1B1C;
+    color: #f3c969;
     letter-spacing: .04em;
     text-transform: uppercase
 }
@@ -171,7 +171,7 @@ a {
 .steps li {
     display: flex;
     gap: 12px;
-    color: #6a5a5c
+    color: #fff;
 }
 
 .steps_n,
@@ -182,7 +182,7 @@ a {
     width: 29px;
     height: 29px;
     border-radius: 6px;
-    background: #f1ebeb;
+    background: #ae4756;
     font-weight: 800;
     font-size: 13px;
 }
@@ -200,7 +200,7 @@ a {
     gap: 8px;
     align-items: center;
     flex-wrap: wrap;
-    color: var(--ink);
+    color: #f3c969;
 }
 
 .steps_one {
@@ -224,14 +224,15 @@ a {
 
 .pledge {
     margin: 0;
+    margin-top: 10px;
     padding: 10px 14px ;
     border-radius: 12px;
-    background: rgba(255, 255, 255, .35)
+    background: #ffffff0f
 }
 
 .pledge_label {
     margin: 0 0 6px;
-    color: var(--gold);
+    color: #f3c969;
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: uppercase;
@@ -243,19 +244,51 @@ a {
     font-style: italic;
     font-size: 13px;
     line-height: 1.5;
-    color: #440010;
+    color: #FFDEA4;
 }
 
 .pledge_src {
     margin: 0;
     text-align: right;
     font-size: 10px;
-    color: #554243;
+    color: #e6d3d6;
+}
+
+.logo {
+    display: flex;
+    gap: 14px;
+    align-items: center
+}
+
+.brand-logo-img {
+  width: 10%;
+  height: 10%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.logo_name {
+    font-weight: 600;
+    letter-spacing: .12em;
+    margin: 0;
+    line-height: 1.2;
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--maroon)
+}
+
+.logo_tag {
+    color: var(--gold);
+    font-size: 9px;
+    margin: 0;
+    line-height: 1.2;
+    letter-spacing: .06em;
+    text-transform: uppercase
 }
 
 .panel {
     background: #fff;
-    padding: 24px 40px ;
+    padding: 24px 40px 0;
 }
 
 .panel_eyebrow {
@@ -268,6 +301,7 @@ a {
 }
 
 .panel h2 {
+    margin-top: 5px;
     font-size: 23px;
     color: var(--ink);
     margin-bottom: 6px

@@ -175,12 +175,12 @@ h3 {
     margin: 0;
     padding: 16px;
     border-radius: 12px;
-    background: rgba(255, 255, 255, .06)
+    background: #ffffff0f
 }
 
 .ledger_label {
     margin: 0 0 10px;
-    color: var(--gold-soft);
+    color: #f3c969;
     font-size: 10px;
     font-weight: 500;
     letter-spacing: .06em;
