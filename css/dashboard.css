@@ -6,8 +6,8 @@
 
 :root {
     --serif: "Playfair Display", Georgia, serif;
-    --sans: "Figtree", system-ui, sans-serif;
-    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --sans: "Plus Jakarta Sans", system-ui, sans-serif;
+    --mono: "Space Mono", ui-monospace, Menlo, monospace;
     --ink: #2c221e;
     --maroon-deep: #4a0411;
     --white: #ffffff;
@@ -90,24 +90,24 @@ body.is-locked {
     gap: 24px;
     padding: 12px 40px;
     background: #fff;
-    box-shadow: 0 4px 14px rgba(70, 0, 17, .06);
+    box-shadow: 0 4px 14px rgba(70, 0, 17, 0.06);
     position: sticky;
     top: 0;
-    z-index: 20
+    z-index: 20;
 }
 
 .brand-logo-img {
-  width: 10%;
-  height: 10%;
-  border-radius: 50%;
-  object-fit: cover;
+    width: 10%;
+    height: 10%;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 .brand {
     display: flex;
     align-items: center;
     gap: 14px;
-    white-space: nowrap
+    white-space: nowrap;
 }
 
 .brand_name {
@@ -117,17 +117,17 @@ body.is-locked {
     font-size: 1.4rem;
     line-height: 1.15;
     color: #6b1426;
-    letter-spacing: .01em;
-    text-transform: uppercase
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
 }
 
 .brand_tag {
     display: block;
     color: #7a5600;
     font-weight: 600;
-    letter-spacing: .1em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    font-size: .72rem
+    font-size: 0.72rem;
 }
 
 .nav {
@@ -218,30 +218,30 @@ body.is-locked {
 
 /* Layout */
 .page {
-    max-width: 1440px;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 36px 40px 60px;
+    padding: 24px 32px 48px;
 }
 
 .welcome {
     background: #f9f0f1;
     border-radius: 18px;
-    padding: 38px 48px 40px;
-    margin-bottom: 22px;
+    padding: 26px 32px;
+    margin-bottom: 18px;
 }
 
 .welcome h1 {
     font-family: var(--serif);
     font-weight: 500;
-    font-size: clamp(2rem, 3.6vw, 2.8rem);
+    font-size: clamp(1.6rem, 2.5vw, 2rem);
     color: #470011;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
     line-height: 1.15;
 }
 
 .welcome p {
     max-width: 520px;
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     color: #6f5a5d;
     line-height: 1.6;
 }
@@ -250,7 +250,7 @@ body.is-locked {
     display: flex;
     flex-wrap: wrap;
     gap: 16px 36px;
-    margin-top: 26px;
+    margin-top: 16px;
     color: #6f5a5d;
 }
 
@@ -279,16 +279,16 @@ body.is-locked {
 .prefs {
     background: #fff;
     border-radius: 18px;
-    padding: 34px 48px 42px;
+    padding: 24px 32px 28px;
     box-shadow: 0 4px 18px rgba(70, 0, 17, 0.05);
-    margin-bottom: 38px;
+    margin-bottom: 28px;
 }
 
 .prefs_head {
     display: flex;
     align-items: center;
     gap: 16px;
-    margin-bottom: 26px;
+    margin-bottom: 20px;
 }
 
 .prefs_head > div {
@@ -306,26 +306,26 @@ body.is-locked {
 }
 
 .prefs h2 {
-    font-size: 1.3rem;
+    font-size: 1.15rem;
     font-weight: 600;
 }
 
 .prefs_head p {
     color: #6f5a5d;
-    font-size: 0.92rem;
+    font-size: 0.86rem;
 }
 
 .prefs_grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 18px;
+    gap: 16px;
 }
 
 .pref {
     background: #f9f0f1;
     border-radius: 10px;
-    padding: 18px 20px;
-    min-height: 128px;
+    padding: 14px 16px;
+    min-height: 108px;
 }
 
 .pref h3 {
@@ -333,11 +333,11 @@ body.is-locked {
     justify-content: space-between;
     align-items: center;
     font-family: var(--mono);
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 500;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     color: #3a2a2c;
 }
 
@@ -356,14 +356,14 @@ body.is-locked {
 .tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
 }
 
 .tag {
-    padding: 4px 13px;
+    padding: 3px 11px;
     border-radius: 999px;
-    font-weight: 900;
-    font-size: 12px;
+    font-weight: 700;
+    font-size: 11.5px;
 }
 
 .tag-red {
@@ -387,8 +387,8 @@ body.is-locked {
 
 .goals {
     display: grid;
-    gap: 10px;
-    font-weight: 900;
+    gap: 8px;
+    font-weight: 600;
 }
 
 .goals div {
@@ -401,7 +401,7 @@ body.is-locked {
 
 .goals dd {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     color: #470011;
 }
@@ -414,7 +414,7 @@ body.is-locked {
     border: 0;
     border-radius: 8px;
     padding: 9px 15px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -437,9 +437,9 @@ body.is-locked {
     flex-wrap: wrap;
     gap: 6px;
     font-family: var(--mono);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 500;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     color: #7a5600;
 }
@@ -453,7 +453,7 @@ body.is-locked {
     font-weight: 600;
     border-radius: 999px;
     padding: 2px 12px;
-    font-size: 0.84rem;
+    font-size: 0.8rem;
 }
 
 .rec_head {
@@ -461,18 +461,18 @@ body.is-locked {
     justify-content: space-between;
     align-items: baseline;
     gap: 16px;
-    margin: 2px 0 18px;
+    margin: 2px 0 16px;
 }
 
 .rec_head h2 {
     font-family: var(--serif);
     font-weight: 500;
-    font-size: 2.2rem;
+    font-size: 1.55rem;
     color: #470011;
 }
 
 .rec_all {
-    font-size: 1rem;
+    font-size: 0.92rem;
     font-weight: 500;
     color: #470011;
 }
@@ -484,7 +484,7 @@ body.is-locked {
 .grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
+    gap: 18px;
 }
 
 .bcard {
@@ -504,14 +504,14 @@ body.is-locked {
 
 .badge {
     position: absolute;
-    left: 14px;
-    top: 14px;
+    left: 12px;
+    top: 12px;
     background: rgba(255, 248, 240, 0.92);
     color: #6b1426;
     font-weight: 600;
-    padding: 3px 11px;
+    padding: 3px 10px;
     border-radius: 5px;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
 }
 
 .sugar {
@@ -522,13 +522,13 @@ body.is-locked {
     color: #fff;
     font-family: var(--mono);
     font-weight: 700;
-    padding: 4px 11px;
-    font-size: 0.8rem;
+    padding: 4px 10px;
+    font-size: 0.76rem;
     border-radius: 6px 0 0 0;
 }
 
 .bcard_body {
-    padding: 18px 20px 20px;
+    padding: 15px 16px 16px;
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -537,7 +537,7 @@ body.is-locked {
 .bcard_meta {
     display: flex;
     justify-content: space-between;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: #6f5a5d;
@@ -552,17 +552,17 @@ body.is-locked {
 .bcard h3 {
     font-family: var(--serif);
     font-weight: 500;
-    font-size: 1.45rem;
+    font-size: 1.2rem;
     line-height: 1.3;
     color: #470011;
-    margin: 6px 0 8px;
+    margin: 5px 0 6px;
 }
 
 .bcard p {
     color: #6f5a5d;
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     flex: 1;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
 }
 
 .bcard_btn {
@@ -570,12 +570,12 @@ body.is-locked {
     border: 0;
     background: #f3eced;
     color: #440010;
-    padding: 12px;
+    padding: 10px;
     border-radius: 6px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
     transition: background 0.2s;
 }
 
@@ -658,7 +658,7 @@ body.is-locked {
 }
 
 .modal_dialog {
-    width: min(1030px, 100%);
+    width: min(920px, 100%);
     max-height: calc(100vh - var(--nav-offset, 102px) - 40px);
     overflow: auto;
     background: #fff;
@@ -678,43 +678,43 @@ body.is-locked {
 }
 
 .modal_bar h2 {
-    font-size: 26px;
+    font-size: 20px;
     font-weight: 600;
     color: #fbdca0;
 }
 
 .modal_x {
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border: 0;
     border-radius: 10px;
     background: #f3eced;
     color: #470011;
-    font-size: 1.5rem;
+    font-size: 1.4rem;
     line-height: 1;
 }
 
 .modal_body {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 28px;
-    padding: 26px 28px;
+    gap: 24px;
+    padding: 22px 24px;
 }
 
 .mcard {
     display: flex;
-    gap: 20px;
+    gap: 18px;
     background: #f9f0f1;
     border: 1px solid #ecdcdd;
     border-radius: 12px;
-    padding: 16px;
+    padding: 14px;
 }
 
 .mcard_img {
     position: relative;
     flex: none;
-    width: 120px;
-    height: 120px;
+    width: 112px;
+    height: 112px;
     border-radius: 10px;
     background: linear-gradient(135deg, #c79a63, #7a4e2a) center/cover;
 }
@@ -742,7 +742,7 @@ body.is-locked {
 .mcard h3 {
     font-family: var(--serif);
     font-weight: 600;
-    font-size: 22px;
+    font-size: 20px;
     color: #6b1426;
     line-height: 1.2;
 }
@@ -750,7 +750,7 @@ body.is-locked {
 .mcard_price {
     font-family: var(--serif);
     font-weight: 600;
-    font-size: 1.2rem;
+    font-size: 1.05rem;
     color: #7a5600;
     margin: 2px 0;
 }
@@ -763,33 +763,33 @@ body.is-locked {
 .mcard_price small {
     font-family: var(--sans);
     font-weight: 400;
-    font-size: 0.85rem;
+    font-size: 0.82rem;
     color: #6f5a5d;
 }
 
 .mcard_desc {
     color: #6f5a5d;
-    font-size: 13px;
+    font-size: 12.5px;
 }
 
 .stats {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
-    margin-top: 56px;
+    gap: 14px;
+    margin-top: 18px;
 }
 
 .stats div {
     background: #f6edef;
     border: 1px solid #ecdcdd;
     border-radius: 6px;
-    padding: 16px 8px;
+    padding: 14px 8px;
     text-align: center;
 }
 
 .stats span {
     display: block;
-    font-size: 0.74rem;
+    font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: #6f5a5d;
@@ -798,26 +798,26 @@ body.is-locked {
 .stats b {
     display: block;
     font-family: var(--mono);
-    font-size: 1.05rem;
+    font-size: 1rem;
     color: #470011;
 }
 
 .stats small {
     color: #6f5a5d;
-    font-size: 0.82rem;
+    font-size: 0.78rem;
 }
 
 .why {
     border: 1px solid #d9bfa5;
     background: #f9f0f1;
     border-radius: 10px;
-    padding: 16px 20px;
-    margin-bottom: 15px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
 }
 
 .why h4,
 .info h4 {
-    font-size: 16px;
+    font-size: 13.5px;
     font-weight: 600;
     letter-spacing: 0.02em;
     text-transform: uppercase;
@@ -825,7 +825,7 @@ body.is-locked {
 }
 
 .why li {
-    font-size: 13px;
+    font-size: 12.5px;
     padding: 2px 0;
 }
 
@@ -847,25 +847,25 @@ body.is-locked {
     margin-top: 10px;
     padding-top: 10px;
     color: #6f5a5d;
-    font-size: 12px;
+    font-size: 11.5px;
 }
 
 .info {
     border: 1px solid #ecdcdd;
     border-radius: 10px;
-    padding: 16px 20px;
+    padding: 14px 18px;
 }
 
 .info h4 {
     color: #6b1426;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .info_box {
     background: #f9f0f1;
     border-radius: 6px;
-    padding: 14px 16px;
-    margin-bottom: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
 }
 
 .info_box:last-child {
@@ -873,7 +873,7 @@ body.is-locked {
 }
 
 .info_box h5 {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-transform: uppercase;
     color: #6b1426;
@@ -886,9 +886,9 @@ body.is-locked {
 .modal_foot {
     display: flex;
     justify-content: flex-end;
-    gap: 20px;
-    margin: 0 30px;
-    padding: 20px 10px 26px;
+    gap: 16px;
+    margin: 0 24px;
+    padding: 16px 6px 22px;
     border-top: 1px solid #ecdcdd;
 }
 
@@ -926,12 +926,12 @@ body.is-locked {
 
 @media (max-width: 800px) {
     .page {
-        padding: 28px 16px 50px;
+        padding: 24px 16px 44px;
     }
 
     .welcome,
     .prefs {
-        padding: 30px 22px;
+        padding: 24px 20px;
     }
 
     .header {
@@ -981,7 +981,7 @@ body.is-locked {
     }
 
     .stats {
-        margin-top: 20px;
+        margin-top: 18px;
     }
 
     .mcard {
