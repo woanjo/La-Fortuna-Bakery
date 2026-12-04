@@ -29,7 +29,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         toastTimer: null
     };
 
-    const shell = document.querySelector(".app-shell");
     const mainWrapper = $("mainWrapper");
     const modal = $("ingredientModal");
     const deleteModal = $("deleteModal");
@@ -144,11 +143,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 }
             }
 
-            shell.style.visibility = "visible";
             return true;
         } catch (error) {
             setPageError(error.message || "Unable to connect to the backend.");
-            shell.style.visibility = "visible";
             return false;
         }
     }

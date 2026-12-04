@@ -9,7 +9,6 @@ document.addEventListener("DOMContentLoaded", () => {
     isActive: true
   };
 
-  const shell = document.querySelector(".app-shell");
   const mainWrapper = document.querySelector(".main-wrapper");
   const editProfileModal = document.getElementById("editProfileModal");
   const openEditModalBtn = document.getElementById("openEditModalBtn");
@@ -208,10 +207,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!window.location.href.includes("login.html")) {
         alert(error.message || "Unable to load your account information.");
-      }
-    } finally {
-      if (shell) {
-        shell.style.visibility = "visible";
       }
     }
   }

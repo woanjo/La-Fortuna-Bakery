@@ -2,7 +2,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const API_BASE = "http://127.0.0.1:5000";
   const $ = (id) => document.getElementById(id);
 
-  const shell = document.querySelector(".app-shell");
   const mainWrapper = document.querySelector(".main-wrapper");
   const rows = $("feedbackRows");
   const modal = $("detailModal");
@@ -79,7 +78,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const user = result.user || {};
     const name = [user.first_name, user.last_name].filter(Boolean).join(" ");
     $("adminName").textContent = name || user.username || "Administrator";
-    shell.style.visibility = "visible";
   }
 
   function updateStats(items) {

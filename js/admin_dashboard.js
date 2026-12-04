@@ -4,12 +4,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   // =====================================================
 
   const API_BASE = "http://127.0.0.1:5000";
-  const appShell = document.querySelector(".app-shell");
-
-  // Hide dashboard until the administrator session is verified.
-  if (appShell) {
-    appShell.style.visibility = "hidden";
-  }
 
   try {
     const response = await fetch(`${API_BASE}/api/auth/me`, {
@@ -46,11 +40,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (fullName) {
         adminRoleEl.textContent = fullName;
       }
-    }
-
-    // Authentication successful.
-    if (appShell) {
-      appShell.style.visibility = "visible";
     }
   } catch (error) {
     console.error("Dashboard authentication error:", error);
