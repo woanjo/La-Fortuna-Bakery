@@ -1,5 +1,6 @@
 from datetime import datetime, timezone, date
 import re
+from secrets import token_urlsafe
 
 from flask import Blueprint, jsonify, request, session, current_app
 from sqlalchemy import or_
@@ -574,6 +575,8 @@ def customer_login():
         session["role"] = user.role
         session.permanent = remember_me
 
+        session["ai_session_id"] = token_urlsafe(32)
+
         return jsonify({
             "status": "success",
             "message": "Customer login successful.",
@@ -607,10 +610,15 @@ def customer_me():
             "message": "Customer login required."
         }), 401
 
-    return jsonify({
+    response = jsonify({
         "status": "success",
-        "user": serialize_customer(user)
-    }), 200
+        "user": serialize_customer(user),
+        "ai_session_id": session.get("ai_session_id")
+    })
+
+    response.headers["Cache-Control"] = "no-store, private"
+
+    return response, 200
 
 
 # =====================================================

@@ -1,0 +1,262 @@
+#lf-ai-widget {
+    --ai-primary: #802c32;
+    --ai-gold: #d4ad65;
+    --ai-cream: #fff9ef;
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 9999;
+    font-family: "DM Sans", Arial, sans-serif;
+    color: #382a25;
+}
+
+#lf-ai-widget * {
+    box-sizing: border-box;
+}
+
+#lf-ai-widget [hidden] {
+    display: none !important;
+}
+
+#lf-ai-widget button {
+    cursor: pointer;
+    font: inherit;
+}
+
+#lf-ai-toggle {
+    border: 1px solid var(--ai-gold);
+    border-radius: 30px;
+    padding: 14px 22px;
+    background: var(--ai-primary);
+    color: white;
+    font-weight: 700;
+    box-shadow: 0 6px 24px #0003;
+}
+
+#lf-ai-panel {
+    width: 390px;
+    max-width: calc(100vw - 32px);
+    height: 560px;
+    max-height: calc(100dvh - 48px);
+    background: white;
+    border: 1px solid #dfc49c;
+    border-radius: 18px;
+    box-shadow: 0 12px 48px #0003;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.lf-ai-header {
+    background: var(--ai-primary);
+    color: white;
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.lf-ai-header strong {
+    display: block;
+    font-size: 17px;
+}
+
+.lf-ai-header small {
+    color: #f4d28b;
+    font-size: 11px;
+}
+
+#lf-ai-close {
+    border: none;
+    background: transparent;
+    color: white;
+    font-size: 24px;
+    padding: 4px 10px;
+}
+
+#lf-ai-messages {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    padding: 16px;
+    background: var(--ai-cream);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.lf-ai-message {
+    max-width: 95%;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    flex-shrink: 0;
+}
+
+.lf-ai-message.assistant {
+    background: #f0e6d6;
+    align-self: flex-start;
+}
+
+.lf-ai-message.user {
+    background: var(--ai-primary);
+    color: white;
+    align-self: flex-end;
+}
+
+.lf-ai-message.error {
+    background: #fce8e8;
+    color: #922e35;
+}
+
+.lf-ai-product {
+    padding: 12px;
+    background: white;
+    border: 1px solid #dfc49c;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    flex-shrink: 0;
+}
+
+.lf-ai-product strong {
+    display: block;
+    color: var(--ai-primary);
+    margin-bottom: 5px;
+}
+
+.lf-ai-product p {
+    margin: 5px 0;
+}
+
+#lf-ai-form {
+    padding: 12px;
+    display: flex;
+    gap: 8px;
+    border-top: 1px solid #e8dcc8;
+}
+
+#lf-ai-input {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid #d9c5a8;
+    border-radius: 10px;
+    padding: 11px;
+    font: inherit;
+    font-size: 13px;
+    outline-color: var(--ai-primary);
+}
+
+#lf-ai-send {
+    border: none;
+    background: var(--ai-primary);
+    color: white;
+    border-radius: 10px;
+    padding: 10px 15px;
+}
+
+#lf-ai-send:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+#lf-ai-status {
+    padding: 0 12px 10px;
+    text-align: center;
+    font-size: 11px;
+    color: #75685d;
+}
+
+.lf-ai-prompts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+}
+
+.lf-ai-prompts button {
+    border: 1px solid #dfc49c;
+    border-radius: 16px;
+    padding: 6px 10px;
+    background: var(--ai-cream);
+    color: var(--ai-primary);
+    font-size: 11px !important;
+}
+
+@media (max-width: 480px) {
+    #lf-ai-widget {
+        right: 16px;
+        bottom: 16px;
+    }
+
+    #lf-ai-panel {
+        height: 75dvh;
+    }
+}
+
+/* Custom bakery assistant icon */
+
+#lf-ai-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.lf-ai-bread-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+}
+
+#lf-ai-toggle:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px #802c3240;
+}
+
+#lf-ai-toggle:active {
+    transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #lf-ai-toggle {
+        transition: none;
+    }
+
+    #lf-ai-toggle:hover,
+    #lf-ai-toggle:active {
+        transform: none;
+    }
+}
+
+/* Phase 6.6 - Conversation controls */
+
+#lf-ai-clear {
+    border: 1px solid var(--ai-gold);
+    border-radius: 8px;
+    padding: 6px 9px;
+    background: transparent;
+    color: white;
+    font-size: 11px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+#lf-ai-clear:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+#lf-ai-clear:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+#lf-ai-toggle:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

@@ -1,7 +1,7 @@
 document.addEventListener("DOMContentLoaded", async () => {
     "use strict";
 
-    const API_BASE = "http://127.0.0.1:5000";
+    const API_BASE = window.LaFortunaAPI.base;
     const $ = (id) => document.getElementById(id);
 
     const DEFAULT_CATEGORIES = [

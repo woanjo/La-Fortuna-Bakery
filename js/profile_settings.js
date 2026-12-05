@@ -1,4 +1,4 @@
-const API = "http://127.0.0.1:5000";
+const API = window.LaFortunaAPI.base;
 
 async function apiRequest(path, options = {}) {
   const headers = { ...(options.headers || {}) };
@@ -872,6 +872,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     logoutBtn.addEventListener("click", async (event) => {
       event.preventDefault();
       logoutBtn.style.pointerEvents = "none";
+
+      // Invalidate the assistant before backend logout.
+      window.dispatchEvent(new Event("lf-ai-logout"));
+
+      // Notify other tabs without storing account information.
+      try {
+        localStorage.setItem(
+          "lf_ai_logout_event",
+          String(Date.now()) + "-" + Math.random()
+        );
+      } catch (error) {
+        // Browser storage may be unavailable.
+      }
+
+      try {
+        sessionStorage.removeItem("lf_ai_history_v1");
+        sessionStorage.removeItem("lf_ai_history_v2");
+      } catch (error) {
+        // Browser storage may be unavailable.
+      }
+
 
       try {
         await apiRequest("/api/auth/user/logout", {

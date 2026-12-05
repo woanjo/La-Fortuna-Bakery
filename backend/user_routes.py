@@ -5,9 +5,7 @@ import secrets
 import smtplib
 from datetime import date, datetime, timezone
 from email.message import EmailMessage
-from pathlib import Path
 
-from dotenv import load_dotenv
 from flask import Blueprint, current_app, jsonify, request, session
 from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import text
@@ -17,9 +15,6 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from auth_routes import get_current_customer, serialize_customer
 from extensions import db
 from models import AuditLog, User
-
-ENV_PATH = Path(__file__).resolve().parent / ".env"
-load_dotenv(ENV_PATH, override=True)
 
 user_bp = Blueprint("user", __name__, url_prefix="/api/user")
 
@@ -415,10 +410,10 @@ def user_preferences():
             },
         }), 200
 
-    except Exception as exc:
+    except Exception:
         db.session.rollback()
         current_app.logger.exception("Failed to process user preferences.")
-        return jsonify({"message": f"Unable to process dietary preferences: {exc}"}), 500
+        return jsonify({"message": "Unable to process dietary preferences."}), 500
 
 
 # =====================================================
@@ -553,8 +548,6 @@ def _get_serializer():
 
 def _send_brevo_otp_email(recipient_email, first_name, otp_code):
     """Send a 6-digit OTP via Brevo Free SMTP Relay."""
-    load_dotenv(ENV_PATH, override=True)
-
     smtp_host = os.getenv("BREVO_SMTP_HOST", "smtp-relay.brevo.com").strip()
     smtp_port = int(os.getenv("BREVO_SMTP_PORT", "587"))
     smtp_login = os.getenv("BREVO_SMTP_LOGIN", "").strip()
@@ -571,7 +564,8 @@ def _send_brevo_otp_email(recipient_email, first_name, otp_code):
         if not val
     ]
     if missing:
-        raise RuntimeError(f"Missing {', '.join(missing)} in backend/.env.")
+        current_app.logger.error("Missing Brevo settings: %s", ", ".join(missing))
+        raise RuntimeError("Brevo SMTP configuration is incomplete.")
 
     msg = EmailMessage()
     msg["Subject"] = f"{otp_code} is your La Fortuna Bakeshop verification code"
@@ -644,17 +638,11 @@ def customer_forgot_password():
 
     try:
         _send_brevo_otp_email(user.email, user.first_name, otp_code)
-    except smtplib.SMTPAuthenticationError:
-        current_app.logger.exception("Brevo SMTP authentication failed.")
+    except Exception as error:
+        current_app.logger.error("Brevo SMTP OTP delivery failed (%s).", type(error).__name__)
         return jsonify({
             "status": "error",
-            "message": "Brevo SMTP authentication failed. Generate a new SMTP key in Brevo and update backend/.env."
-        }), 503
-    except Exception as exc:
-        current_app.logger.exception("Brevo SMTP OTP delivery failed.")
-        return jsonify({
-            "status": "error",
-            "message": f"Email delivery failed: {exc}"
+            "message": "Unable to send the verification code right now. Please try again."
         }), 503
 
     serializer = _get_serializer()
