@@ -874,6 +874,13 @@ document.addEventListener("DOMContentLoaded", async () => {
       logoutBtn.style.pointerEvents = "none";
 
       try {
+        sessionStorage.removeItem("lf_ai_history_v1");
+      } catch (error) {
+        // Browser storage may be unavailable.
+      }
+
+
+      try {
         await apiRequest("/api/auth/user/logout", {
           method: "POST",
           skipAuthRedirect: true,

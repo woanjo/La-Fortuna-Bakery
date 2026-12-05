@@ -3,7 +3,18 @@
 
     const API_BASE = "http://127.0.0.1:5000";
 
-    function initializeAssistant() {
+    const HISTORY_KEY = "lf_ai_history_v1";
+    const MAX_HISTORY = 20;
+
+    const PUBLIC_PROMPTS = new Set([
+        "Show me your pastries",
+        "Show me Special Ensaymada",
+        "Show me Hopia Mongo",
+        "Show me Special Masi",
+        "Do you sell pizza?"
+    ]);
+
+    async function initializeAssistant() {
         if (document.getElementById("lf-ai-widget")) return;
 
         const widget = document.createElement("div");
@@ -40,6 +51,11 @@
                         <strong>La Fortuna Assistant</strong>
                         <small>Discover our bakery products</small>
                     </div>
+                    <button id="lf-ai-clear"
+                            type="button"
+                            aria-label="Clear conversation">
+                        Clear Chat
+                    </button>
                     <button id="lf-ai-close"
                             type="button"
                             aria-label="Close assistant">
@@ -99,6 +115,142 @@
         const status = widget.querySelector("#lf-ai-status");
 
         let busy = false;
+        let customerId = null;
+        let history = [];
+        let historyEnabled = false;
+
+        const clear = widget.querySelector("#lf-ai-clear");
+
+        const welcome =
+            "Welcome to La Fortuna Bakeshop! Ask me about our breads, pastries, ingredients and flavors. Please do not enter private or medical information.";
+
+        function removeHistory() {
+            history = [];
+
+            try {
+                sessionStorage.removeItem(HISTORY_KEY);
+            } catch (error) {
+                // Storage may be disabled by the browser.
+            }
+        }
+
+        async function verifyCustomer() {
+            try {
+                const response = await fetch(
+                    API_BASE + "/api/auth/user/me",
+                    {
+                        credentials: "include",
+                        cache: "no-store"
+                    }
+                );
+
+                if (!response.ok) return null;
+
+                const data = await response.json();
+
+                if (
+                    data.status !== "success" ||
+                    data.user?.role !== "customer" ||
+                    !Number.isInteger(data.user?.id)
+                ) {
+                    return null;
+                }
+
+                return data.user.id;
+
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function restoreHistory() {
+            try {
+                const raw = sessionStorage.getItem(HISTORY_KEY);
+                if (!raw) return;
+
+                const saved = JSON.parse(raw);
+
+                if (
+                    saved.customerId !== customerId ||
+                    !Array.isArray(saved.entries)
+                ) {
+                    removeHistory();
+                    return;
+                }
+
+                history = saved.entries.filter(entry =>
+                    entry &&
+                    PUBLIC_PROMPTS.has(entry.message) &&
+                    typeof entry.reply === "string" &&
+                    entry.reply.length <= 8000
+                ).slice(-MAX_HISTORY);
+
+                if (history.length) {
+                    addMessage(
+                        "Previous catalog results restored. Information may have changed since your last request."
+                    );
+
+                    history.forEach(entry => {
+                        addMessage(entry.message, "user");
+                        addMessage(entry.reply);
+                    });
+
+                    status.textContent =
+                        "Temporary catalog history restored";
+                }
+
+            } catch (error) {
+                removeHistory();
+            }
+        }
+
+        function saveCatalogHistory(message, data) {
+            if (
+                !historyEnabled ||
+                !PUBLIC_PROMPTS.has(message) ||
+                data.mode !== "catalog" ||
+                typeof data.reply !== "string"
+            ) {
+                return;
+            }
+
+            // Remove the account-specific allergy notice.
+            const publicReply = data.reply.replace(
+                "General catalog information only. These products have not been established as suitable for your allergies.",
+                "General catalog information only."
+            );
+
+            if (publicReply.length > 8000) return;
+
+            history.push({
+                message,
+                reply: publicReply
+            });
+
+            history = history.slice(-MAX_HISTORY);
+
+            try {
+                sessionStorage.setItem(
+                    HISTORY_KEY,
+                    JSON.stringify({
+                        customerId,
+                        entries: history
+                    })
+                );
+            } catch (error) {
+                historyEnabled = false;
+            }
+        }
+
+        clear.addEventListener("click", () => {
+            if (busy) return;
+
+            removeHistory();
+            messages.replaceChildren();
+            addMessage(welcome);
+
+            status.textContent = "Conversation cleared";
+        });
 
         function scrollToBottom() {
             messages.scrollTop = messages.scrollHeight;
@@ -192,6 +344,26 @@
             busy = true;
             send.disabled = true;
             input.disabled = true;
+            clear.disabled = true;
+
+            const verifiedId = await verifyCustomer();
+
+            if (verifiedId === null || verifiedId !== customerId) {
+                removeHistory();
+                historyEnabled = false;
+                messages.replaceChildren();
+
+                addMessage(
+                    "Your session could not be verified. Please refresh the page or sign in again.",
+                    "error"
+                );
+
+                busy = false;
+                send.disabled = false;
+                input.disabled = false;
+                clear.disabled = false;
+                return;
+            }
 
             addMessage(message, "user");
             input.value = "";
@@ -250,8 +422,12 @@
                     );
                 }
 
+                saveCatalogHistory(message, data);
+
                 status.textContent =
-                    data.mode === "ai"
+                    data.mode === "catalog"
+                        ? "General catalog information"
+                        : data.mode === "ai"
                         ? "AI-assisted product selection"
                         : data.mode === "safety"
                         ? "General product information only"
@@ -269,6 +445,7 @@
 
             } finally {
                 clearTimeout(timeout);
+                clear.disabled = false;
                 busy = false;
                 send.disabled = false;
                 input.disabled = false;
@@ -291,9 +468,22 @@
                 });
             });
 
-        addMessage(
-            "Welcome to La Fortuna Bakeshop! Ask me about our breads, pastries, ingredients and flavors. Please do not enter private or medical information."
-        );
+        toggle.disabled = true;
+
+        customerId = await verifyCustomer();
+
+        if (customerId === null) {
+            removeHistory();
+            widget.remove();
+            return;
+        }
+
+        historyEnabled = true;
+
+        addMessage(welcome);
+        restoreHistory();
+
+        toggle.disabled = false;
     }
 
     if (document.readyState === "loading") {

@@ -233,3 +233,30 @@
         transform: none;
     }
 }
+
+/* Phase 6.6 - Conversation controls */
+
+#lf-ai-clear {
+    border: 1px solid var(--ai-gold);
+    border-radius: 8px;
+    padding: 6px 9px;
+    background: transparent;
+    color: white;
+    font-size: 11px;
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+#lf-ai-clear:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+#lf-ai-clear:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+#lf-ai-toggle:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
