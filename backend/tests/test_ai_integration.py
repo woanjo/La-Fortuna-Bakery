@@ -1,5 +1,6 @@
-﻿import json
+import json
 import unittest
+from unittest.mock import Mock
 
 from ai_provider import CloudflareAIProvider
 from ai_service import AIService
@@ -52,7 +53,7 @@ class AIIntegrationTests(unittest.TestCase):
         service = AIService(provider=provider)
 
         result = service.chat(
-            "Recommend soft sweet bread",
+            "Recommend something soft and sweet",
             PRODUCTS
         )
 
@@ -63,20 +64,22 @@ class AIIntegrationTests(unittest.TestCase):
         )
 
     def test_provider_unavailable(self):
-        def unavailable(payload):
-            raise TimeoutError("Provider unavailable")
+        unavailable = Mock(
+            side_effect=TimeoutError("Provider unavailable")
+        )
 
         service = AIService(
             provider=CloudflareAIProvider(unavailable)
         )
 
         result = service.chat(
-            "Recommend mung bean pastry",
+            "Recommend something with mung bean filling",
             PRODUCTS
         )
 
         self.assertEqual(result["mode"], "fallback")
         self.assertTrue(result["recommendations"])
+        unavailable.assert_called_once()
 
     def test_invalid_provider_product(self):
         service = AIService(
@@ -100,8 +103,9 @@ class AIIntegrationTests(unittest.TestCase):
         self.assertNotIn(999, ids)
 
     def test_allergy_bypasses_provider(self):
-        def transport(payload):
-            self.fail("Provider must not be called.")
+        transport = Mock(
+            return_value=simulated_response([1])
+        )
 
         service = AIService(
             provider=CloudflareAIProvider(transport)
@@ -115,6 +119,7 @@ class AIIntegrationTests(unittest.TestCase):
 
         self.assertEqual(result["mode"], "safety")
         self.assertEqual(result["recommendations"], [])
+        transport.assert_not_called()
 
     def test_inactive_product_cannot_be_selected(self):
         products = [
@@ -148,10 +153,11 @@ class AIIntegrationTests(unittest.TestCase):
         )
 
         result = service.chat(
-            "Recommend hopia",
+            "Show me Hopia Mongo",
             PRODUCTS
         )
 
+        self.assertEqual(result["mode"], "ai")
         self.assertIn("Hopia Mongo", result["reply"])
         self.assertIn(
             "Shared bakery equipment",

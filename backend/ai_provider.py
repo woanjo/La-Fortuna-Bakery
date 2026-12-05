@@ -1,5 +1,7 @@
 import json
 
+from ai_security import build_public_request
+
 
 class AIProviderError(Exception):
     """Raised when an AI provider returns an invalid response."""
@@ -13,6 +15,14 @@ class CloudflareAIProvider:
         self.transport = transport
 
     def build_payload(self, message, candidates):
+        public_request = build_public_request(message)
+
+        if public_request is None:
+            raise AIProviderError(
+                "Request is not eligible for external inference."
+            )
+
+
         catalog = [
             {
                 "id": product["id"],
@@ -48,7 +58,7 @@ class CloudflareAIProvider:
                 {
                     "role": "user",
                     "content": json.dumps({
-                        "request": message,
+                        "request": public_request,
                         "catalog": catalog,
                     }, ensure_ascii=False),
                 },

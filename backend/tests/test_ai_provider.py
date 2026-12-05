@@ -1,4 +1,4 @@
-﻿import json
+import json
 import unittest
 
 from ai_provider import (
@@ -51,7 +51,7 @@ class CloudflareProviderTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            provider("Soft sweet bread", PRODUCTS),
+            provider("Recommend something soft and sweet", PRODUCTS),
             [2]
         )
 
@@ -61,7 +61,7 @@ class CloudflareProviderTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            provider("Sweet pastries", PRODUCTS),
+            provider("Recommend bread", PRODUCTS),
             [2, 1]
         )
 
@@ -103,7 +103,7 @@ class CloudflareProviderTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            provider("Unknown product", PRODUCTS),
+            provider("Recommend bread", PRODUCTS),
             []
         )
 
@@ -151,7 +151,7 @@ class CloudflareProviderTests(unittest.TestCase):
         )
 
         payload = provider.build_payload(
-            "Mung bean filling",
+            "Recommend something with mung bean filling",
             [product]
         )
 
@@ -175,7 +175,7 @@ class CloudflareProviderTests(unittest.TestCase):
         )
 
         payload = provider.build_payload(
-            "Recommend hopia",
+            "Show me Hopia Mongo",
             PRODUCTS
         )
 
