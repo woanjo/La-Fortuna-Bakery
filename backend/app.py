@@ -29,6 +29,15 @@ app = Flask(__name__)
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 300,
+    "pool_timeout": 30,
+    "connect_args": {
+        "connect_timeout": 15
+    }
+}
+
 # Configure sessions
 app.config["SECRET_KEY"] = SECRET_KEY
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -58,6 +67,9 @@ app.register_blueprint(user_bp)
 
 from feedback_routes import feedback_bp
 app.register_blueprint(feedback_bp)
+
+from ai_routes import ai_bp
+app.register_blueprint(ai_bp)
 
 # Local development CORS configuration
 allowed_origins = [
