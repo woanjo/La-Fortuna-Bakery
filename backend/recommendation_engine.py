@@ -98,7 +98,69 @@ WORD_ALIASES = {
     "selling": "sell",
     "sells": "sell",
     "cheesy": "cheese",
+    "mongo": "mung",
+    "monggo": "mung",
+    "munggo": "mung",
 }
+
+GENERAL_CATALOG_QUESTIONS = (
+    r"what(?:'s| is) on (?:your|the) menu",
+    r"what do you sell",
+    r"what (?:bread|products) (?:do you sell|can i buy at la fortuna(?: bakeshop)?)",
+    r"unsa(?:y| ang)? inyong (?:baligya|tinda)",
+    r"unsa nga (?:pan|tinapay) (?:ang )?(?:inyong baligya|naa ninyo)",
+    r"ano(?: ang|ng) (?:tinda|binebenta) ninyo",
+)
+
+LOCAL_CATALOG_PATTERNS = (
+    r"naa(?: ba)? (?:moy|kay|mo ug|mo og|kamo'y) (.+)",
+    r"naa bay (.+)",
+    r"(?:may(?:roon)? ba kayong|patingin ng|pakita (?:ang|ug|og|sa)) (.+)",
+    r"may (.+) ba kayo",
+    r"(?:anong|ano ang) (.+) na (?:tinda|available) ninyo",
+    r"(?:do you carry|do you offer|what can you tell me about) (.+)",
+    r"(?:what are the ingredients (?:of|in)|ingredients (?:of|in)|"
+    r"unsa(?:y| ang) (?:mga )?ingredients sa|ano ang (?:mga )?sangkap ng) (.+)",
+)
+
+LOCAL_RECOMMENDATION_PATTERNS = (
+    r"(?:ganahan ko (?:ug|og)|gusto ko ng|i-recommend (?:ang|ang inyong)|pa-?recommend ng) (.+)",
+)
+
+LOCAL_CATALOG_WORDS = {
+    "tinapay": "bread",
+    "humok": "soft",
+    "malambot": "soft",
+    "tam-is": "sweet",
+    "matamis": "sweet",
+    "matam-is": "sweet",
+    "palaman": "filling",
+    "palamang": "filling",
+    "ug": "and",
+    "og": "with",
+    "at": "and",
+    "na": "",
+    "nga": "",
+    "may": "with",
+    "po": "",
+}
+
+
+def local_catalog_query(message):
+    question = message.casefold().replace("’", "'").strip(" ?!.")
+    question = re.sub(r"\s+(?:po|palihog|please)$", "", question)
+    if any(re.fullmatch(pattern, question) for pattern in GENERAL_CATALOG_QUESTIONS):
+        return "show bread"
+
+    for verb, patterns in (("show", LOCAL_CATALOG_PATTERNS),
+                           ("recommend", LOCAL_RECOMMENDATION_PATTERNS)):
+        for pattern in patterns:
+            match = re.fullmatch(pattern, question)
+            if match:
+                terms = (LOCAL_CATALOG_WORDS.get(word, word) for word in match[1].split())
+                return verb + " " + " ".join(terms)
+    return message
+
 
 STOP_WORDS = {
     "a", "an", "the", "i", "me", "my",

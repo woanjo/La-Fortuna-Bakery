@@ -135,7 +135,7 @@
         const clear = widget.querySelector("#lf-ai-clear");
 
         const welcome =
-            "Welcome to La Fortuna Bakeshop! Ask me about our breads, pastries, ingredients and flavors. Please do not enter private or medical information.";
+            "Welcome to La Fortuna Bakeshop! Ask me about our bakery, flagship location, breads, pastries, or ingredients. Please do not enter private or medical information.";
 
         function removeHistory() {
             history = [];
@@ -795,7 +795,9 @@
                 showAllowance(data.daily_ai);
 
                 status.textContent =
-                    data.mode === "catalog"
+                    data.mode === "knowledge"
+                        ? "La Fortuna bakery information"
+                        : data.mode === "catalog"
                         ? "General catalog information"
                         : data.mode === "ai"
                         ? "AI-assisted product selection"

@@ -1,0 +1,42 @@
+{
+  "company": {
+    "answer": "La Fortuna Bakeshop is a traditional Chinese-Filipino bakery established in 1953 in Cebu City, Philippines.",
+    "source": "User/index.html (landing page introduction and footer)"
+  },
+  "specialties": {
+    "answer": "La Fortuna's product guide highlights signature breads, hopia, and steamed treats. Ask for a product by name to see what's in the current catalog.",
+    "source": "User/index.html (Browse & Search Delicacies)"
+  },
+  "locations": {
+    "answer": "The flagship La Fortuna Bakeshop is on Osmeña Boulevard in Cebu City, Cebu, Philippines. The online product guide covers this location.",
+    "source": "User/index.html (About La Fortuna Bakeshop and Flagship Bakery footer)"
+  },
+  "other_branches": {
+    "answer": null,
+    "source": null
+  },
+  "hours": {
+    "answer": null,
+    "source": null
+  },
+  "contact": {
+    "answer": null,
+    "source": null
+  },
+  "prices": {
+    "answer": null,
+    "source": null
+  },
+  "ordering": {
+    "answer": null,
+    "source": null
+  },
+  "comparison": {
+    "answer": "Open Bread Comparison to compare products side by side. The guide shows recorded ingredients, allergens, and nutrition where those details are available.",
+    "source": "User/index.html (Compare Side-by-Side) and User/bread_comparison.html"
+  },
+  "feedback": {
+    "answer": "Use the Feedback page to send a message through the bakery's product guide.",
+    "source": "User/feedback.html (feedback form)"
+  }
+}

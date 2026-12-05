@@ -60,6 +60,12 @@ Brevo documents port 2525 as an alternative to 587. If the chosen host blocks 58
 
 ## AI activation and remaining limits
 
+### Bakery knowledge
+
+`backend/bakery_knowledge.json` holds local company and FAQ answers. Each published entry needs an approved answer and its source. Leave both fields empty for unverified facts. The catalog remains authoritative for active products and their recorded ingredients, allergens, and nutrition. Keep product facts in the catalog and verify branch details, hours, contact channels, prices, and ordering policies with the bakery before adding them.
+
+The assistant recognizes common English, Cebuano, and Tagalog phrasings for bakery facts and catalog searches. These additions run locally. Cloudflare still receives only its existing approved public requests and candidate fields.
+
 The assistant ranks active database products locally. In authorized external mode, it sends only an allowlisted public request and candidate catalog fields. Personalization, arbitrary messages, preferences, favorites, account data, and history stay local. Flask checks returned IDs against the candidate list and builds replies from database records. Provider failures fall back to local recommendations. Catalog records cannot establish allergy safety or medical suitability.
 
 `/api/ai/health` reports configuration and mode without contacting Cloudflare. Review and approve migration `8cd6e04de9b2` before applying it to the target database and enabling external inference. It adds two daily counter tables to PostgreSQL and does not backfill existing records. The authenticated `/api/ai/usage` endpoint reports the customer's remaining allowance and whether the shared limit has been reached. If the counter tables are unavailable, the assistant continues in catalog mode.
