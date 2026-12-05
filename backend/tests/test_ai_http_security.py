@@ -98,6 +98,18 @@ class AIHTTPSecurityTests(unittest.TestCase):
         self.auth.assert_not_called()
         self.catalog.assert_not_called()
 
+    def test_configured_origin_replaces_local_defaults(self):
+        self.app.config["TRUSTED_FRONTEND_ORIGINS"] = ("https://frontend.example",)
+        allowed = self.send_message(headers={"Origin": "https://frontend.example"})
+        self.assertEqual(allowed.status_code, 200)
+
+        for origin in ("http://127.0.0.1:5500", "https://frontend.example.invalid"):
+            with self.subTest(origin=origin):
+                response = self.send_message(headers={"Origin": origin})
+                self.assertEqual(response.status_code, 403)
+
+        self.catalog.assert_called_once()
+
     def test_null_origin_rejected(self):
         response = self.send_message(
             headers={"Origin": "null"}

@@ -1,4 +1,4 @@
-const API = "http://127.0.0.1:5000";
+const API = window.LaFortunaAPI.base;
 
 const FALLBACK_IMG =
   "data:image/svg+xml;utf8," +

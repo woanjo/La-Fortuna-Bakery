@@ -1,7 +1,9 @@
 (() => {
     "use strict";
 
-    const API_BASE = "http://127.0.0.1:5000";
+    const { base, resolveOrigin } = window.LaFortunaAPI;
+    const override = document.currentScript?.dataset.apiBase;
+    const apiBase = override === undefined ? base : resolveOrigin(override);
 
     const HISTORY_KEY = "lf_ai_history_v2";
     const LEGACY_HISTORY_KEY = "lf_ai_history_v1";
@@ -273,7 +275,7 @@
 
             try {
                 const response = await fetch(
-                    API_BASE + "/api/auth/user/me",
+                    apiBase + "/api/auth/user/me",
                     {
                         credentials: "include",
                         cache: "no-store",
@@ -624,7 +626,7 @@
 
             try {
                 const response = await fetch(
-                    API_BASE + "/api/ai/chat",
+                    apiBase + "/api/ai/chat",
                     {
                         method: "POST",
                         credentials: "include",

@@ -412,10 +412,10 @@ def user_preferences():
             },
         }), 200
 
-    except Exception as exc:
+    except Exception:
         db.session.rollback()
         current_app.logger.exception("Failed to process user preferences.")
-        return jsonify({"message": f"Unable to process dietary preferences: {exc}"}), 500
+        return jsonify({"message": "Unable to process dietary preferences."}), 500
 
 
 # =====================================================
