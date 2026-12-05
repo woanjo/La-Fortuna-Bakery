@@ -51,6 +51,7 @@ button {
 .topbar {
   background: #470011;
   color: #f3c969;
+  font-family: var(--sans);
   display: flex;
   justify-content: space-between;
   gap: 16px;
@@ -76,8 +77,9 @@ button {
   color: #fff;
 }
 
-/* Header & Navigation */
+/* Header & Navigation (Matched with dashboard.css) */
 .header {
+  font-family: var(--sans);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -95,13 +97,16 @@ button {
   align-items: center;
   gap: 14px;
   white-space: nowrap;
+  text-decoration: none;
+  color: inherit;
 }
 
 .brand-logo-img {
-  width: 10%;
-  height: 10%;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
 .brand_name {
@@ -137,6 +142,7 @@ button {
   white-space: nowrap;
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  text-decoration: none;
   color: #6b1426;
   line-height: 1.2;
   border-bottom: 3px solid transparent;
