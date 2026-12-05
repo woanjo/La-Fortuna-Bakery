@@ -7,6 +7,12 @@ from extensions import db
 from models import Product
 from product_routes import product_query, serialize_product
 from ai_service import AIService
+from ai_security import (
+    validate_message,
+    is_allowed_origin,
+)
+from werkzeug.exceptions import RequestEntityTooLarge
+from ai_rate_limit import SlidingWindowRateLimiter
 from auth_routes import get_current_customer
 from ai_personalization import (
     load_customer_context,
@@ -16,7 +22,22 @@ from ai_personalization import (
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/api/ai")
 
+@ai_bp.after_request
+def protect_ai_response(response):
+    response.headers["Cache-Control"] = "no-store, private"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+
+    return response
+
+
 ai_service = AIService()
+
+ai_rate_limiter = SlidingWindowRateLimiter(
+    limit=10,
+    window_seconds=60,
+)
+
 
 
 def load_active_products():
@@ -46,6 +67,16 @@ def ai_health():
 
 @ai_bp.route("/chat", methods=["POST"])
 def ai_chat():
+    if not is_allowed_origin(
+        request.headers.get("Origin")
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "Request origin is not permitted."
+        }), 403
+
+    request.max_content_length = 8192
+
     try:
         user = get_current_customer()
     except SQLAlchemyError:
@@ -61,13 +92,42 @@ def ai_chat():
             "message": "Customer login required."
         }), 401
 
+    allowed, retry_after = ai_rate_limiter.check(user.id)
+
+    if not allowed:
+        response = jsonify({
+            "status": "error",
+            "message": (
+                "Too many assistant requests. "
+                "Please try again shortly."
+            ),
+            "retry_after": retry_after,
+        })
+
+        response.headers["Retry-After"] = str(retry_after)
+
+        return response, 429
+
     if request.content_length and request.content_length > 8192:
         return jsonify({
             "status": "error",
             "message": "Request is too large."
         }), 413
 
-    data = request.get_json(silent=True)
+    if not request.is_json:
+        return jsonify({
+            "status": "error",
+            "message": "JSON content is required."
+        }), 415
+
+    try:
+        data = request.get_json(silent=True)
+
+    except RequestEntityTooLarge:
+        return jsonify({
+            "status": "error",
+            "message": "Request is too large."
+        }), 413
 
     if not isinstance(data, dict):
         return jsonify({
@@ -75,20 +135,12 @@ def ai_chat():
             "message": "A valid JSON body is required."
         }), 400
 
-    message = data.get("message")
-
-    if not isinstance(message, str) or not message.strip():
+    try:
+        message = validate_message(data.get("message"))
+    except ValueError as error:
         return jsonify({
             "status": "error",
-            "message": "Please enter a message."
-        }), 400
-
-    message = message.strip()
-
-    if len(message) > 500:
-        return jsonify({
-            "status": "error",
-            "message": "Maximum message length is 500 characters."
+            "message": str(error)
         }), 400
 
     # Conservative prototype scope for allergy,
@@ -137,10 +189,10 @@ def ai_chat():
             "message": "Saved preferences are temporarily unavailable."
         }), 503
 
-    except ValueError as error:
+    except ValueError:
         return jsonify({
             "status": "error",
-            "message": str(error)
+            "message": "The assistant could not process the request."
         }), 400
 
     except SQLAlchemyError:

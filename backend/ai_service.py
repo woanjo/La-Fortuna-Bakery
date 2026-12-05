@@ -1,6 +1,7 @@
 import re
 
 from recommendation_engine import recommend_products
+from ai_security import build_public_request
 
 
 class AIService:
@@ -16,6 +17,12 @@ class AIService:
         favorite_ids=None,
     ):
         preferences = preferences or {}
+        favorite_ids = list(favorite_ids or [])
+
+        has_personal_context = (
+            any(bool(value) for value in preferences.values())
+            or bool(favorite_ids)
+        )
 
         if not isinstance(message, str):
             raise ValueError("Message must be text.")
@@ -139,6 +146,22 @@ class AIService:
                     "ingredients or flavors."
                 ),
                 "recommendations": [],
+            }
+
+        # Keep customer-specific processing entirely local.
+        # Do not construct external candidates for personalized
+        # or unapproved requests.
+
+        if (
+            self.provider is None
+            or has_personal_context
+            or build_public_request(message) is None
+        ):
+            return {
+                "status": "success",
+                "mode": "fallback",
+                "reply": self.build_reply(recommendations),
+                "recommendations": recommendations,
             }
 
         # Only non-personal product information is supplied

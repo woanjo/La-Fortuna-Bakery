@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 
 from ai_service import AIService
 
@@ -49,7 +49,7 @@ class AIServiceTests(unittest.TestCase):
         service = AIService(provider=mock_provider)
 
         result = service.chat(
-            "Recommend soft bread",
+            "Recommend something soft and sweet",
             PRODUCTS,
         )
 
