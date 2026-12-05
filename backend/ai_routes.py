@@ -9,6 +9,7 @@ from product_routes import product_query, serialize_product
 from ai_service import AIService
 from ai_transport import configure_cloudflare
 from ai_security import (
+    LOCAL_FRONTEND_ORIGINS,
     validate_message,
     is_allowed_origin,
 )
@@ -80,7 +81,8 @@ def ai_health():
 @ai_bp.route("/chat", methods=["POST"])
 def ai_chat():
     if not is_allowed_origin(
-        request.headers.get("Origin")
+        request.headers.get("Origin"),
+        current_app.config.get("TRUSTED_FRONTEND_ORIGINS", LOCAL_FRONTEND_ORIGINS),
     ):
         return jsonify({
             "status": "error",
@@ -211,7 +213,7 @@ def ai_chat():
     except SQLAlchemyError:
         db.session.rollback()
 
-        current_app.logger.exception(
+        current_app.logger.error(
             "AI catalog retrieval failed."
         )
 
@@ -221,7 +223,7 @@ def ai_chat():
         }), 503
 
     except Exception:
-        current_app.logger.exception(
+        current_app.logger.error(
             "AI assistant request failed."
         )
 

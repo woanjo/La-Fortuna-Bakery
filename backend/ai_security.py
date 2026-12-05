@@ -1,4 +1,6 @@
+import re
 import unicodedata
+from urllib.parse import urlsplit
 
 
 MAX_MESSAGE_LENGTH = 500
@@ -59,15 +61,40 @@ def build_public_request(message):
 
     return PUBLIC_REQUESTS.get(normalized)
 
-# Approved local development frontend origins.
-ALLOWED_AI_ORIGINS = frozenset({
+# Default frontend origins for local development.
+LOCAL_FRONTEND_ORIGINS = (
     "http://127.0.0.1:5500",
     "http://localhost:5500",
-})
+)
 
 
-def is_allowed_origin(origin):
-    return (
-        origin is None
-        or origin in ALLOWED_AI_ORIGINS
-    )
+def configured_frontend_origins(value):
+    if value is None:
+        return LOCAL_FRONTEND_ORIGINS
+
+    origins = tuple(dict.fromkeys(part.strip() for part in value.split(",") if part.strip()))
+    for origin in origins:
+        try:
+            parsed = urlsplit(origin)
+            port = parsed.port
+            valid = (
+                parsed.scheme in {"https", "http"}
+                and bool(parsed.hostname)
+                and parsed.netloc == (
+                    f"{parsed.hostname}:{port}" if port is not None else parsed.hostname
+                )
+                and re.fullmatch(r"[a-z0-9.-]+", parsed.hostname)
+                and origin == f"{parsed.scheme}://{parsed.netloc}"
+                and (parsed.scheme == "https" or parsed.hostname in {"127.0.0.1", "localhost"})
+            )
+        except ValueError:
+            valid = False
+        if not valid:
+            raise ValueError(
+                "TRUSTED_FRONTEND_ORIGINS must contain exact HTTPS origins or local HTTP origins."
+            )
+    return origins
+
+
+def is_allowed_origin(origin, allowed_origins=LOCAL_FRONTEND_ORIGINS):
+    return origin is None or origin in allowed_origins

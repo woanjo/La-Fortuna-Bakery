@@ -4,26 +4,28 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify
-from flask_cors import CORS
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from extensions import db, migrate
+from deployment import configure_web
 
-# Load environment variables from backend/.env
 BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
+if os.getenv("APP_ENV") != "production":
+    load_dotenv(BASE_DIR / ".env")
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is missing from .env")
+    raise RuntimeError("DATABASE_URL is required.")
 
 if not SECRET_KEY:
-    raise RuntimeError("SECRET_KEY is missing from .env")
+    raise RuntimeError("SECRET_KEY is required.")
 
 # Initialize Flask
-app = Flask(__name__)
+app = Flask(__name__, static_folder=None)
+configure_web(app, os.environ, BASE_DIR.parent)
 
 # Configure PostgreSQL
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
@@ -33,6 +35,7 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
     "pool_pre_ping": True,
     "pool_recycle": 300,
     "pool_timeout": 30,
+    "hide_parameters": True,
     "connect_args": {
         "connect_timeout": 15
     }
@@ -40,13 +43,13 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 
 # Configure sessions
 app.config["SECRET_KEY"] = SECRET_KEY
-app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 
 # Initialize database and migrations
-db.init_app(app)
+try:
+    db.init_app(app)
+except (SQLAlchemyError, ImportError, ValueError):
+    raise RuntimeError("Flask could not initialize the configured PostgreSQL engine.") from None
 migrate.init_app(app, db)
 
 # Register database models
@@ -71,19 +74,6 @@ app.register_blueprint(feedback_bp)
 from ai_routes import ai_bp
 app.register_blueprint(ai_bp)
 
-# Local development CORS configuration
-allowed_origins = [
-    "http://127.0.0.1:5500",
-    "http://localhost:5500"
-]
-
-CORS(
-    app,
-    resources={r"/api/*": {"origins": allowed_origins}},
-    supports_credentials=True
-)
-
-
 @app.route("/api/health", methods=["GET"])
 def health_check():
     return jsonify({
@@ -96,14 +86,11 @@ def health_check():
 def database_health_check():
     try:
         with db.engine.connect() as connection:
-            database_name = connection.execute(
-                text("SELECT current_database()")
-            ).scalar_one()
+            connection.execute(text("SELECT 1"))
 
         return jsonify({
             "status": "success",
             "message": "Flask is connected to PostgreSQL!",
-            "database": database_name
         }), 200
 
     except Exception:
@@ -115,8 +102,10 @@ def database_health_check():
 
 
 if __name__ == "__main__":
+    if app.config["PRODUCTION"]:
+        raise SystemExit("Start the production application using a WSGI server and app:app.")
     app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True
+        host=app.config["APP_HOST"],
+        port=app.config["APP_PORT"],
+        debug=app.config["DEBUG"],
     )

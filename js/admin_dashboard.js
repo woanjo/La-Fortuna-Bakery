@@ -3,7 +3,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   // 1. CONFIGURATION AND AUTHENTICATION
   // =====================================================
 
-  const API_BASE = "http://127.0.0.1:5000";
+  const API_BASE = window.LaFortunaAPI.base;
 
   try {
     const response = await fetch(`${API_BASE}/api/auth/me`, {

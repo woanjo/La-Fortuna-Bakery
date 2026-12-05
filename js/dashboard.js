@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const $ = id => document.getElementById(id);
   const grid = $('breadGrid');
   const modal = $('modal');
-  const API = 'http://127.0.0.1:5000';
+  const API = window.LaFortunaAPI.base;
 
   const text = (id, value) => {
     const el = $(id);
