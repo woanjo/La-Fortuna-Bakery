@@ -261,7 +261,6 @@ def update_admin_profile():
             "message": "That username or email is already being used by another account."
         }), 409
 
-    # Profile photos must be hosted URLs.
     if "profile_image_url" in data:
         photo_url = data["profile_image_url"]
 
@@ -406,14 +405,12 @@ def customer_register():
             "message": "Please complete all required fields."
         }), 400
 
-    # Terms acceptance
     if data.get("terms") is not True:
         return jsonify({
             "status": "error",
             "message": "You must accept the terms."
         }), 400
 
-    # Field length validation
     if (
         len(first_name) > 100
         or len(last_name) > 100
@@ -425,7 +422,6 @@ def customer_register():
             "message": "One or more fields are too long."
         }), 400
 
-    # Username validation
     if not re.fullmatch(
         r"[A-Za-z0-9_.-]+", username
     ):
@@ -434,7 +430,6 @@ def customer_register():
             "message": "Username may only contain letters, numbers, underscores, periods, and hyphens."
         }), 400
 
-    # Email validation
     if not re.fullmatch(
         r"[^@\s]+@[^@\s]+\.[^@\s]+", email
     ):
@@ -443,7 +438,6 @@ def customer_register():
             "message": "Please enter a valid email address."
         }), 400
 
-    # Password validation
     if (
         len(password) < 8
         or len(password) > 128
@@ -455,7 +449,6 @@ def customer_register():
             "message": "Password must contain 8 to 128 characters, including a number and a symbol."
         }), 400
 
-    # Birthdate validation
     try:
         birthdate = date.fromisoformat(data["birthdate"])
 
@@ -469,7 +462,6 @@ def customer_register():
         }), 400
 
     try:
-        # Check for existing accounts
         duplicate = User.query.filter(
             or_(
                 db.func.lower(User.username) == username.lower(),
@@ -483,7 +475,6 @@ def customer_register():
                 "message": "Username or email is already registered."
             }), 409
 
-        # Create customer account
         customer = User(
             first_name=first_name,
             last_name=last_name,
@@ -641,20 +632,18 @@ def customer_logout():
         "message": "Customer logged out successfully."
     }), 200
 
+
+# =====================================================
+# BACKWARDS-COMPATIBLE ALIASES (Handled by user_routes.py)
+# =====================================================
+
 @auth_bp.route("/user/dashboard", methods=["GET"])
-def customer_dashboard():
-    user = get_current_customer()
-    if user is None:
-        return jsonify({"status": "error", "message": "Customer login required."}), 401
-    pref = user.preferences
-    return jsonify({
-        "status": "success",
-        "user": serialize_customer(user),
-        "preferences": {
-            "allergens": [a.name for a in user.allergens],
-            "avoided_ingredients": [i.name for i in user.avoided_ingredients],
-            "bread_preferences": [b.name for b in user.bread_preferences],
-            "primary_style": pref.primary_style if pref else None,
-        },
-        "favorite_ids": [f.product_id for f in user.favorites],
-    }), 200
+def legacy_customer_dashboard():
+    from user_routes import customer_dashboard
+    return customer_dashboard()
+
+
+@auth_bp.route("/user/favorites/toggle", methods=["POST"])
+def legacy_toggle_customer_favorite():
+    from user_routes import toggle_customer_favorite
+    return toggle_customer_favorite()
