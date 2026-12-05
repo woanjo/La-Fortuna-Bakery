@@ -102,8 +102,9 @@
                 </form>
 
                 <div id="lf-ai-status" role="status">
-                    Catalog assistant - Prototype mode
+                    Local catalog assistance
                 </div>
+                <div id="lf-ai-allowance" role="status"></div>
             </section>
         `;
 
@@ -117,6 +118,7 @@
         const input = widget.querySelector("#lf-ai-input");
         const send = widget.querySelector("#lf-ai-send");
         const status = widget.querySelector("#lf-ai-status");
+        const allowance = widget.querySelector("#lf-ai-allowance");
 
         let busy = false;
         let sessionId = null;
@@ -125,6 +127,7 @@
         let sessionInvalidated = false;
         let activeController = null;
         let generation = 0;
+        let allowanceVersion = 0;
         let revalidating = false;
         let cooldownUntil = 0;
         let cooldownTimer = null;
@@ -237,6 +240,7 @@
 
             messages.replaceChildren();
             input.value = "";
+            allowance.textContent = "";
 
             panel.hidden = true;
             toggle.hidden = true;
@@ -443,6 +447,43 @@
             scrollToBottom();
         }
 
+        function showAllowance(daily) {
+            const labels = {
+                available: "External AI available for eligible catalog prompts.",
+                disabled: "External AI is off. Local catalog assistance is available.",
+                unavailable: "External AI is unavailable. Local catalog assistance is available.",
+                customer_limit: "You reached your daily external AI limit. Local catalog assistance is available.",
+                global_limit: "The bakery reached its daily external AI limit. Local catalog assistance is available.",
+            };
+            const flag = daily?.status;
+            const label = Object.hasOwn(labels, flag) ? labels[flag] : labels.unavailable;
+            const count = Number.isInteger(daily?.remaining)
+                ? ` ${daily.remaining} of ${daily.daily_limit} left today. Resets at midnight Manila time.`
+                : "";
+            allowance.textContent = label + count;
+        }
+
+        async function refreshAllowance() {
+            const requestGeneration = generation;
+            const version = ++allowanceVersion;
+            let daily;
+            try {
+                const response = await fetch(apiBase + "/api/ai/usage", {
+                    credentials: "include",
+                    cache: "no-store",
+                    signal: AbortSignal.timeout(10000),
+                });
+                if (response.ok) {
+                    daily = (await response.json()).daily_ai;
+                }
+            } catch {
+                // Catalog assistance stays available if the allowance cannot be read.
+            }
+            if (requestGeneration === generation && version === allowanceVersion && !sessionInvalidated) {
+                showAllowance(daily);
+            }
+        }
+
         async function openAssistant() {
             if (
                 sessionInvalidated ||
@@ -459,6 +500,7 @@
             panel.hidden = false;
             toggle.hidden = true;
             toggle.setAttribute("aria-expanded", "true");
+            refreshAllowance();
 
             if (!input.disabled) input.focus();
 
@@ -520,6 +562,7 @@
                     widget.style.visibility = "";
                     toggle.disabled = false;
                     updateRequestControls();
+                    if (!panel.hidden) refreshAllowance();
                 }
             }
         }
@@ -748,6 +791,8 @@
                 }
 
                 saveCatalogHistory(message);
+                allowanceVersion += 1;
+                showAllowance(data.daily_ai);
 
                 status.textContent =
                     data.mode === "catalog"
@@ -756,7 +801,7 @@
                         ? "AI-assisted product selection"
                         : data.mode === "safety"
                         ? "General product information only"
-                        : "Catalog assistant - Prototype mode";
+                        : "Local catalog assistance";
 
             } catch (error) {
                 if (
