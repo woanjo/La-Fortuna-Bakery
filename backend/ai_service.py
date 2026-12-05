@@ -1,6 +1,6 @@
 import re
 
-from recommendation_engine import recommend_products
+from recommendation_engine import local_catalog_query, recommend_products
 from ai_security import build_public_request
 
 
@@ -39,11 +39,12 @@ class AIService:
                 "Message must not exceed 500 characters."
             )
 
+        catalog_query = local_catalog_query(message)
         catalog_request = bool(
             re.match(
                 r"^(show|list|display|tell me about|"
                 r"what products|do you sell)\b",
-                message,
+                catalog_query,
                 re.IGNORECASE,
             )
         )
@@ -52,7 +53,7 @@ class AIService:
             catalog_items = recommend_products(
                 products=products,
                 preferences={},
-                query=message,
+                query=catalog_query,
                 favorite_ids=[],
                 limit=3,
             )
@@ -132,7 +133,7 @@ class AIService:
         recommendations = recommend_products(
             products=products,
             preferences=preferences,
-            query=message,
+            query=catalog_query,
             favorite_ids=favorite_ids,
             limit=3,
         )
@@ -142,17 +143,17 @@ class AIService:
                 "status": "success",
                 "mode": "fallback",
                 "reply": (
-                    "No matching products are currently "
-                    "available in our catalog. "
-                    "Try asking about our breads, pastries, "
-                    "ingredients or flavors."
+                    "I can help with La Fortuna Bakeshop and its catalog. "
+                    "I couldn’t find a matching product for that question. "
+                    "Try a bakery product name, ingredient, or flavor."
                 ),
                 "recommendations": [],
             }
 
         # Keep customer-specific processing entirely local.
         # Do not construct external candidates for personalized
-        # or unapproved requests.
+        # or unapproved requests. Only the original message may
+        # match the external allowlist.
 
         if (
             self.provider is None

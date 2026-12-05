@@ -17,6 +17,7 @@ from ai_security import (
 from werkzeug.exceptions import RequestEntityTooLarge
 from ai_rate_limit import SlidingWindowRateLimiter
 from ai_quota import DailyAIQuota, DEFAULT_GLOBAL_DAILY_LIMIT, quota_status
+from bakery_knowledge import bakery_reply
 from auth_routes import get_current_customer
 from ai_personalization import (
     load_customer_context,
@@ -202,21 +203,29 @@ def ai_chat():
         r"diabet\w*|weight|diet\w*|calori\w*|"
         r"slim\w*|fasting|avoid\w*|without|"
         r"free|low|lowest|less|no|not|"
-        r"health\w*|medical|restrict\w*)\b"
+        r"health\w*|medical|restrict\w*|alerd\w*|walang|walay|bawal|"
+        r"dili\s+(?:puwede|pwede)|hindi\s+(?:puwede|pwede))\b"
     )
 
     ai = current_app.extensions["la_fortuna_ai"]
     if re.search(sensitive_pattern, message, re.IGNORECASE):
+        mode = "safety"
+        reply = (
+            "I can provide general bakery product information, "
+            "but cannot determine whether a product is suitable "
+            "for an allergy, medical condition or restrictive diet. "
+            "Please check the recorded ingredients and consult "
+            "the bakery directly."
+        )
+    else:
+        mode = "knowledge"
+        reply = bakery_reply(message)
+
+    if reply is not None:
         return jsonify({
             "status": "success",
-            "mode": "safety",
-            "reply": (
-                "I can provide general bakery product information, "
-                "but cannot determine whether a product is suitable "
-                "for an allergy, medical condition or restrictive diet. "
-                "Please check the recorded ingredients and consult "
-                "the bakery directly."
-            ),
+            "mode": mode,
+            "reply": reply,
             "recommendations": [],
             "daily_ai": customer_allowance(ai, customer_id),
         }), 200
