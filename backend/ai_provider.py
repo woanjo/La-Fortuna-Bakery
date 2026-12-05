@@ -4,7 +4,7 @@ from ai_security import build_public_request
 
 
 class AIProviderError(Exception):
-    """Raised when an AI provider returns an invalid response."""
+    """Raised when inference fails or returns an invalid response."""
 
 
 class CloudflareAIProvider:
@@ -21,7 +21,6 @@ class CloudflareAIProvider:
             raise AIProviderError(
                 "Request is not eligible for external inference."
             )
-
 
         catalog = [
             {
@@ -65,6 +64,25 @@ class CloudflareAIProvider:
             ],
             "temperature": 0.1,
             "max_tokens": 150,
+            "stream": False,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "type": "object",
+                    "properties": {
+                        "product_ids": {
+                            "type": "array",
+                            "items": {
+                                "type": "integer",
+                                "enum": [product["id"] for product in catalog],
+                            },
+                            "maxItems": 3,
+                        }
+                    },
+                    "required": ["product_ids"],
+                    "additionalProperties": False,
+                },
+            },
         }
 
     @staticmethod

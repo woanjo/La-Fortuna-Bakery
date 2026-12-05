@@ -873,8 +873,22 @@ document.addEventListener("DOMContentLoaded", async () => {
       event.preventDefault();
       logoutBtn.style.pointerEvents = "none";
 
+      // Invalidate the assistant before backend logout.
+      window.dispatchEvent(new Event("lf-ai-logout"));
+
+      // Notify other tabs without storing account information.
+      try {
+        localStorage.setItem(
+          "lf_ai_logout_event",
+          String(Date.now()) + "-" + Math.random()
+        );
+      } catch (error) {
+        // Browser storage may be unavailable.
+      }
+
       try {
         sessionStorage.removeItem("lf_ai_history_v1");
+        sessionStorage.removeItem("lf_ai_history_v2");
       } catch (error) {
         // Browser storage may be unavailable.
       }
