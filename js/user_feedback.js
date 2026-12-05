@@ -1,5 +1,95 @@
 document.addEventListener("DOMContentLoaded", () => {
   const API_BASE = "http://127.0.0.1:5000";
+
+  async function loadCustomerProfile() {
+    const nameElement = document.getElementById("userName");
+    const avatar = document.getElementById("avatar");
+    const avatarImg = document.getElementById("navAvatarImg");
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/api/auth/user/me`,
+        {
+          method: "GET",
+          credentials: "include",
+          cache: "no-store"
+        }
+      );
+
+      if (response.status === 401) {
+        window.location.replace("login.html");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Unable to load customer profile.");
+      }
+
+      const data = await response.json();
+      const user = data.user;
+
+      if (!user) return;
+
+      const fullName = [
+        user.first_name,
+        user.last_name
+      ].filter(Boolean).join(" ");
+
+      const initials = (
+        (user.first_name?.[0] || "") +
+        (user.last_name?.[0] || "")
+      ).toUpperCase();
+
+      if (nameElement) {
+        nameElement.textContent =
+          fullName || user.username || "Member Profile";
+      }
+
+      if (avatar) {
+        avatar.textContent = initials || "LF";
+        avatar.hidden = false;
+      }
+
+      if (avatarImg) {
+        avatarImg.hidden = true;
+
+        avatarImg.onload = () => {
+          avatarImg.hidden = false;
+          if (avatar) avatar.hidden = true;
+        };
+
+        avatarImg.onerror = () => {
+          avatarImg.hidden = true;
+          if (avatar) avatar.hidden = false;
+        };
+
+        if (user.profile_image_url) {
+          avatarImg.src = user.profile_image_url;
+        }
+      }
+
+      // Automatically fill the feedback contact fields.
+      const feedbackName =
+        document.getElementById("feedbackName");
+
+      const feedbackEmail =
+        document.getElementById("feedbackEmail");
+
+      if (feedbackName && !feedbackName.value) {
+        feedbackName.value = fullName;
+      }
+
+      if (feedbackEmail && !feedbackEmail.value) {
+        feedbackEmail.value = user.email || "";
+      }
+
+    } catch (error) {
+      console.error("Profile loading failed:", error);
+    }
+  }
+
+  loadCustomerProfile();
+
   const form = document.getElementById("feedbackForm");
   const submitButton = document.getElementById("feedbackSubmit");
   const errorBox = document.getElementById("feedbackError");
