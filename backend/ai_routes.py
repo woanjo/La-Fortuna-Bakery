@@ -1,3 +1,4 @@
+import os
 import re
 
 from flask import Blueprint, jsonify, request, current_app
@@ -15,6 +16,7 @@ from ai_security import (
 )
 from werkzeug.exceptions import RequestEntityTooLarge
 from ai_rate_limit import SlidingWindowRateLimiter
+from ai_quota import DailyAIQuota, DEFAULT_GLOBAL_DAILY_LIMIT, quota_status
 from auth_routes import get_current_customer
 from ai_personalization import (
     load_customer_context,
@@ -38,8 +40,17 @@ def protect_ai_response(response):
 def initialize_ai(state):
     app = state.app
     enabled, configured, provider = configure_cloudflare()
+    try:
+        global_limit = int(os.getenv("AI_GLOBAL_DAILY_LIMIT", str(DEFAULT_GLOBAL_DAILY_LIMIT)))
+        if not 0 <= global_limit <= 2147483647:
+            raise ValueError
+    except ValueError:
+        app.logger.warning("Invalid AI_GLOBAL_DAILY_LIMIT. External AI quota is disabled.")
+        global_limit = 0
+
     app.extensions["la_fortuna_ai"] = {
         "service": AIService(provider),
+        "quota": DailyAIQuota(db.session, global_limit),
         "external_enabled": enabled,
         "provider_configured": configured,
     }
@@ -74,8 +85,34 @@ def ai_health():
         "external_enabled": ai["external_enabled"],
         "provider_configured": ai["provider_configured"],
         "fallback_available": True,
-        "mode": "cloudflare" if ai["service"].provider else "fallback",
+        "mode": "cloudflare" if ai["service"].provider and ai["quota"].global_limit else "fallback",
     }), 200
+
+
+def customer_allowance(ai, customer_id):
+    if not ai["external_enabled"]:
+        return quota_status("disabled")
+    if ai["service"].provider is None:
+        return quota_status("unavailable")
+    try:
+        return ai["quota"].snapshot(customer_id)
+    except SQLAlchemyError:
+        current_app.logger.error("AI daily allowance could not be read.")
+        return quota_status("unavailable")
+
+
+@ai_bp.get("/usage")
+def ai_usage():
+    try:
+        user = get_current_customer()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(status="error", message="Customer verification is temporarily unavailable."), 503
+    if user is None:
+        return jsonify(status="error", message="Customer login required."), 401
+
+    ai = current_app.extensions["la_fortuna_ai"]
+    return jsonify(status="success", daily_ai=customer_allowance(ai, user.id))
 
 
 @ai_bp.route("/chat", methods=["POST"])
@@ -106,7 +143,8 @@ def ai_chat():
             "message": "Customer login required."
         }), 401
 
-    allowed, retry_after = ai_rate_limiter.check(user.id)
+    customer_id = user.id
+    allowed, retry_after = ai_rate_limiter.check(customer_id)
 
     if not allowed:
         response = jsonify({
@@ -167,6 +205,7 @@ def ai_chat():
         r"health\w*|medical|restrict\w*)\b"
     )
 
+    ai = current_app.extensions["la_fortuna_ai"]
     if re.search(sensitive_pattern, message, re.IGNORECASE):
         return jsonify({
             "status": "success",
@@ -178,22 +217,32 @@ def ai_chat():
                 "Please check the recorded ingredients and consult "
                 "the bakery directly."
             ),
-            "recommendations": []
+            "recommendations": [],
+            "daily_ai": customer_allowance(ai, customer_id),
         }), 200
+
+    def reserve_attempt():
+        try:
+            return ai["quota"].reserve(customer_id)
+        except SQLAlchemyError:
+            current_app.logger.error("AI daily allowance could not be reserved.")
+            return False
 
     try:
         products = load_active_products()
 
         preferences, favorite_ids = load_customer_context(user)
 
-        service = current_app.extensions["la_fortuna_ai"]["service"]
+        service = ai["service"]
         result = service.chat(
             message=message,
             products=products,
             preferences=preferences,
             favorite_ids=favorite_ids,
+            reserve_attempt=reserve_attempt,
         )
 
+        result["daily_ai"] = customer_allowance(ai, customer_id)
         return jsonify(result), 200
 
     except PreferenceDataError:

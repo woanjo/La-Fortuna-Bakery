@@ -143,11 +143,13 @@ class CloudflareAIProvider:
 
         return validated[:3]
 
-    def __call__(self, message, candidates):
+    def __call__(self, message, candidates, *, reserve_attempt=None):
         if not candidates:
             return []
 
         payload = self.build_payload(message, candidates)
+        if reserve_attempt is not None and not reserve_attempt():
+            raise AIProviderError("External inference allowance unavailable.")
         response = self.transport(payload)
 
         return self.parse_response(response, candidates)

@@ -164,7 +164,15 @@
 }
 
 #lf-ai-status {
+    padding: 0 12px 3px;
+}
+
+#lf-ai-allowance {
     padding: 0 12px 10px;
+}
+
+#lf-ai-status,
+#lf-ai-allowance {
     text-align: center;
     font-size: 11px;
     color: #75685d;

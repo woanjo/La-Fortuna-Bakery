@@ -15,6 +15,8 @@ class AIService:
         products,
         preferences=None,
         favorite_ids=None,
+        *,
+        reserve_attempt=None,
     ):
         preferences = preferences or {}
         favorite_ids = list(favorite_ids or [])
@@ -181,9 +183,11 @@ class AIService:
 
         if self.provider is not None:
             try:
+                options = {} if reserve_attempt is None else {"reserve_attempt": reserve_attempt}
                 selected_ids = self.provider(
                     message,
                     candidates,
+                    **options,
                 )
 
                 if isinstance(selected_ids, list) and not selected_ids:

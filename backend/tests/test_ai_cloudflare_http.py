@@ -4,7 +4,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from flask import Flask
+from sqlalchemy.exc import SQLAlchemyError
 
+from ai_quota import quota_status
 from ai_routes import ai_bp
 from ai_transport import DEFAULT_MODEL, MAX_RESPONSE_BYTES
 from test_ai_integration import PRODUCTS
@@ -31,6 +33,10 @@ class WorkersAIHTTPTests(unittest.TestCase):
         self.enterContext(patch("ai_routes.load_active_products", return_value=PRODUCTS))
         self.context = self.enterContext(patch("ai_routes.load_customer_context", return_value=({}, [])))
         self.enterContext(patch("ai_routes.ai_rate_limiter.check", return_value=(True, 0)))
+        self.reserve = self.enterContext(patch("ai_routes.DailyAIQuota.reserve", return_value=True))
+        self.snapshot = self.enterContext(patch(
+            "ai_routes.DailyAIQuota.snapshot", return_value=quota_status("available", 20),
+        ))
 
     @staticmethod
     def client(environ):
@@ -68,6 +74,8 @@ class WorkersAIHTTPTests(unittest.TestCase):
             (dict(ENABLED, CLOUDFLARE_AI_CONNECT_TIMEOUT="wrong"), True, False, "fallback"),
             (dict(ENABLED, CLOUDFLARE_AI_RESPONSE_TIMEOUT="nan"), True, False, "fallback"),
             (dict(ENABLED, CLOUDFLARE_AI_RESPONSE_TIMEOUT="9"), True, False, "fallback"),
+            (dict(ENABLED, AI_GLOBAL_DAILY_LIMIT="0"), True, True, "fallback"),
+            (dict(ENABLED, AI_GLOBAL_DAILY_LIMIT="invalid"), True, True, "fallback"),
             (ENABLED, True, True, "cloudflare"),
         ]
         for environ, enabled, configured, mode in cases:
@@ -83,9 +91,24 @@ class WorkersAIHTTPTests(unittest.TestCase):
                 self.assertEqual(health["mode"], mode)
                 for value in (TOKEN, ACCOUNT_ID, DEFAULT_MODEL):
                     self.assertNotIn(value, response.get_data(as_text=True))
-                if mode == "fallback":
+                if not enabled or not configured:
                     self.assert_fallback(client)
         self.connect.assert_not_called()
+        self.reserve.assert_not_called()
+
+    def test_usage_endpoint_reads_authenticated_customer_allowance_without_reserving(self):
+        self.snapshot.return_value = quota_status("available", 13)
+        response = self.client(ENABLED).get("/api/ai/usage")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json["daily_ai"], self.snapshot.return_value)
+        self.snapshot.assert_called_once_with(7)
+        self.reserve.assert_not_called()
+        self.connect.assert_not_called()
+
+    def test_usage_endpoint_requires_authentication(self):
+        with patch("ai_routes.get_current_customer", return_value=None):
+            self.assertEqual(self.client(ENABLED).get("/api/ai/usage").status_code, 401)
+        self.snapshot.assert_not_called()
 
     def test_http_inference_and_public_payload(self):
         client = self.client(dict(
@@ -121,6 +144,7 @@ class WorkersAIHTTPTests(unittest.TestCase):
         })
         self.response.read.assert_called_once_with(MAX_RESPONSE_BYTES + 1)
         self.connection.close.assert_called_once()
+        self.reserve.assert_called_once_with(7)
 
     def test_documented_text_response(self):
         self.set_inference('{"product_ids":[1]}')
@@ -139,13 +163,39 @@ class WorkersAIHTTPTests(unittest.TestCase):
 
     def test_connect_and_response_timeouts(self):
         client = self.client(ENABLED)
-        self.connection.connect.side_effect = TimeoutError
+        def timeout():
+            self.reserve.assert_called_once_with(7)
+            raise TimeoutError
+
+        self.connection.connect.side_effect = timeout
         self.assert_fallback(client)
         self.connection.request.assert_not_called()
         self.connection.connect.side_effect = None
         self.response.read.side_effect = TimeoutError
         self.assert_fallback(client)
         self.assertEqual(self.connection.close.call_count, 2)
+        self.assertEqual(self.reserve.call_count, 2)
+
+    def test_exhausted_quota_prevents_provider_and_preserves_local_results(self):
+        self.reserve.return_value = False
+        for state, remaining in (("customer_limit", 0), ("global_limit", 5)):
+            with self.subTest(state=state):
+                self.snapshot.return_value = quota_status(state, remaining)
+                status, body = self.chat(self.client(ENABLED))
+                self.assertEqual(status, 200)
+                self.assertEqual(body["mode"], "fallback")
+                self.assertEqual(body["recommendations"][0]["product"]["id"], 1)
+                self.assertEqual(body["daily_ai"]["status"], state)
+        self.connect.assert_not_called()
+
+    def test_quota_storage_failure_prevents_provider_and_preserves_fallback(self):
+        self.reserve.side_effect = SQLAlchemyError
+        self.snapshot.side_effect = SQLAlchemyError
+        status, body = self.chat(self.client(ENABLED))
+        self.assertEqual(status, 200)
+        self.assertEqual(body["mode"], "fallback")
+        self.assertEqual(body["daily_ai"]["status"], "unavailable")
+        self.connect.assert_not_called()
 
     def test_invalid_response_bodies(self):
         client = self.client(ENABLED)
@@ -182,3 +232,4 @@ class WorkersAIHTTPTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(body["recommendations"], [])
         self.connect.assert_not_called()
+        self.reserve.assert_not_called()
