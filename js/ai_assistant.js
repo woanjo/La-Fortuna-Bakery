@@ -3,16 +3,18 @@
 
     const API_BASE = "http://127.0.0.1:5000";
 
-    const HISTORY_KEY = "lf_ai_history_v1";
+    const HISTORY_KEY = "lf_ai_history_v2";
+    const LEGACY_HISTORY_KEY = "lf_ai_history_v1";
+    const LOGOUT_KEY = "lf_ai_logout_event";
     const MAX_HISTORY = 20;
 
-    const PUBLIC_PROMPTS = new Set([
-        "Show me your pastries",
-        "Show me Special Ensaymada",
-        "Show me Hopia Mongo",
-        "Show me Special Masi",
-        "Do you sell pizza?"
-    ]);
+    const PUBLIC_PROMPTS = Object.freeze({
+        pastries: "Show me your pastries",
+        ensaymada: "Show me Special Ensaymada",
+        hopia: "Show me Hopia Mongo",
+        masi: "Show me Special Masi",
+        pizza: "Do you sell pizza?"
+    });
 
     async function initializeAssistant() {
         if (document.getElementById("lf-ai-widget")) return;
@@ -115,9 +117,15 @@
         const status = widget.querySelector("#lf-ai-status");
 
         let busy = false;
-        let customerId = null;
+        let sessionId = null;
         let history = [];
         let historyEnabled = false;
+        let sessionInvalidated = false;
+        let activeController = null;
+        let generation = 0;
+        let revalidating = false;
+        let cooldownUntil = 0;
+        let cooldownTimer = null;
 
         const clear = widget.querySelector("#lf-ai-clear");
 
@@ -129,18 +137,147 @@
 
             try {
                 sessionStorage.removeItem(HISTORY_KEY);
+                sessionStorage.removeItem(LEGACY_HISTORY_KEY);
             } catch (error) {
                 // Storage may be disabled by the browser.
             }
         }
 
+        function updateRequestControls() {
+            const blocked =
+                busy ||
+                revalidating ||
+                sessionInvalidated ||
+                !sessionId ||
+                Date.now() < cooldownUntil;
+
+            send.disabled = blocked;
+            input.disabled = blocked;
+
+            widget.querySelectorAll("[data-prompt]")
+                .forEach(button => {
+                    button.disabled = blocked;
+                });
+
+            clear.disabled =
+                busy || sessionInvalidated;
+        }
+
+        function stopCooldown() {
+            if (cooldownTimer !== null) {
+                clearInterval(cooldownTimer);
+                cooldownTimer = null;
+            }
+
+            cooldownUntil = 0;
+        }
+
+        function startCooldown(seconds) {
+            stopCooldown();
+
+            const value = Number(seconds);
+
+            const duration =
+                Number.isFinite(value) && value > 0
+                    ? Math.min(3600, Math.ceil(value))
+                    : 60;
+
+            cooldownUntil =
+                Date.now() + duration * 1000;
+
+            function tick() {
+                if (sessionInvalidated) {
+                    stopCooldown();
+                    return;
+                }
+
+                const remaining = Math.max(
+                    0,
+                    Math.ceil(
+                        (cooldownUntil - Date.now()) / 1000
+                    )
+                );
+
+                if (remaining === 0) {
+                    stopCooldown();
+
+                    status.textContent =
+                        "Ready to accept requests";
+
+                    updateRequestControls();
+                    return;
+                }
+
+                status.textContent =
+                    "Please wait " + remaining +
+                    " seconds before trying again.";
+
+                updateRequestControls();
+            }
+
+            cooldownTimer = setInterval(tick, 1000);
+            tick();
+        }
+
+        function invalidateSession() {
+            generation += 1;
+            sessionInvalidated = true;
+            stopCooldown();
+            historyEnabled = false;
+            sessionId = null;
+
+            if (activeController) {
+                activeController.abort();
+                activeController = null;
+            }
+
+            removeHistory();
+
+            messages.replaceChildren();
+            input.value = "";
+
+            panel.hidden = true;
+            toggle.hidden = true;
+
+            send.disabled = true;
+            input.disabled = true;
+            clear.disabled = true;
+            toggle.disabled = true;
+
+            status.textContent = "Session unavailable";
+        }
+
+        window.addEventListener(
+            "lf-ai-logout",
+            invalidateSession
+        );
+
+        window.addEventListener("storage", event => {
+            if (
+                event.key === LOGOUT_KEY &&
+                event.newValue !== null
+            ) {
+                invalidateSession();
+            }
+        });
+
         async function verifyCustomer() {
+            if (sessionInvalidated) return null;
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(
+                () => controller.abort(),
+                10000
+            );
+
             try {
                 const response = await fetch(
                     API_BASE + "/api/auth/user/me",
                     {
                         credentials: "include",
-                        cache: "no-store"
+                        cache: "no-store",
+                        signal: controller.signal
                     }
                 );
 
@@ -151,27 +288,36 @@
                 if (
                     data.status !== "success" ||
                     data.user?.role !== "customer" ||
-                    !Number.isInteger(data.user?.id)
+                    !Number.isInteger(data.user?.id) ||
+                    typeof data.ai_session_id !== "string" ||
+                    data.ai_session_id.length < 32
                 ) {
                     return null;
                 }
 
-                return data.user.id;
+                return sessionInvalidated
+                    ? null
+                    : data.ai_session_id;
 
             } catch (error) {
                 return null;
+            } finally {
+                clearTimeout(timeout);
             }
         }
 
         function restoreHistory() {
             try {
+                sessionStorage.removeItem(LEGACY_HISTORY_KEY);
+
                 const raw = sessionStorage.getItem(HISTORY_KEY);
+
                 if (!raw) return;
 
                 const saved = JSON.parse(raw);
 
                 if (
-                    saved.customerId !== customerId ||
+                    saved.sessionId !== sessionId ||
                     !Array.isArray(saved.entries)
                 ) {
                     removeHistory();
@@ -179,24 +325,24 @@
                 }
 
                 history = saved.entries.filter(entry =>
-                    entry &&
-                    PUBLIC_PROMPTS.has(entry.message) &&
-                    typeof entry.reply === "string" &&
-                    entry.reply.length <= 8000
+                    typeof entry === "string" &&
+                    Object.hasOwn(PUBLIC_PROMPTS, entry)
                 ).slice(-MAX_HISTORY);
 
                 if (history.length) {
                     addMessage(
-                        "Previous catalog results restored. Information may have changed since your last request."
+                        "Recent catalog searches. Search again to view current product information."
                     );
 
                     history.forEach(entry => {
-                        addMessage(entry.message, "user");
-                        addMessage(entry.reply);
+                        addMessage(
+                            PUBLIC_PROMPTS[entry],
+                            "user"
+                        );
                     });
 
                     status.textContent =
-                        "Temporary catalog history restored";
+                        "Recent catalog searches restored";
                 }
 
             } catch (error) {
@@ -204,36 +350,22 @@
             }
         }
 
-        function saveCatalogHistory(message, data) {
-            if (
-                !historyEnabled ||
-                !PUBLIC_PROMPTS.has(message) ||
-                data.mode !== "catalog" ||
-                typeof data.reply !== "string"
-            ) {
-                return;
-            }
+        function saveCatalogHistory(message) {
+            if (!historyEnabled || !sessionId) return;
 
-            // Remove the account-specific allergy notice.
-            const publicReply = data.reply.replace(
-                "General catalog information only. These products have not been established as suitable for your allergies.",
-                "General catalog information only."
-            );
+            const promptId = Object.keys(PUBLIC_PROMPTS)
+                .find(key => PUBLIC_PROMPTS[key] === message);
 
-            if (publicReply.length > 8000) return;
+            if (!promptId) return;
 
-            history.push({
-                message,
-                reply: publicReply
-            });
-
+            history.push(promptId);
             history = history.slice(-MAX_HISTORY);
 
             try {
                 sessionStorage.setItem(
                     HISTORY_KEY,
                     JSON.stringify({
-                        customerId,
+                        sessionId,
                         entries: history
                     })
                 );
@@ -309,11 +441,25 @@
             scrollToBottom();
         }
 
-        function openAssistant() {
+        async function openAssistant() {
+            if (
+                sessionInvalidated ||
+                revalidating ||
+                !sessionId
+            ) {
+                return;
+            }
+
+            const valid = await revalidateVisibleSession();
+
+            if (!valid || sessionInvalidated) return;
+
             panel.hidden = false;
             toggle.hidden = true;
             toggle.setAttribute("aria-expanded", "true");
-            input.focus();
+
+            if (!input.disabled) input.focus();
+
             scrollToBottom();
         }
 
@@ -323,6 +469,96 @@
             toggle.setAttribute("aria-expanded", "false");
             toggle.focus();
         }
+
+        async function revalidateVisibleSession() {
+            if (
+                sessionInvalidated ||
+                revalidating ||
+                !sessionId
+            ) {
+                return false;
+            }
+
+            const verificationGeneration = generation;
+
+            revalidating = true;
+            widget.style.visibility = "hidden";
+            toggle.disabled = true;
+
+            updateRequestControls();
+
+            try {
+                const verified = await verifyCustomer();
+
+                if (
+                    sessionInvalidated ||
+                    verificationGeneration !== generation
+                ) {
+                    return false;
+                }
+
+                if (
+                    verified === null ||
+                    verified !== sessionId
+                ) {
+                    invalidateSession();
+                    return false;
+                }
+
+                return true;
+
+            } finally {
+                revalidating = false;
+
+                if (
+                    !sessionInvalidated &&
+                    verificationGeneration === generation &&
+                    !document.hidden
+                ) {
+                    widget.style.visibility = "";
+                    toggle.disabled = false;
+                    updateRequestControls();
+                }
+            }
+        }
+
+        document.addEventListener(
+            "visibilitychange",
+            () => {
+                if (document.hidden) {
+                    widget.style.visibility = "hidden";
+                } else if (!sessionInvalidated && sessionId) {
+                    revalidateVisibleSession();
+                }
+            }
+        );
+
+        window.addEventListener("pagehide", event => {
+            widget.style.visibility = "hidden";
+
+            if (event.persisted) {
+                generation += 1;
+
+                if (activeController) {
+                    activeController.abort();
+                    activeController = null;
+                }
+
+                busy = false;
+                revalidating = false;
+
+                messages.replaceChildren();
+                input.value = "";
+
+                addMessage(welcome);
+            }
+        });
+
+        window.addEventListener("pageshow", event => {
+            if (event.persisted && !sessionInvalidated) {
+                revalidateVisibleSession();
+            }
+        });
 
         toggle.addEventListener("click", openAssistant);
         close.addEventListener("click", closeAssistant);
@@ -337,31 +573,37 @@
         async function askAssistant(message) {
             message = message.trim();
 
-            if (!message || busy || message.length > 500) {
+            if (
+                !message ||
+                busy ||
+                revalidating ||
+                sessionInvalidated ||
+                !sessionId ||
+                Date.now() < cooldownUntil ||
+                message.length > 500
+            ) {
                 return;
             }
 
+            const requestGeneration = generation;
+
             busy = true;
-            send.disabled = true;
-            input.disabled = true;
-            clear.disabled = true;
+            updateRequestControls();
 
-            const verifiedId = await verifyCustomer();
+            const verifiedSession = await verifyCustomer();
 
-            if (verifiedId === null || verifiedId !== customerId) {
-                removeHistory();
-                historyEnabled = false;
-                messages.replaceChildren();
+            if (
+                sessionInvalidated ||
+                requestGeneration !== generation
+            ) {
+                return;
+            }
 
-                addMessage(
-                    "Your session could not be verified. Please refresh the page or sign in again.",
-                    "error"
-                );
-
-                busy = false;
-                send.disabled = false;
-                input.disabled = false;
-                clear.disabled = false;
+            if (
+                verifiedSession === null ||
+                verifiedSession !== sessionId
+            ) {
+                invalidateSession();
                 return;
             }
 
@@ -373,6 +615,7 @@
             );
 
             const controller = new AbortController();
+            activeController = controller;
 
             const timeout = setTimeout(
                 () => controller.abort(),
@@ -393,12 +636,92 @@
                     }
                 );
 
+                if (
+                    sessionInvalidated ||
+                    requestGeneration !== generation
+                ) {
+                    return;
+                }
+
+                if (response.status === 401) {
+                    invalidateSession();
+                    return;
+                }
+
+                if (response.status === 429) {
+                    let rateData = {};
+
+                    try {
+                        rateData = await response.json();
+                    } catch (error) {
+                        // Use the default retry interval.
+                    }
+
+                    const currentSession =
+                        await verifyCustomer();
+
+                    if (
+                        sessionInvalidated ||
+                        requestGeneration !== generation
+                    ) {
+                        return;
+                    }
+
+                    if (
+                        currentSession === null ||
+                        currentSession !== sessionId
+                    ) {
+                        invalidateSession();
+                        return;
+                    }
+
+                    loading.remove();
+
+                    addMessage(
+                        "You have reached the temporary " +
+                        "assistant request limit. " +
+                        "Please try again shortly."
+                    );
+
+                    startCooldown(
+                        rateData?.retry_after ||
+                        response.headers.get("Retry-After") ||
+                        60
+                    );
+
+                    return;
+                }
+
                 const data = await response.json();
+
+                if (
+                    sessionInvalidated ||
+                    requestGeneration !== generation
+                ) {
+                    return;
+                }
 
                 if (!response.ok || data.status !== "success") {
                     throw new Error(
                         data.message || "Request failed."
                     );
+                }
+
+                const currentSession = await verifyCustomer();
+
+                if (
+                    sessionInvalidated ||
+                    requestGeneration !== generation
+                ) {
+                    return;
+                }
+
+                if (
+                    currentSession === null ||
+                    currentSession !== sessionId
+                ) {
+                    invalidateSession();
+                    return;
                 }
 
                 loading.remove();
@@ -422,7 +745,7 @@
                     );
                 }
 
-                saveCatalogHistory(message, data);
+                saveCatalogHistory(message);
 
                 status.textContent =
                     data.mode === "catalog"
@@ -434,6 +757,13 @@
                         : "Catalog assistant - Prototype mode";
 
             } catch (error) {
+                if (
+                    sessionInvalidated ||
+                    requestGeneration !== generation
+                ) {
+                    return;
+                }
+
                 loading.remove();
 
                 addMessage(
@@ -445,10 +775,20 @@
 
             } finally {
                 clearTimeout(timeout);
-                clear.disabled = false;
+
+                if (activeController === controller) {
+                    activeController = null;
+                }
+
+                if (
+                    sessionInvalidated ||
+                    requestGeneration !== generation
+                ) {
+                    return;
+                }
+
                 busy = false;
-                send.disabled = false;
-                input.disabled = false;
+                updateRequestControls();
 
                 if (!panel.hidden) input.focus();
 
@@ -470,9 +810,12 @@
 
         toggle.disabled = true;
 
-        customerId = await verifyCustomer();
+        sessionId = await verifyCustomer();
 
-        if (customerId === null) {
+        if (
+            sessionInvalidated ||
+            sessionId === null
+        ) {
             removeHistory();
             widget.remove();
             return;
@@ -484,6 +827,7 @@
         restoreHistory();
 
         toggle.disabled = false;
+        updateRequestControls();
     }
 
     if (document.readyState === "loading") {

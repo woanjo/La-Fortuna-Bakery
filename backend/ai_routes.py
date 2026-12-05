@@ -7,6 +7,7 @@ from extensions import db
 from models import Product
 from product_routes import product_query, serialize_product
 from ai_service import AIService
+from ai_transport import configure_cloudflare
 from ai_security import (
     validate_message,
     is_allowed_origin,
@@ -22,6 +23,7 @@ from ai_personalization import (
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/api/ai")
 
+
 @ai_bp.after_request
 def protect_ai_response(response):
     response.headers["Cache-Control"] = "no-store, private"
@@ -31,13 +33,21 @@ def protect_ai_response(response):
     return response
 
 
-ai_service = AIService()
+@ai_bp.record_once
+def initialize_ai(state):
+    app = state.app
+    enabled, configured, provider = configure_cloudflare()
+    app.extensions["la_fortuna_ai"] = {
+        "service": AIService(provider),
+        "external_enabled": enabled,
+        "provider_configured": configured,
+    }
+
 
 ai_rate_limiter = SlidingWindowRateLimiter(
     limit=10,
     window_seconds=60,
 )
-
 
 
 def load_active_products():
@@ -56,12 +66,14 @@ def load_active_products():
 
 @ai_bp.route("/health", methods=["GET"])
 def ai_health():
+    ai = current_app.extensions["la_fortuna_ai"]
     return jsonify({
         "status": "success",
         "message": "La Fortuna AI service is running.",
-        "provider_configured": False,
+        "external_enabled": ai["external_enabled"],
+        "provider_configured": ai["provider_configured"],
         "fallback_available": True,
-        "mode": "fallback"
+        "mode": "cloudflare" if ai["service"].provider else "fallback",
     }), 200
 
 
@@ -172,7 +184,8 @@ def ai_chat():
 
         preferences, favorite_ids = load_customer_context(user)
 
-        result = ai_service.chat(
+        service = current_app.extensions["la_fortuna_ai"]["service"]
+        result = service.chat(
             message=message,
             products=products,
             preferences=preferences,
