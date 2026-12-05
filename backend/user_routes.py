@@ -1,18 +1,20 @@
-from datetime import date, datetime, timezone
-import re
 import json
+import os
+import re
+import secrets
+import smtplib
+from datetime import date, datetime, timezone
+from email.message import EmailMessage
 
 from flask import Blueprint, current_app, jsonify, request, session
+from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
 from sqlalchemy import text
-from flask import session
-from werkzeug.security import check_password_hash, generate_password_hash
-from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from auth_routes import get_current_customer, serialize_customer
 from extensions import db
-from models import User
-
+from models import AuditLog, User
 user_bp = Blueprint("user", __name__, url_prefix="/api/user")
 
 ONBOARDING_DIETARY_GOALS = [
@@ -23,6 +25,9 @@ ONBOARDING_DIETARY_GOALS = [
     {"id": "low_fat", "label": "Low Fat", "desc": "Keep total fat content on the lower side"},
     {"id": "low_sodium", "label": "Low Sodium", "desc": "Limit sodium levels per serving"},
 ]
+
+RESET_TOKEN_SALT = "lafortuna-customer-password-reset"
+RESET_TOKEN_MAX_AGE = 900  # 15 minutes
 
 
 # =====================================================
@@ -412,7 +417,8 @@ def user_preferences():
         current_app.logger.exception("Failed to process user preferences.")
         return jsonify({"message": f"Unable to process dietary preferences: {exc}"}), 500
 
-    # =====================================================
+
+# =====================================================
 # CUSTOMER PROFILE, PASSWORD & ACCOUNT MANAGEMENT
 # =====================================================
 
@@ -527,3 +533,281 @@ def delete_customer_account():
         db.session.rollback()
         current_app.logger.exception("Customer account deletion failed.")
         return jsonify({"status": "error", "message": "Unable to delete account."}), 500
+
+
+# =====================================================
+# CUSTOMER FORGOT & RESET PASSWORD (3-STEP OTP FLOW)
+# =====================================================
+
+OTP_CHALLENGE_SALT = "lafortuna-otp-challenge"
+RESET_VERIFIED_SALT = "lafortuna-reset-verified"
+RESET_EXPIRY_SECONDS = 600  # 10 minutes
+
+
+def _get_serializer():
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"])
+
+
+def _send_brevo_otp_email(recipient_email, first_name, otp_code):
+    """Send a 6-digit OTP via Brevo Free SMTP Relay."""
+    smtp_host = os.getenv("BREVO_SMTP_HOST", "smtp-relay.brevo.com").strip()
+    smtp_port = int(os.getenv("BREVO_SMTP_PORT", "587"))
+    smtp_login = os.getenv("BREVO_SMTP_LOGIN", "").strip()
+    smtp_key = os.getenv("BREVO_SMTP_KEY", "").strip()
+    sender_email = os.getenv("BREVO_SENDER_EMAIL", "").strip()
+    sender_name = os.getenv("BREVO_SENDER_NAME", "La Fortuna Bakeshop").strip()
+
+    if not (smtp_login and smtp_key and sender_email):
+        raise RuntimeError("Brevo SMTP credentials are missing in .env.")
+
+    msg = EmailMessage()
+    msg["Subject"] = f"{otp_code} is your La Fortuna Bakeshop verification code"
+    msg["From"] = f"{sender_name} <{sender_email}>"
+    msg["To"] = recipient_email
+    msg.set_content(
+        f"Hello {first_name or 'Valued Customer'},\n\n"
+        "We received a request to reset your La Fortuna Bakeshop password.\n"
+        f"Your 6-digit verification code is: {otp_code}\n\n"
+        "This code expires in 10 minutes. Do not share it with anyone.\n"
+        "If you did not request a password reset, you can safely ignore this email.\n\n"
+        "— La Fortuna Bakeshop (Osmeña Blvd, Cebu City)"
+    )
+
+    msg.add_alternative(
+        f"""
+        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #eadfe1; border-radius: 12px;">
+          <p style="margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8a6200; font-weight: bold;">
+            La Fortuna Bakeshop &bull; Account Recovery
+          </p>
+          <h2 style="margin: 0 0 12px; color: #470011; font-size: 20px;">Password Reset Verification Code</h2>
+          <p style="margin: 0 0 18px; color: #2b1d1f; font-size: 14px; line-height: 1.5;">
+            Hello {first_name or 'Valued Customer'}, enter the 6-digit code below to verify your email address:
+          </p>
+          <div style="margin: 0 0 18px; padding: 14px; background: #fbf1f2; border-radius: 8px; text-align: center; font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #470011;">
+            {otp_code}
+          </div>
+          <p style="margin: 0; color: #6f5a5d; font-size: 12px; line-height: 1.5;">
+            This code will expire in 10 minutes. If you did not request this reset, please ignore this email.
+          </p>
+        </div>
+        """,
+        subtype="html"
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+        server.ehlo()
+        server.starttls()
+        server.ehlo()
+        server.login(smtp_login, smtp_key)
+        server.send_message(msg)
+
+
+# STEP 1: Validate customer email in DB & send 6-digit code
+@user_bp.route("/forgot-password", methods=["POST"])
+def customer_forgot_password():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"status": "error", "message": "Invalid request."}), 400
+
+    email = str(data.get("email", "")).strip().lower()
+    if not email or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify({
+            "status": "error",
+            "message": "Please enter a valid email address."
+        }), 400
+
+    user = User.query.filter(
+        User.role == "customer",
+        db.func.lower(User.email) == email
+    ).first()
+
+    if user is None or not user.is_active:
+        return jsonify({
+            "status": "error",
+            "message": "No active customer account was found with that email address."
+        }), 404
+
+    otp_code = f"{secrets.randbelow(1000000):06d}"
+
+    try:
+        _send_brevo_otp_email(user.email, user.first_name, otp_code)
+    except Exception:
+        current_app.logger.exception("Brevo SMTP OTP delivery failed.")
+        return jsonify({
+            "status": "error",
+            "message": "Unable to send the verification code right now. Please check Brevo SMTP settings."
+        }), 503
+
+    serializer = _get_serializer()
+    challenge_token = serializer.dumps(
+        {
+            "uid": user.id,
+            "otp_hash": generate_password_hash(otp_code),
+            "pw": (user.password_hash or "")[:16]
+        },
+        salt=OTP_CHALLENGE_SALT
+    )
+
+    return jsonify({
+        "status": "success",
+        "message": f"A 6-digit verification code has been sent to {user.email}.",
+        "challenge_token": challenge_token
+    }), 200
+
+
+# STEP 2: Validate the 6-digit OTP before opening the New Password modal
+@user_bp.route("/verify-reset-code", methods=["POST"])
+def customer_verify_reset_code():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"status": "error", "message": "Invalid request."}), 400
+
+    challenge_token = str(data.get("challenge_token", "")).strip()
+    code = re.sub(r"\s+", "", str(data.get("code", "")))
+
+    if not challenge_token:
+        return jsonify({
+            "status": "error",
+            "message": "Verification session expired. Please enter your email again."
+        }), 400
+
+    if not re.fullmatch(r"\d{6}", code):
+        return jsonify({
+            "status": "error",
+            "message": "Please enter the 6-digit numeric code sent to your email."
+        }), 400
+
+    serializer = _get_serializer()
+    try:
+        payload = serializer.loads(
+            challenge_token,
+            salt=OTP_CHALLENGE_SALT,
+            max_age=RESET_EXPIRY_SECONDS
+        )
+    except SignatureExpired:
+        return jsonify({
+            "status": "error",
+            "message": "Your verification code has expired. Please request a new code."
+        }), 400
+    except BadSignature:
+        return jsonify({
+            "status": "error",
+            "message": "Invalid verification session. Please start again."
+        }), 400
+
+    user = db.session.get(User, payload.get("uid"))
+    if (
+        user is None
+        or user.role != "customer"
+        or not user.is_active
+        or (user.password_hash or "")[:16] != payload.get("pw", "")
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "This verification code is no longer valid."
+        }), 400
+
+    if not check_password_hash(payload.get("otp_hash", ""), code):
+        return jsonify({
+            "status": "error",
+            "message": "Incorrect verification code. Please check your Gmail and try again."
+        }), 400
+
+    reset_token = serializer.dumps(
+        {
+            "uid": user.id,
+            "pw": (user.password_hash or "")[:16]
+        },
+        salt=RESET_VERIFIED_SALT
+    )
+
+    return jsonify({
+        "status": "success",
+        "message": "Code verified. You may now set your new password.",
+        "reset_token": reset_token
+    }), 200
+
+
+# STEP 3: Update password after OTP verification succeeds
+@user_bp.route("/reset-password", methods=["POST"])
+def customer_reset_password():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"status": "error", "message": "Invalid request."}), 400
+
+    reset_token = str(data.get("reset_token", "")).strip()
+    new_password = str(data.get("new_password", ""))
+
+    if not reset_token:
+        return jsonify({
+            "status": "error",
+            "message": "Please verify your email code first."
+        }), 400
+
+    if (
+        len(new_password) < 8
+        or len(new_password) > 128
+        or not re.search(r"\d", new_password)
+        or not re.search(r"[^A-Za-z0-9\s]", new_password)
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "Password must contain 8 to 128 characters, including a number and a symbol."
+        }), 400
+
+    serializer = _get_serializer()
+    try:
+        payload = serializer.loads(
+            reset_token,
+            salt=RESET_VERIFIED_SALT,
+            max_age=RESET_EXPIRY_SECONDS
+        )
+    except SignatureExpired:
+        return jsonify({
+            "status": "error",
+            "message": "Your reset session expired. Please request a new code."
+        }), 400
+    except BadSignature:
+        return jsonify({
+            "status": "error",
+            "message": "Invalid reset session. Please start again."
+        }), 400
+
+    user = db.session.get(User, payload.get("uid"))
+    if (
+        user is None
+        or user.role != "customer"
+        or not user.is_active
+        or (user.password_hash or "")[:16] != payload.get("pw", "")
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "This reset session is no longer valid."
+        }), 400
+
+    try:
+        user.password_hash = generate_password_hash(new_password)
+        user.updated_at = datetime.now(timezone.utc)
+
+        db.session.add(AuditLog(
+            actor_id=user.id,
+            action="UPDATE",
+            entity_type="User",
+            entity_id=str(user.id),
+            details="Customer password reset via email OTP verification."
+        ))
+
+        db.session.commit()
+
+        return jsonify({
+            "status": "success",
+            "message": "Your password has been updated. You can now sign in."
+        }), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Customer password reset failed.")
+        return jsonify({
+            "status": "error",
+            "message": "Unable to reset password. Please try again."
+        }), 500

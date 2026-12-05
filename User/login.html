@@ -117,6 +117,96 @@
     </section>
   </main>
 
+  <!-- Forgot Password Backdrop with 3 Separate Modals -->
+  <div class="fp-backdrop" id="forgotBackdrop" aria-hidden="true">
+
+    <!-- MODAL 1: Enter Gmail / Email -->
+    <div class="fp-dialog" id="fpModalEmail" role="dialog" aria-modal="true" aria-labelledby="fpTitle1" hidden>
+      <button type="button" class="fp-close" data-fp-close aria-label="Close modal">&times;</button>
+      <p class="fp-eyebrow">Step 1 of 3 &bull; Account Recovery</p>
+      <h3 class="fp-title" id="fpTitle1">Enter Your Email</h3>
+      <p class="fp-subtitle">Enter your registered customer Gmail or email address. We will check your account and send a 6-digit verification code.</p>
+
+      <form id="fpFormEmail" novalidate>
+        <div class="field">
+          <label class="field_label" for="fpEmailInput">Gmail / Email Address <b>&nbsp;*</b></label>
+          <div class="field_box">
+            <input id="fpEmailInput" type="email" autocomplete="email" placeholder="maria.santos@gmail.com" required>
+          </div>
+          <p class="error" id="fpEmailError" role="alert"></p>
+        </div>
+
+        <p class="error form-error" id="fpServerError1" role="alert"></p>
+        <button class="btn fp-submit-btn" type="submit" id="fpSendCodeBtn">Send Verification Code</button>
+      </form>
+    </div>
+
+    <!-- MODAL 2: Enter 6-Digit Code -->
+    <div class="fp-dialog" id="fpModalCode" role="dialog" aria-modal="true" aria-labelledby="fpTitle2" hidden>
+      <button type="button" class="fp-close" data-fp-close aria-label="Close modal">&times;</button>
+      <p class="fp-eyebrow">Step 2 of 3 &bull; Email Verification</p>
+      <h3 class="fp-title" id="fpTitle2">Enter Verification Code</h3>
+      <p class="fp-subtitle" id="fpCodeSubtitle">We sent a 6-digit code to your email. Enter it below to continue.</p>
+
+      <form id="fpFormCode" novalidate>
+        <div class="field">
+          <label class="field_label" for="fpCodeInput">6-Digit Code <b>&nbsp;*</b></label>
+          <div class="field_box">
+            <input id="fpCodeInput" class="fp-otp-input" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required>
+          </div>
+          <p class="error" id="fpCodeError" role="alert"></p>
+        </div>
+
+        <p class="error form-error" id="fpServerError2" role="alert"></p>
+        <button class="btn fp-submit-btn" type="submit" id="fpVerifyCodeBtn">Verify Code</button>
+
+        <div class="fp-modal-actions">
+          <button type="button" class="fp-text-btn" id="fpResendBtn">Resend Code</button>
+          <button type="button" class="fp-text-btn" id="fpChangeEmailBtn">&larr; Change Email</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- MODAL 3: Enter New Password & Confirm New Password -->
+    <div class="fp-dialog" id="fpModalPassword" role="dialog" aria-modal="true" aria-labelledby="fpTitle3" hidden>
+      <button type="button" class="fp-close" data-fp-close aria-label="Close modal">&times;</button>
+      <p class="fp-eyebrow">Step 3 of 3 &bull; Create New Password</p>
+      <h3 class="fp-title" id="fpTitle3">Set New Password</h3>
+      <p class="fp-subtitle">Your code is verified. Enter and confirm your new password below.</p>
+
+      <form id="fpFormPassword" novalidate>
+        <div class="field">
+          <label class="field_label" for="fpNewPwInput">New Password <b>&nbsp;*</b></label>
+          <div class="field_box">
+            <input id="fpNewPwInput" type="password" autocomplete="new-password" placeholder="Min. 8 chars, 1 number & 1 symbol" required>
+            <button class="eye" type="button" id="toggleFpNewPw" aria-label="Show new password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <p class="error" id="fpNewPwError" role="alert"></p>
+        </div>
+
+        <div class="field">
+          <label class="field_label" for="fpConfirmPwInput">Confirm New Password <b>&nbsp;*</b></label>
+          <div class="field_box">
+            <input id="fpConfirmPwInput" type="password" autocomplete="new-password" placeholder="Re-enter your new password" required>
+            <button class="eye" type="button" id="toggleFpConfirmPw" aria-label="Show confirm password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <p class="error" id="fpConfirmPwError" role="alert"></p>
+        </div>
+
+        <p class="error form-error" id="fpServerError3" role="alert"></p>
+        <button class="btn fp-submit-btn" type="submit" id="fpSavePwBtn">Save New Password</button>
+      </form>
+    </div>
+
+  </div>
   <script src="../js/login.js"></script>
 
 </body>

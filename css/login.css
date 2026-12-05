@@ -392,6 +392,131 @@ a {
     background: #5d0a1d
 }
 
+.field_box.is-invalid {
+    border-color: #b3261e;
+    background: #fff6f6;
+}
+
+.fp-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(43, 29, 31, 0.56);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+
+.fp-backdrop.is-visible {
+    display: flex;
+}
+
+.fp-dialog {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    background: #fff;
+    border-radius: 18px;
+    border-top: 4px solid var(--maroon);
+    padding: 28px 32px;
+    box-shadow: 0 24px 60px rgba(71, 0, 17, 0.28);
+}
+
+.fp-dialog[hidden] {
+    display: none;
+}
+
+.fp-close {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--field);
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.fp-close:hover {
+    background: #eadfe1;
+}
+
+.fp-eyebrow {
+    margin: 0 0 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.fp-title {
+    font-family: var(--serif);
+    font-size: 24px;
+    color: var(--maroon);
+    margin: 0 0 6px;
+}
+
+.fp-subtitle {
+    margin: 0 0 20px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+}
+
+.fp-otp-input {
+    text-align: center;
+    font-size: 20px !important;
+    font-weight: 600;
+    letter-spacing: 8px;
+}
+
+.fp-submit-btn {
+    width: 100%;
+    margin-top: 8px;
+}
+
+.fp-modal-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+}
+
+.fp-text-btn {
+    border: 0;
+    background: transparent;
+    padding: 4px 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.fp-text-btn:hover {
+    color: var(--maroon);
+}
+
+.fp-text-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 520px) {
+    .fp-dialog {
+        padding: 24px 20px;
+    }
+}
+
 @media (max-width:1100px) {
     .shell {
         grid-template-columns: 1fr;
