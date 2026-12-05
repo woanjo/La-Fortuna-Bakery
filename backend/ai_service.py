@@ -1,4 +1,6 @@
-﻿from recommendation_engine import recommend_products
+import re
+
+from recommendation_engine import recommend_products
 
 
 class AIService:
@@ -28,6 +30,84 @@ class AIService:
                 "Message must not exceed 500 characters."
             )
 
+        catalog_request = bool(
+            re.match(
+                r"^(show|list|display|tell me about|"
+                r"what products|do you sell)\b",
+                message,
+                re.IGNORECASE,
+            )
+        )
+
+        if preferences.get("allergens") and catalog_request:
+            catalog_items = recommend_products(
+                products=products,
+                preferences={},
+                query=message,
+                favorite_ids=[],
+                limit=3,
+            )
+
+            if not catalog_items:
+                return {
+                    "status": "success",
+                    "mode": "catalog",
+                    "reply": (
+                        "No matching products are currently "
+                        "available in our catalog."
+                    ),
+                    "recommendations": [],
+                }
+
+            lines = [
+                "General catalog information only. "
+                "These products have not been established "
+                "as suitable for your allergies."
+            ]
+
+            for item in catalog_items:
+                product = item["product"]
+
+                lines.append(
+                    "\n" + product.get("name", "Bakery product")
+                )
+
+                if product.get("desc"):
+                    lines.append(product["desc"])
+
+                ingredients = product.get("ingredients") or []
+                allergens = product.get("allergens") or []
+
+                lines.append(
+                    "Recorded ingredients: "
+                    + (", ".join(ingredients) or "Unavailable")
+                )
+
+                lines.append(
+                    "Recorded allergens: "
+                    + (", ".join(allergens) or "Unavailable")
+                )
+
+                lines.append(
+                    "Cross-contact: "
+                    + (
+                        product.get("cross")
+                        or "Information unavailable."
+                    )
+                )
+
+            lines.append(
+                "\nConfirm ingredient and cross-contact "
+                "information directly with the bakery."
+            )
+
+            return {
+                "status": "success",
+                "mode": "catalog",
+                "reply": "\n".join(lines),
+                "recommendations": [],
+            }
+
         if preferences.get("allergens"):
             return {
                 "status": "success",
@@ -54,7 +134,9 @@ class AIService:
                 "mode": "fallback",
                 "reply": (
                     "No matching products are currently "
-                    "available in our catalog."
+                    "available in our catalog. "
+                    "Try asking about our breads, pastries, "
+                    "ingredients or flavors."
                 ),
                 "recommendations": [],
             }
@@ -80,6 +162,17 @@ class AIService:
                     message,
                     candidates,
                 )
+
+                if isinstance(selected_ids, list) and not selected_ids:
+                    return {
+                        "status": "success",
+                        "mode": "ai",
+                        "reply": (
+                            "No matching products were found. "
+                            "Try another bakery-related request."
+                        ),
+                        "recommendations": [],
+                    }
 
                 validated = self.validate_selection(
                     selected_ids,

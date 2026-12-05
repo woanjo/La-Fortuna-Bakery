@@ -1,4 +1,4 @@
-﻿import json
+import json
 
 
 class AIProviderError(Exception):
@@ -107,6 +107,11 @@ class CloudflareAIProvider:
                 and product_id not in validated
             ):
                 validated.append(product_id)
+
+        if selected and not validated:
+            raise AIProviderError(
+                "Provider returned no valid product IDs."
+            )
 
         return validated[:3]
 

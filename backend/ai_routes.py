@@ -1,4 +1,4 @@
-﻿import re
+import re
 
 from flask import Blueprint, jsonify, request, current_app
 from sqlalchemy.exc import SQLAlchemyError
@@ -7,6 +7,11 @@ from extensions import db
 from models import Product
 from product_routes import product_query, serialize_product
 from ai_service import AIService
+from auth_routes import get_current_customer
+from ai_personalization import (
+    load_customer_context,
+    PreferenceDataError,
+)
 
 
 ai_bp = Blueprint("ai", __name__, url_prefix="/api/ai")
@@ -41,6 +46,21 @@ def ai_health():
 
 @ai_bp.route("/chat", methods=["POST"])
 def ai_chat():
+    try:
+        user = get_current_customer()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify({
+            "status": "error",
+            "message": "Customer verification is temporarily unavailable."
+        }), 503
+
+    if user is None:
+        return jsonify({
+            "status": "error",
+            "message": "Customer login required."
+        }), 401
+
     if request.content_length and request.content_length > 8192:
         return jsonify({
             "status": "error",
@@ -98,12 +118,24 @@ def ai_chat():
     try:
         products = load_active_products()
 
+        preferences, favorite_ids = load_customer_context(user)
+
         result = ai_service.chat(
             message=message,
-            products=products
+            products=products,
+            preferences=preferences,
+            favorite_ids=favorite_ids,
         )
 
         return jsonify(result), 200
+
+    except PreferenceDataError:
+        db.session.rollback()
+
+        return jsonify({
+            "status": "error",
+            "message": "Saved preferences are temporarily unavailable."
+        }), 503
 
     except ValueError as error:
         return jsonify({
