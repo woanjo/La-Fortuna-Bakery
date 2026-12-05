@@ -141,7 +141,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         const [dashData, prodResult] = await Promise.all([
-            apiRequest('/api/auth/user/dashboard'),
+            apiRequest('/api/user/dashboard'),
             apiRequest('/api/products')
         ]);
 
@@ -154,8 +154,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                     `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Member Profile';
             }
             if (avatarEl) {
-                avatarEl.textContent =
-                    `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || '--';
+                const initials = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || '--';
+                if (u.profile_image_url) {
+                    avatarEl.innerHTML = `<img src="${esc(u.profile_image_url)}" alt="${esc(initials)}" onerror="this.parentElement.textContent='${esc(initials)}'">`;
+                } else {
+                    avatarEl.textContent = initials;
+                }
             }
         }
 
@@ -182,6 +186,27 @@ function getCategoryIcon(category) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`;
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
+}
+
+function updateCategoryCounts() {
+    const counts = {
+        all: favoriteBreads.length,
+        bread: favoriteBreads.filter(b => b.category === 'bread' || b.category === 'breads').length,
+        breads: favoriteBreads.filter(b => b.category === 'bread' || b.category === 'breads').length,
+        hopia: favoriteBreads.filter(b => b.category === 'hopia').length,
+        pastry: favoriteBreads.filter(b => b.category === 'pastry' || b.category === 'pastries').length,
+        pastries: favoriteBreads.filter(b => b.category === 'pastry' || b.category === 'pastries').length,
+        rice: favoriteBreads.filter(b => b.category === 'rice').length
+    };
+
+    document.querySelectorAll('.cat_pill').forEach(pill => {
+        const cat = (pill.getAttribute('data-cat') || '').toLowerCase();
+        if (!pill.dataset.baseLabel) {
+            pill.dataset.baseLabel = pill.textContent.replace(/\s*\(\d+\)\s*$/, '').trim();
+        }
+        const count = Object.prototype.hasOwnProperty.call(counts, cat) ? counts[cat] : 0;
+        pill.textContent = `${pill.dataset.baseLabel} (${count})`;
+    });
 }
 
 function getFilteredFavorites() {
@@ -217,6 +242,8 @@ function getFilteredFavorites() {
 }
 
 function renderFavorites() {
+    updateCategoryCounts();
+
     const grid = document.getElementById('favoritesGrid');
     if (!grid) return;
 
@@ -292,7 +319,7 @@ function renderFavorites() {
 
                 <div class="fav_card_footer">
                     <button type="button" class="btn_view_details" onclick="openBreadModal('${esc(item.id)}')">
-                        VIEW DETAILS →
+                        VIEW DETAILS
                     </button>
                 </div>
             </article>
@@ -301,10 +328,24 @@ function renderFavorites() {
     });
 }
 
-function removeFavorite(id) {
+async function removeFavorite(id) {
     const key = String(id);
+    const previousList = [...favoriteBreads];
+
     favoriteBreads = favoriteBreads.filter(item => item.id !== key);
     renderFavorites();
+
+    try {
+        await apiRequest('/api/user/favorites/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: Number(key) || key })
+        });
+    } catch (err) {
+        console.error('Failed to remove favorite:', err);
+        favoriteBreads = previousList;
+        renderFavorites();
+    }
 }
 
 function openBreadModal(id) {

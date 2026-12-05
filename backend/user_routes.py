@@ -1,7 +1,12 @@
+from datetime import datetime, timezone
+import re
 import json
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, session
 from sqlalchemy import text
+from flask import session
+from werkzeug.security import check_password_hash, generate_password_hash
+from sqlalchemy import or_
 from sqlalchemy.exc import SQLAlchemyError
 
 from auth_routes import get_current_customer, serialize_customer
@@ -406,3 +411,119 @@ def user_preferences():
         db.session.rollback()
         current_app.logger.exception("Failed to process user preferences.")
         return jsonify({"message": f"Unable to process dietary preferences: {exc}"}), 500
+
+    # =====================================================
+# CUSTOMER PROFILE, PASSWORD & ACCOUNT MANAGEMENT
+# =====================================================
+
+@user_bp.route("/profile", methods=["PUT"])
+def update_customer_profile():
+    user = get_current_customer()
+    if user is None:
+        return jsonify({"status": "error", "message": "Customer login required."}), 401
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"status": "error", "message": "Invalid request."}), 400
+
+    first_name = str(data.get("first_name", "")).strip()
+    last_name = str(data.get("last_name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    birthdate_raw = str(data.get("birthdate", "")).strip()
+
+    if not first_name or not last_name or not email:
+        return jsonify({"status": "error", "message": "First name, last name, and email are required."}), 400
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        return jsonify({"status": "error", "message": "Please enter a valid email address."}), 400
+
+    duplicate = User.query.filter(
+        User.id != user.id,
+        db.func.lower(User.email) == email
+    ).first()
+    if duplicate:
+        return jsonify({"status": "error", "message": "That email is already in use."}), 409
+
+    if birthdate_raw:
+        try:
+            parsed_date = date.fromisoformat(birthdate_raw)
+            if parsed_date > date.today():
+                raise ValueError()
+            user.birthdate = parsed_date
+        except ValueError:
+            return jsonify({"status": "error", "message": "Please enter a valid birthdate (YYYY-MM-DD)."}), 400
+
+    try:
+        user.first_name = first_name
+        user.last_name = last_name
+        user.email = email
+        user.updated_at = datetime.now(timezone.utc)
+        db.session.commit()
+        return jsonify({
+            "status": "success",
+            "message": "Personal information updated.",
+            "user": serialize_customer(user)
+        }), 200
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Customer profile update failed.")
+        return jsonify({"status": "error", "message": "Unable to update profile."}), 500
+
+
+@user_bp.route("/password", methods=["PUT"])
+def update_customer_password():
+    user = get_current_customer()
+    if user is None:
+        return jsonify({"status": "error", "message": "Customer login required."}), 401
+
+    data = request.get_json(silent=True) or {}
+    current_password = str(data.get("current_password", ""))
+    new_password = str(data.get("new_password", ""))
+
+    if not check_password_hash(user.password_hash, current_password):
+        return jsonify({"status": "error", "message": "Current password is incorrect."}), 400
+
+    if (
+        len(new_password) < 8
+        or len(new_password) > 128
+        or not re.search(r"\d", new_password)
+        or not re.search(r"[^A-Za-z0-9\s]", new_password)
+    ):
+        return jsonify({
+            "status": "error",
+            "message": "New password must be 8–128 characters with at least one number and symbol."
+        }), 400
+
+    try:
+        user.password_hash = generate_password_hash(new_password)
+        user.updated_at = datetime.now(timezone.utc)
+        db.session.commit()
+        return jsonify({"status": "success", "message": "Password updated successfully."}), 200
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Customer password update failed.")
+        return jsonify({"status": "error", "message": "Unable to update password."}), 500
+
+
+@user_bp.route("/account", methods=["DELETE"])
+def delete_customer_account():
+    user = get_current_customer()
+    if user is None:
+        return jsonify({"status": "error", "message": "Customer login required."}), 401
+
+    data = request.get_json(silent=True) or {}
+    password = str(data.get("password", ""))
+
+    if not check_password_hash(user.password_hash, password):
+        return jsonify({"status": "error", "message": "Incorrect password."}), 400
+
+    try:
+        user.is_active = False
+        user.updated_at = datetime.now(timezone.utc)
+        db.session.commit()
+        session.clear()
+        return jsonify({"status": "success", "message": "Account deactivated."}), 200
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Customer account deletion failed.")
+        return jsonify({"status": "error", "message": "Unable to delete account."}), 500

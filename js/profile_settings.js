@@ -1,5 +1,33 @@
-document.addEventListener("DOMContentLoaded", () => {
-  // Clean state with zero hardcoded dummy personal data
+const API = "http://127.0.0.1:5000";
+
+async function apiRequest(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const res = await fetch(API + path, {
+    credentials: "include",
+    cache: "no-store",
+    ...options,
+    headers
+  });
+
+  const data = await res.json().catch(() => ({}));
+
+  if (res.status === 401 && !options.skipAuthRedirect) {
+    window.location.replace("login.html");
+    throw new Error(data.message || "Customer login required.");
+  }
+
+  if (!res.ok) {
+    throw new Error(data.message || `Request failed (${res.status})`);
+  }
+
+  return data;
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
   const profileState = {
     firstName: "",
     lastName: "",
@@ -7,51 +35,68 @@ document.addEventListener("DOMContentLoaded", () => {
     birthdate: "",
     username: "",
     userId: "",
-    joinedDate: ""
+    joinedDate: "",
+    profileImageUrl: ""
   };
 
-  // Dietary Preferences Catalog Options (Matching 8.1.1)
-  const allergenCatalog = [
-    { id: "peanuts", label: "Peanuts", sub: "Legume protein" },
-    { id: "tree-nuts", label: "Tree Nuts", sub: "Almonds, walnuts" },
-    { id: "dairy", label: "Dairy", sub: "Butter, milk solids" },
-    { id: "eggs", label: "Eggs", sub: "Glaze & dough yolks" },
-    { id: "wheat", label: "Wheat", sub: "Flour & gluten bases" },
-    { id: "sesame", label: "Sesame", sub: "Crust seeds & oil" }
+  // Realistic La Fortuna Bakeshop catalogs (merged dynamically with /api/user/preferences options)
+  let allergenCatalog = [
+    { id: "wheat", label: "Wheat / Gluten", sub: "Bread flour, pastry dough, soy glaze" },
+    { id: "dairy", label: "Dairy / Milk", sub: "Butter, evaporated milk, cheese" },
+    { id: "eggs", label: "Eggs", sub: "Egg wash, custard, ensaymada" },
+    { id: "peanuts", label: "Peanuts", sub: "Ground peanut fillings & toppings" },
+    { id: "tree-nuts", label: "Tree Nuts", sub: "Almonds, walnuts, pili nuts" },
+    { id: "sesame", label: "Sesame", sub: "Toasted hopia & bun seeds" },
+    { id: "soy", label: "Soy", sub: "Soy lecithin, bean paste, glaze" }
   ];
 
-  const ingredientCatalog = [
-    { id: "lard", label: "Lard / Animal Shortening" },
+  let goalsCatalog = [
+    { id: "low_calorie", label: "Low Calorie", sub: "Prioritize lighter breads with fewer calories" },
+    { id: "low_sugar", label: "Low Sugar", sub: "Minimize added and total sugars per portion" },
+    { id: "high_protein", label: "High Protein", sub: "Boost breads higher in protein content" },
+    { id: "high_fiber", label: "High Fiber", sub: "Favor whole-grain and fiber-rich options" },
+    { id: "low_fat", label: "Low Fat", sub: "Keep total fat content on the lower side" },
+    { id: "low_sodium", label: "Low Sodium", sub: "Limit sodium levels per serving" }
+  ];
+
+  let ingredientCatalog = [
+    { id: "lard", label: "Lard / Pork Fat" },
     { id: "refined-sugar", label: "Refined White Sugar" },
-    { id: "copra", label: "Coconut / Grated Copra" },
-    { id: "margarine", label: "Margarine" }
+    { id: "margarine", label: "Margarine / Shortening" },
+    { id: "coconut", label: "Grated Coconut / Copra" },
+    { id: "cheese", label: "Processed / Cheddar Cheese" },
+    { id: "food-coloring", label: "Artificial Food Coloring" }
   ];
 
-  const breadCatalog = [
-    { id: "hearth-rolls", label: "Traditional Hearth Rolls", sub: "Pan de Sal, Pandesal de Suelo", tag: "Morning Bake" },
-    { id: "sweet-buns", label: "Sweet Filled Buns", sub: "Pan de Coco, Spanish Bread", tag: "Midday Batch" },
-    { id: "hopia-flaky", label: "Hopia & Flaky Pastries", sub: "Munggo, Ube, Baboy crusts", tag: "Heritage Spec" },
-    { id: "sliced-loaves", label: "Sliced Loaves & Pullman Breads", sub: "Classic Table Loaf, Whole Grain", tag: "Daily Slice" },
-    { id: "savory-rolls", label: "Savory Rolls & Ensaymada", sub: "Brioche styled, Queso de Bola toppings", tag: "Traditional" },
-    { id: "rice-cakes", label: "Rice Cakes & Bibingka", sub: "Masi, Tikoy, Banana Leaf Bibingka", tag: "Specialty" }
+  let breadCatalog = [
+    { id: "breads", label: "Breads", sub: "Pan de Sal, Spanish Bread, Pan de Coco, Ensaymada", tag: "Daily Bake" },
+    { id: "hopia", label: "Hopia", sub: "Hopia Munggo, Hopia Ube, Hopia Baboy, Dice Hopia", tag: "Heritage Spec" },
+    { id: "pastries", label: "Pastries", sub: "Egg Tart, Pianono, Galletas, Flaky Turnovers", tag: "Oven Fresh" },
+    { id: "rice-cakes", label: "Glutinous / Rice Cakes", sub: "Tikoy, Masi, Biko, Banana Leaf Bibingka", tag: "Specialty" },
+    { id: "steamed-buns", label: "Steamed Buns & Savories", sub: "Siopao Asado, Bola-Bola, Savory Rolls", tag: "Steamer" },
+    { id: "sliced-loaves", label: "Sliced Loaves & Pullman", sub: "Classic Table Loaf, Whole Grain Loaf", tag: "Daily Slice" }
   ];
 
-  // Saved Dietary State (Starts clean with no dummy selections)
+  // Saved Dietary State (Values stored as human-readable strings / goal IDs matching backend)
   const dietaryState = {
-    allergens: new Set(),
-    ingredients: new Set(),
-    breads: new Set(),
-    sugarLimit: "Not set",
-    fiberGoal: "Not set",
-    primaryStyle: "Not set"
+    allergens: [],
+    goals: [],
+    ingredients: [],
+    breads: []
   };
 
-  // Temporary selection sets while editing inside modal
-  let tempAllergens = new Set();
-  let tempIngredients = new Set();
-  let tempBreads = new Set();
+  // Modal Temporary Selection State
+  let tempAllergenIds = new Set();
+  let tempGoalIds = new Set();
+  let tempIngredientIds = new Set();
+  let tempBreadIds = new Set();
 
-  // Dynamic Header Height Sync so modal overlay always starts right below sticky header
+  let tempOtherAllergen = false;
+  let tempOtherGoal = false;
+  let tempOtherIngredient = false;
+  let tempOtherBread = false;
+
+  // Dynamic Header Height Sync
   const siteHeaderWrapper = document.getElementById("siteHeaderWrapper");
   function syncHeaderOffset() {
     if (siteHeaderWrapper) {
@@ -67,6 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let toastTimer = null;
 
   function showToast(msg) {
+    if (!toastNotification || !toastMessage) return;
     toastMessage.textContent = msg;
     toastNotification.classList.add("is-visible");
     clearTimeout(toastTimer);
@@ -88,6 +134,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const tileEmail = document.getElementById("tileEmail");
   const tileUsername = document.getElementById("tileUsername");
   const tileBirthdate = document.getElementById("tileBirthdate");
+  const heroAvatarImg = document.getElementById("heroAvatarImg");
+  const navAvatarImg = document.getElementById("navAvatarImg");
 
   function syncPersonalUI() {
     const hasName = profileState.firstName || profileState.lastName;
@@ -100,39 +148,46 @@ document.addEventListener("DOMContentLoaded", () => {
       ? `${(profileState.firstName[0] || "").toUpperCase()}${(profileState.lastName[0] || "").toUpperCase()}` || "--"
       : "--";
 
-    navDisplayName.textContent = hasName ? shortName : "Member Profile";
-    navAvatarInitials.textContent = initials;
-    heroDisplayName.textContent = shortName;
-    heroAvatarInitials.textContent = initials;
-    cardDisplayName.textContent = fullName;
-    cardMonogram.textContent = initials;
+    if (navDisplayName) navDisplayName.textContent = hasName ? shortName : "Member Profile";
+    if (navAvatarInitials) navAvatarInitials.textContent = initials;
+    if (heroDisplayName) heroDisplayName.textContent = shortName;
+    if (heroAvatarInitials) heroAvatarInitials.textContent = initials;
+    if (cardDisplayName) cardDisplayName.textContent = fullName;
+    if (cardMonogram) cardMonogram.textContent = initials;
 
-    tileFullName.textContent = fullName;
-    tileEmail.textContent = profileState.email || "—";
-    tileBirthdate.textContent = profileState.birthdate || "—";
+    if (tileFullName) tileFullName.textContent = fullName;
+    if (tileEmail) tileEmail.textContent = profileState.email || "—";
+    if (tileBirthdate) tileBirthdate.textContent = profileState.birthdate || "—";
 
     if (hasName && !profileState.username) {
-      const generatedUser = `${profileState.firstName.split(/\s+/)[0]}.${profileState.lastName}`
+      profileState.username = `${profileState.firstName.split(/\s+/)[0]}.${profileState.lastName}`
         .toLowerCase()
         .replace(/[^a-z0-9.]/g, "");
-      profileState.username = generatedUser;
     }
-    tileUsername.textContent = profileState.username || "—";
+    if (tileUsername) tileUsername.textContent = profileState.username || "—";
 
     if (hasName && !profileState.userId) {
       profileState.userId = `${initials}-CEB-1953`;
     }
-    displayUserId.textContent = profileState.userId || "—";
+    if (displayUserId) displayUserId.textContent = profileState.userId || "—";
 
-    if (profileState.joinedDate) {
+    if (profileState.joinedDate && heroJoinedText) {
       heroJoinedText.textContent = `Joined since ${profileState.joinedDate}`;
+    }
+
+    if (profileState.profileImageUrl && heroAvatarImg && navAvatarImg) {
+      heroAvatarImg.src = profileState.profileImageUrl;
+      heroAvatarImg.hidden = false;
+      if (heroAvatarInitials) heroAvatarInitials.hidden = true;
+
+      navAvatarImg.src = profileState.profileImageUrl;
+      navAvatarImg.hidden = false;
+      if (navAvatarInitials) navAvatarInitials.hidden = true;
     }
   }
 
   // ================= PORTRAIT UPLOAD =================
   const portraitFileInput = document.getElementById("portraitFileInput");
-  const heroAvatarImg = document.getElementById("heroAvatarImg");
-  const navAvatarImg = document.getElementById("navAvatarImg");
   const portraitStatusLabel = document.getElementById("portraitStatusLabel");
 
   [
@@ -140,36 +195,44 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("cardCamTrigger"),
     document.getElementById("changePortraitBtn")
   ].forEach((btn) => {
-    btn.addEventListener("click", () => portraitFileInput.click());
-  });
-
-  portraitFileInput.addEventListener("change", (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const validTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!validTypes.includes(file.type)) {
-      showToast("Please select a valid JPG, PNG, or WebP image.");
-      return;
+    if (btn && portraitFileInput) {
+      btn.addEventListener("click", () => portraitFileInput.click());
     }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const src = ev.target.result;
-      heroAvatarImg.src = src;
-      heroAvatarImg.hidden = false;
-      heroAvatarInitials.hidden = true;
-
-      navAvatarImg.src = src;
-      navAvatarImg.hidden = false;
-      navAvatarInitials.hidden = true;
-
-      portraitStatusLabel.textContent = file.name;
-      showToast("Portrait updated.");
-    };
-    reader.readAsDataURL(file);
-    portraitFileInput.value = "";
   });
+
+  if (portraitFileInput) {
+    portraitFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const validTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!validTypes.includes(file.type)) {
+        showToast("Please select a valid JPG, PNG, or WebP image.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const src = ev.target.result;
+        if (heroAvatarImg) {
+          heroAvatarImg.src = src;
+          heroAvatarImg.hidden = false;
+        }
+        if (heroAvatarInitials) heroAvatarInitials.hidden = true;
+
+        if (navAvatarImg) {
+          navAvatarImg.src = src;
+          navAvatarImg.hidden = false;
+        }
+        if (navAvatarInitials) navAvatarInitials.hidden = true;
+
+        if (portraitStatusLabel) portraitStatusLabel.textContent = file.name;
+        showToast("Portrait preview updated.");
+      };
+      reader.readAsDataURL(file);
+      portraitFileInput.value = "";
+    });
+  }
 
   // ================= SIDEBAR TABS =================
   const menuBtns = document.querySelectorAll(".profile-menu-btn");
@@ -199,7 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
     inputLastName.value = profileState.lastName;
     inputBirthDate.value = profileState.birthdate;
     inputEmail.value = profileState.email;
-    editModalIdBadge.textContent = profileState.userId || "PATRON PROFILE";
+    if (editModalIdBadge) editModalIdBadge.textContent = profileState.userId || "PATRON LEDGER";
 
     editInfoModal.classList.add("is-visible");
     editInfoModal.setAttribute("aria-hidden", "false");
@@ -210,43 +273,172 @@ document.addEventListener("DOMContentLoaded", () => {
     editInfoModal.setAttribute("aria-hidden", "true");
   }
 
-  document.getElementById("openEditModalBtn").addEventListener("click", openEditModal);
-  document.getElementById("cancelEditModalBtn").addEventListener("click", closeEditModal);
-  editInfoModal.addEventListener("click", (e) => {
+  document.getElementById("openEditModalBtn")?.addEventListener("click", openEditModal);
+  document.getElementById("cancelEditModalBtn")?.addEventListener("click", closeEditModal);
+  editInfoModal?.addEventListener("click", (e) => {
     if (e.target === editInfoModal) closeEditModal();
   });
 
-  document.getElementById("editInfoForm").addEventListener("submit", (e) => {
+  document.getElementById("editInfoForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    profileState.firstName = inputFirstName.value.trim();
-    profileState.lastName = inputLastName.value.trim();
-    profileState.birthdate = inputBirthDate.value.trim();
-    profileState.email = inputEmail.value.trim();
-    if (!profileState.joinedDate) {
-      profileState.joinedDate = "November 2026";
-    }
+    const payload = {
+      first_name: inputFirstName.value.trim(),
+      last_name: inputLastName.value.trim(),
+      birthdate: inputBirthDate.value.trim(),
+      email: inputEmail.value.trim()
+    };
 
-    syncPersonalUI();
-    closeEditModal();
-    showToast("Personal information updated.");
+    try {
+      const res = await apiRequest("/api/user/profile", {
+        method: "PUT",
+        body: JSON.stringify(payload)
+      });
+
+      const u = res.user || payload;
+      profileState.firstName = u.first_name ?? payload.first_name;
+      profileState.lastName = u.last_name ?? payload.last_name;
+      profileState.birthdate = u.birthdate ?? payload.birthdate;
+      profileState.email = u.email ?? payload.email;
+      if (u.username) profileState.username = u.username;
+
+      syncPersonalUI();
+      closeEditModal();
+      showToast("Personal information updated.");
+    } catch (err) {
+      showToast(err.message || "Unable to save personal information.");
+    }
   });
 
-  // ================= MODAL 2: EDIT DIETARY PREFERENCES =================
+  // ================= MODAL 2: EDIT DIETARY PREFERENCES (SYNCED + OTHER) =================
   const dietaryPrefsModal = document.getElementById("dietaryPrefsModal");
   const modalAllergenGrid = document.getElementById("modalAllergenGrid");
+  const modalGoalsGrid = document.getElementById("modalGoalsGrid");
   const modalIngredientGrid = document.getElementById("modalIngredientGrid");
   const modalBreadList = document.getElementById("modalBreadList");
-  const selectSugarLimit = document.getElementById("selectSugarLimit");
-  const selectFiberGoal = document.getElementById("selectFiberGoal");
-  const selectPrimaryStyle = document.getElementById("selectPrimaryStyle");
+
+  const otherAllergenWrap = document.getElementById("otherAllergenWrap");
+  const otherAllergenInput = document.getElementById("otherAllergenInput");
+  const otherGoalWrap = document.getElementById("otherGoalWrap");
+  const otherGoalInput = document.getElementById("otherGoalInput");
+  const otherIngredientWrap = document.getElementById("otherIngredientWrap");
+  const otherIngredientInput = document.getElementById("otherIngredientInput");
+  const otherBreadWrap = document.getElementById("otherBreadWrap");
+  const otherBreadInput = document.getElementById("otherBreadInput");
 
   const checkSvg = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
 
+  function mergeDbOptions(options) {
+    if (!options) return;
+
+    if (Array.isArray(options.allergens) && options.allergens.length) {
+      const existingLower = new Set(allergenCatalog.map((a) => a.label.toLowerCase()));
+      options.allergens.forEach((name) => {
+        const clean = String(name || "").trim();
+        if (!clean || existingLower.has(clean.toLowerCase())) return;
+        const alreadyCovered = allergenCatalog.some(
+          (a) =>
+            a.label.toLowerCase().includes(clean.toLowerCase()) ||
+            clean.toLowerCase().includes(a.label.toLowerCase())
+        );
+        if (!alreadyCovered) {
+          allergenCatalog.push({
+            id: clean.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            label: clean,
+            sub: "Bakery allergen notice"
+          });
+          existingLower.add(clean.toLowerCase());
+        }
+      });
+    }
+
+    if (Array.isArray(options.dietary_goals) && options.dietary_goals.length) {
+      goalsCatalog = options.dietary_goals.map((g) => ({
+        id: g.id,
+        label: g.label,
+        sub: g.desc || ""
+      }));
+    }
+
+    if (Array.isArray(options.categories) && options.categories.length) {
+      const existingLower = new Set(breadCatalog.map((b) => b.label.toLowerCase()));
+      options.categories.forEach((cat) => {
+        const clean = String(cat || "").trim();
+        if (!clean || existingLower.has(clean.toLowerCase())) return;
+        const alreadyCovered = breadCatalog.some(
+          (b) =>
+            b.label.toLowerCase().includes(clean.toLowerCase()) ||
+            clean.toLowerCase().includes(b.label.toLowerCase())
+        );
+        if (!alreadyCovered) {
+          breadCatalog.push({
+            id: clean.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            label: clean,
+            sub: "Fresh bakeshop category",
+            tag: "Bakeshop"
+          });
+          existingLower.add(clean.toLowerCase());
+        }
+      });
+    }
+
+    if (Array.isArray(options.ingredients) && options.ingredients.length) {
+      const existingLower = new Set(ingredientCatalog.map((i) => i.label.toLowerCase()));
+      options.ingredients.forEach((ing) => {
+        const clean = String(ing || "").trim();
+        if (!clean || existingLower.has(clean.toLowerCase())) return;
+        const alreadyCovered = ingredientCatalog.some(
+          (i) =>
+            i.label.toLowerCase().includes(clean.toLowerCase()) ||
+            clean.toLowerCase().includes(i.label.toLowerCase())
+        );
+        if (!alreadyCovered) {
+          ingredientCatalog.push({
+            id: clean.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            label: clean
+          });
+          existingLower.add(clean.toLowerCase());
+        }
+      });
+    }
+  }
+
+  function partitionSavedValues(savedList, catalog) {
+    const matchedIds = new Set();
+    const customItems = [];
+
+    (savedList || []).forEach((raw) => {
+      const val = String(raw || "").trim();
+      if (!val) return;
+      const lower = val.toLowerCase();
+      const found = catalog.find(
+        (item) =>
+          item.id.toLowerCase() === lower ||
+          item.label.toLowerCase() === lower ||
+          lower.includes(item.label.toLowerCase()) ||
+          item.label.toLowerCase().includes(lower)
+      );
+      if (found) {
+        matchedIds.add(found.id);
+      } else {
+        customItems.push(val);
+      }
+    });
+
+    return { matchedIds, customItems };
+  }
+
+  function parseCustomText(rawText) {
+    return String(rawText || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
   function renderDietaryModalOptions() {
-    // Render Allergens
+    // 1. Allergens + Other
     modalAllergenGrid.innerHTML = "";
     allergenCatalog.forEach((item) => {
-      const checked = tempAllergens.has(item.id);
+      const checked = tempAllergenIds.has(item.id);
       const card = document.createElement("div");
       card.className = `select-option-card ${checked ? "is-checked" : ""}`;
       card.innerHTML = `
@@ -257,17 +449,72 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
       card.addEventListener("click", () => {
-        if (tempAllergens.has(item.id)) tempAllergens.delete(item.id);
-        else tempAllergens.add(item.id);
+        if (tempAllergenIds.has(item.id)) tempAllergenIds.delete(item.id);
+        else tempAllergenIds.add(item.id);
         renderDietaryModalOptions();
       });
       modalAllergenGrid.appendChild(card);
     });
 
-    // Render Ingredients
+    const otherAllergenCard = document.createElement("div");
+    otherAllergenCard.className = `select-option-card ${tempOtherAllergen ? "is-checked" : ""}`;
+    otherAllergenCard.innerHTML = `
+      <span class="check-square">${tempOtherAllergen ? checkSvg : ""}</span>
+      <div>
+        <div class="opt-title">Other</div>
+        <div class="opt-sub">Specify custom allergen</div>
+      </div>
+    `;
+    otherAllergenCard.addEventListener("click", () => {
+      tempOtherAllergen = !tempOtherAllergen;
+      renderDietaryModalOptions();
+      if (tempOtherAllergen) otherAllergenInput?.focus();
+    });
+    modalAllergenGrid.appendChild(otherAllergenCard);
+    if (otherAllergenWrap) otherAllergenWrap.hidden = !tempOtherAllergen;
+
+    // 2. Dietary & Nutrition Goals + Other
+    modalGoalsGrid.innerHTML = "";
+    goalsCatalog.forEach((item) => {
+      const checked = tempGoalIds.has(item.id);
+      const card = document.createElement("div");
+      card.className = `select-option-card ${checked ? "is-checked" : ""}`;
+      card.innerHTML = `
+        <span class="check-square">${checked ? checkSvg : ""}</span>
+        <div>
+          <div class="opt-title">${item.label}</div>
+          <div class="opt-sub">${item.sub}</div>
+        </div>
+      `;
+      card.addEventListener("click", () => {
+        if (tempGoalIds.has(item.id)) tempGoalIds.delete(item.id);
+        else tempGoalIds.add(item.id);
+        renderDietaryModalOptions();
+      });
+      modalGoalsGrid.appendChild(card);
+    });
+
+    const otherGoalCard = document.createElement("div");
+    otherGoalCard.className = `select-option-card ${tempOtherGoal ? "is-checked" : ""}`;
+    otherGoalCard.innerHTML = `
+      <span class="check-square">${tempOtherGoal ? checkSvg : ""}</span>
+      <div>
+        <div class="opt-title">Other</div>
+        <div class="opt-sub">Specify custom nutrition goal</div>
+      </div>
+    `;
+    otherGoalCard.addEventListener("click", () => {
+      tempOtherGoal = !tempOtherGoal;
+      renderDietaryModalOptions();
+      if (tempOtherGoal) otherGoalInput?.focus();
+    });
+    modalGoalsGrid.appendChild(otherGoalCard);
+    if (otherGoalWrap) otherGoalWrap.hidden = !tempOtherGoal;
+
+    // 3. Ingredients to Avoid + Other
     modalIngredientGrid.innerHTML = "";
     ingredientCatalog.forEach((item) => {
-      const checked = tempIngredients.has(item.id);
+      const checked = tempIngredientIds.has(item.id);
       const pill = document.createElement("div");
       pill.className = `ingredient-option-pill ${checked ? "is-checked" : ""}`;
       pill.innerHTML = `
@@ -275,17 +522,31 @@ document.addEventListener("DOMContentLoaded", () => {
         <span>${item.label}</span>
       `;
       pill.addEventListener("click", () => {
-        if (tempIngredients.has(item.id)) tempIngredients.delete(item.id);
-        else tempIngredients.add(item.id);
+        if (tempIngredientIds.has(item.id)) tempIngredientIds.delete(item.id);
+        else tempIngredientIds.add(item.id);
         renderDietaryModalOptions();
       });
       modalIngredientGrid.appendChild(pill);
     });
 
-    // Render Bread Preferences
+    const otherIngPill = document.createElement("div");
+    otherIngPill.className = `ingredient-option-pill ${tempOtherIngredient ? "is-checked" : ""}`;
+    otherIngPill.innerHTML = `
+      <span class="check-square">${tempOtherIngredient ? checkSvg : ""}</span>
+      <span>Other (Specify)</span>
+    `;
+    otherIngPill.addEventListener("click", () => {
+      tempOtherIngredient = !tempOtherIngredient;
+      renderDietaryModalOptions();
+      if (tempOtherIngredient) otherIngredientInput?.focus();
+    });
+    modalIngredientGrid.appendChild(otherIngPill);
+    if (otherIngredientWrap) otherIngredientWrap.hidden = !tempOtherIngredient;
+
+    // 4. Bread & Pastry Preferences + Other
     modalBreadList.innerHTML = "";
     breadCatalog.forEach((item) => {
-      const checked = tempBreads.has(item.id);
+      const checked = tempBreadIds.has(item.id);
       const row = document.createElement("div");
       row.className = `bread-option-row ${checked ? "is-checked" : ""}`;
       row.innerHTML = `
@@ -299,27 +560,46 @@ document.addEventListener("DOMContentLoaded", () => {
         <span class="bread-badge-tag">${item.tag}</span>
       `;
       row.addEventListener("click", () => {
-        if (tempBreads.has(item.id)) tempBreads.delete(item.id);
-        else tempBreads.add(item.id);
+        if (tempBreadIds.has(item.id)) tempBreadIds.delete(item.id);
+        else tempBreadIds.add(item.id);
         renderDietaryModalOptions();
       });
       modalBreadList.appendChild(row);
     });
+
+    const otherBreadRow = document.createElement("div");
+    otherBreadRow.className = `bread-option-row ${tempOtherBread ? "is-checked" : ""}`;
+    otherBreadRow.innerHTML = `
+      <div class="bread-opt-left">
+        <span class="check-square">${tempOtherBread ? checkSvg : ""}</span>
+        <div>
+          <div class="opt-title">Other</div>
+          <div class="opt-sub">Specify another bread or pastry preference</div>
+        </div>
+      </div>
+      <span class="bread-badge-tag">Custom</span>
+    `;
+    otherBreadRow.addEventListener("click", () => {
+      tempOtherBread = !tempOtherBread;
+      renderDietaryModalOptions();
+      if (tempOtherBread) otherBreadInput?.focus();
+    });
+    modalBreadList.appendChild(otherBreadRow);
+    if (otherBreadWrap) otherBreadWrap.hidden = !tempOtherBread;
   }
 
   function syncDietarySummaryUI() {
     const summaryAllergensWrap = document.getElementById("summaryAllergensWrap");
+    const summaryDietaryGoalsWrap = document.getElementById("summaryDietaryGoalsWrap");
     const summaryBreadPrefsWrap = document.getElementById("summaryBreadPrefsWrap");
     const summaryIngredientsWrap = document.getElementById("summaryIngredientsWrap");
 
-    // Allergens
+    // 1. Allergens Summary
     summaryAllergensWrap.innerHTML = "";
-    if (dietaryState.allergens.size === 0) {
+    if (dietaryState.allergens.length === 0) {
       summaryAllergensWrap.innerHTML = `<span class="empty-state-text">No allergens selected</span>`;
     } else {
-      dietaryState.allergens.forEach((id) => {
-        const found = allergenCatalog.find((a) => a.id === id);
-        if (!found) return;
+      dietaryState.allergens.forEach((label) => {
         const chip = document.createElement("span");
         chip.className = "allergen-chip";
         chip.innerHTML = `
@@ -328,55 +608,75 @@ document.addEventListener("DOMContentLoaded", () => {
             <line x1="12" y1="8" x2="12" y2="12"></line>
             <line x1="12" y1="16" x2="12.01" y2="16"></line>
           </svg>
-          <span>${found.label}</span>
+          <span>${label}</span>
         `;
         summaryAllergensWrap.appendChild(chip);
       });
     }
 
-    // Bread Preferences
-    summaryBreadPrefsWrap.innerHTML = "";
-    if (dietaryState.breads.size === 0) {
-      summaryBreadPrefsWrap.innerHTML = `<span class="empty-state-text">No bread preferences selected</span>`;
+    // 2. Dietary & Nutrition Goals Summary
+    summaryDietaryGoalsWrap.innerHTML = "";
+    if (dietaryState.goals.length === 0) {
+      summaryDietaryGoalsWrap.innerHTML = `<span class="empty-state-text">No dietary goals selected</span>`;
     } else {
-      dietaryState.breads.forEach((id) => {
-        const found = breadCatalog.find((b) => b.id === id);
-        if (!found) return;
+      dietaryState.goals.forEach((val) => {
+        const found = goalsCatalog.find(
+          (g) => g.id.toLowerCase() === val.toLowerCase() || g.label.toLowerCase() === val.toLowerCase()
+        );
         const pill = document.createElement("div");
         pill.className = "bread-pref-pill";
-        pill.textContent = found.label;
+        pill.textContent = found ? found.label : val;
+        summaryDietaryGoalsWrap.appendChild(pill);
+      });
+    }
+
+    // 3. Bread & Pastry Preferences Summary
+    summaryBreadPrefsWrap.innerHTML = "";
+    if (dietaryState.breads.length === 0) {
+      summaryBreadPrefsWrap.innerHTML = `<span class="empty-state-text">No bread preferences selected</span>`;
+    } else {
+      dietaryState.breads.forEach((label) => {
+        const pill = document.createElement("div");
+        pill.className = "bread-pref-pill";
+        pill.textContent = label;
         summaryBreadPrefsWrap.appendChild(pill);
       });
     }
 
-    // Ingredients
+    // 4. Ingredients to Avoid Summary
     summaryIngredientsWrap.innerHTML = "";
-    if (dietaryState.ingredients.size === 0) {
+    if (dietaryState.ingredients.length === 0) {
       summaryIngredientsWrap.innerHTML = `<span class="empty-state-text">No ingredients excluded</span>`;
     } else {
-      dietaryState.ingredients.forEach((id) => {
-        const found = ingredientCatalog.find((i) => i.id === id);
-        if (!found) return;
+      dietaryState.ingredients.forEach((label) => {
         const tag = document.createElement("span");
         tag.className = "ingredient-chip";
-        tag.textContent = found.label;
+        tag.textContent = label;
         summaryIngredientsWrap.appendChild(tag);
       });
     }
-
-    // Nutritional Goals
-    document.getElementById("summarySugarLimit").textContent = dietaryState.sugarLimit;
-    document.getElementById("summaryFiberGoal").textContent = dietaryState.fiberGoal;
-    document.getElementById("summaryPrimaryStyle").textContent = dietaryState.primaryStyle;
   }
 
   function openDietaryModal() {
-    tempAllergens = new Set(dietaryState.allergens);
-    tempIngredients = new Set(dietaryState.ingredients);
-    tempBreads = new Set(dietaryState.breads);
-    selectSugarLimit.value = dietaryState.sugarLimit;
-    selectFiberGoal.value = dietaryState.fiberGoal;
-    selectPrimaryStyle.value = dietaryState.primaryStyle;
+    const aPart = partitionSavedValues(dietaryState.allergens, allergenCatalog);
+    tempAllergenIds = aPart.matchedIds;
+    tempOtherAllergen = aPart.customItems.length > 0;
+    if (otherAllergenInput) otherAllergenInput.value = aPart.customItems.join(", ");
+
+    const gPart = partitionSavedValues(dietaryState.goals, goalsCatalog);
+    tempGoalIds = gPart.matchedIds;
+    tempOtherGoal = gPart.customItems.length > 0;
+    if (otherGoalInput) otherGoalInput.value = gPart.customItems.join(", ");
+
+    const iPart = partitionSavedValues(dietaryState.ingredients, ingredientCatalog);
+    tempIngredientIds = iPart.matchedIds;
+    tempOtherIngredient = iPart.customItems.length > 0;
+    if (otherIngredientInput) otherIngredientInput.value = iPart.customItems.join(", ");
+
+    const bPart = partitionSavedValues(dietaryState.breads, breadCatalog);
+    tempBreadIds = bPart.matchedIds;
+    tempOtherBread = bPart.customItems.length > 0;
+    if (otherBreadInput) otherBreadInput.value = bPart.customItems.join(", ");
 
     renderDietaryModalOptions();
     dietaryPrefsModal.classList.add("is-visible");
@@ -388,24 +688,57 @@ document.addEventListener("DOMContentLoaded", () => {
     dietaryPrefsModal.setAttribute("aria-hidden", "true");
   }
 
-  document.getElementById("openDietaryModalBtn").addEventListener("click", openDietaryModal);
-  document.getElementById("closeDietaryModalBtn").addEventListener("click", closeDietaryModal);
-  document.getElementById("cancelDietaryModalBtn").addEventListener("click", closeDietaryModal);
-  dietaryPrefsModal.addEventListener("click", (e) => {
+  document.getElementById("openDietaryModalBtn")?.addEventListener("click", openDietaryModal);
+  document.getElementById("closeDietaryModalBtn")?.addEventListener("click", closeDietaryModal);
+  document.getElementById("cancelDietaryModalBtn")?.addEventListener("click", closeDietaryModal);
+  dietaryPrefsModal?.addEventListener("click", (e) => {
     if (e.target === dietaryPrefsModal) closeDietaryModal();
   });
 
-  document.getElementById("saveDietaryPrefsBtn").addEventListener("click", () => {
-    dietaryState.allergens = new Set(tempAllergens);
-    dietaryState.ingredients = new Set(tempIngredients);
-    dietaryState.breads = new Set(tempBreads);
-    dietaryState.sugarLimit = selectSugarLimit.value;
-    dietaryState.fiberGoal = selectFiberGoal.value;
-    dietaryState.primaryStyle = selectPrimaryStyle.value;
+  document.getElementById("saveDietaryPrefsBtn")?.addEventListener("click", async () => {
+    const allergens = [
+      ...[...tempAllergenIds].map((id) => allergenCatalog.find((a) => a.id === id)?.label).filter(Boolean),
+      ...(tempOtherAllergen ? parseCustomText(otherAllergenInput?.value) : [])
+    ];
 
-    syncDietarySummaryUI();
-    closeDietaryModal();
-    showToast("Dietary preferences updated.");
+    const dietaryGoals = [
+      ...[...tempGoalIds],
+      ...(tempOtherGoal ? parseCustomText(otherGoalInput?.value) : [])
+    ];
+
+    const avoidedIngredients = [
+      ...[...tempIngredientIds].map((id) => ingredientCatalog.find((i) => i.id === id)?.label).filter(Boolean),
+      ...(tempOtherIngredient ? parseCustomText(otherIngredientInput?.value) : [])
+    ];
+
+    const breadPreferences = [
+      ...[...tempBreadIds].map((id) => breadCatalog.find((b) => b.id === id)?.label).filter(Boolean),
+      ...(tempOtherBread ? parseCustomText(otherBreadInput?.value) : [])
+    ];
+
+    try {
+      await apiRequest("/api/user/preferences", {
+        method: "POST",
+        body: JSON.stringify({
+          allergens,
+          dietary_goals: dietaryGoals,
+          avoided_ingredients: avoidedIngredients,
+          bread_preferences: breadPreferences,
+          onboarding_completed: true
+        })
+      });
+
+      dietaryState.allergens = allergens;
+      dietaryState.goals = dietaryGoals;
+      dietaryState.ingredients = avoidedIngredients;
+      dietaryState.breads = breadPreferences;
+
+      syncDietarySummaryUI();
+      closeDietaryModal();
+      showToast("Dietary preferences updated.");
+    } catch (err) {
+      showToast(err.message || "Unable to save dietary preferences.");
+    }
   });
 
   // ================= VIEW 3: CHANGE PASSWORD FORM =================
@@ -414,12 +747,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const newPwdInput = document.getElementById("newPwdInput");
   const pwdFormFeedback = document.getElementById("pwdFormFeedback");
 
-  changePasswordForm.addEventListener("submit", (e) => {
+  changePasswordForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
     pwdFormFeedback.classList.remove("is-visible");
 
-    const curVal = currentPwdInput.value.trim();
-    const newVal = newPwdInput.value.trim();
+    const curVal = currentPwdInput.value;
+    const newVal = newPwdInput.value;
 
     if (newVal.length < 8) {
       pwdFormFeedback.textContent = "New password must be at least 8 characters long.";
@@ -433,9 +766,23 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    currentPwdInput.value = "";
-    newPwdInput.value = "";
-    showToast("Password updated successfully.");
+    try {
+      await apiRequest("/api/user/password", {
+        method: "PUT",
+        skipAuthRedirect: true,
+        body: JSON.stringify({
+          current_password: curVal,
+          new_password: newVal
+        })
+      });
+
+      currentPwdInput.value = "";
+      newPwdInput.value = "";
+      showToast("Password updated successfully.");
+    } catch (err) {
+      pwdFormFeedback.textContent = err.message || "Unable to update password.";
+      pwdFormFeedback.classList.add("is-visible");
+    }
   });
 
   // ================= MODAL 3: DELETE ACCOUNT =================
@@ -457,28 +804,42 @@ document.addEventListener("DOMContentLoaded", () => {
     deletePasswordError.classList.remove("is-visible");
   }
 
-  document.getElementById("openDeleteModalBtn").addEventListener("click", openDeleteModal);
-  document.getElementById("closeDeleteModalBtn").addEventListener("click", closeDeleteModal);
-  document.getElementById("cancelDeleteModalBtn").addEventListener("click", closeDeleteModal);
-  deleteAccountModal.addEventListener("click", (e) => {
+  document.getElementById("openDeleteModalBtn")?.addEventListener("click", openDeleteModal);
+  document.getElementById("closeDeleteModalBtn")?.addEventListener("click", closeDeleteModal);
+  document.getElementById("cancelDeleteModalBtn")?.addEventListener("click", closeDeleteModal);
+  deleteAccountModal?.addEventListener("click", (e) => {
     if (e.target === deleteAccountModal) closeDeleteModal();
   });
 
-  deletePasswordInput.addEventListener("input", () => {
+  deletePasswordInput?.addEventListener("input", () => {
     if (deletePasswordInput.value.trim().length > 0) {
       deletePasswordError.classList.remove("is-visible");
     }
   });
 
-  document.getElementById("deleteAccountForm").addEventListener("submit", (e) => {
+  document.getElementById("deleteAccountForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!deletePasswordInput.value.trim()) {
+    const pwd = deletePasswordInput.value.trim();
+    if (!pwd) {
       deletePasswordError.classList.add("is-visible");
       deletePasswordInput.focus();
       return;
     }
-    closeDeleteModal();
-    showToast("Identity verified. Account deletion request submitted.");
+
+    try {
+      await apiRequest("/api/user/account", {
+        method: "DELETE",
+        skipAuthRedirect: true,
+        body: JSON.stringify({ password: pwd })
+      });
+
+      closeDeleteModal();
+      showToast("Account deactivated. Redirecting...");
+      setTimeout(() => window.location.replace("login.html"), 900);
+    } catch (err) {
+      deletePasswordError.textContent = err.message || "Incorrect password.";
+      deletePasswordError.classList.add("is-visible");
+    }
   });
 
   // Shared Password Visibility Toggle Buttons
@@ -494,25 +855,15 @@ document.addEventListener("DOMContentLoaded", () => {
   // Escape Key Closes Any Active Modal
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
-      if (editInfoModal.classList.contains("is-visible")) closeEditModal();
-      if (dietaryPrefsModal.classList.contains("is-visible")) closeDietaryModal();
-      if (deleteAccountModal.classList.contains("is-visible")) closeDeleteModal();
+      if (editInfoModal?.classList.contains("is-visible")) closeEditModal();
+      if (dietaryPrefsModal?.classList.contains("is-visible")) closeDietaryModal();
+      if (deleteAccountModal?.classList.contains("is-visible")) closeDeleteModal();
     }
   });
 
-  // Top Nav & Logout Feedback
-  document.querySelectorAll(".nav-link").forEach((link) => {
-    link.addEventListener("click", (e) => {
-      e.preventDefault();
-      showToast(`Navigating to ${link.getAttribute("data-nav")}`);
-    });
-  });
-
-  
- // ==========================================
+  // ==========================================
   // LOGOUT
   // ==========================================
-
   const logoutBtn =
     document.getElementById("logoutBtn") ||
     document.querySelector(".logout-item");
@@ -523,8 +874,9 @@ document.addEventListener("DOMContentLoaded", () => {
       logoutBtn.style.pointerEvents = "none";
 
       try {
-        await apiRequest("/api/auth/logout", {
+        await apiRequest("/api/auth/user/logout", {
           method: "POST",
+          skipAuthRedirect: true,
           body: JSON.stringify({})
         });
       } catch (error) {
@@ -535,7 +887,46 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Initialize Clean UI
+  // ================= LOAD PROFILE & PREFERENCES FROM BACKEND =================
   syncPersonalUI();
   syncDietarySummaryUI();
+
+  try {
+    const [dashData, prefData] = await Promise.all([
+      apiRequest("/api/user/dashboard"),
+      apiRequest("/api/user/preferences").catch(() => null)
+    ]);
+
+    if (dashData?.user) {
+      const u = dashData.user;
+      profileState.firstName = u.first_name || "";
+      profileState.lastName = u.last_name || "";
+      profileState.email = u.email || "";
+      profileState.birthdate = u.birthdate || "";
+      profileState.username = u.username || "";
+      profileState.profileImageUrl = u.profile_image_url || "";
+      if (u.id != null) {
+        const initials = `${(profileState.firstName[0] || "M").toUpperCase()}${(profileState.lastName[0] || "B").toUpperCase()}`;
+        profileState.userId = `${initials}-${String(u.id).padStart(4, "0")}`;
+      }
+      if (u.joined_date) {
+        profileState.joinedDate = u.joined_date;
+      }
+    }
+
+    if (prefData?.options) {
+      mergeDbOptions(prefData.options);
+    }
+
+    const prefs = prefData?.preferences || dashData?.preferences || {};
+    dietaryState.allergens = Array.isArray(prefs.allergens) ? prefs.allergens : [];
+    dietaryState.goals = Array.isArray(prefs.dietary_goals) ? prefs.dietary_goals : [];
+    dietaryState.ingredients = Array.isArray(prefs.avoided_ingredients) ? prefs.avoided_ingredients : [];
+    dietaryState.breads = Array.isArray(prefs.bread_preferences) ? prefs.bread_preferences : [];
+
+    syncPersonalUI();
+    syncDietarySummaryUI();
+  } catch (err) {
+    console.error("Failed to load profile data:", err);
+  }
 });

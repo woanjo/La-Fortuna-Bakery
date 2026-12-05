@@ -123,8 +123,12 @@ function syncModalOffset() {
     modal.style.setProperty('--nav-offset', `${offset}px`);
 }
 
-async function apiRequest(path) {
-    const res = await fetch(API + path, { credentials: 'include', cache: 'no-store' });
+async function apiRequest(path, options = {}) {
+    const res = await fetch(API + path, {
+        credentials: 'include',
+        cache: 'no-store',
+        ...options
+    });
     if (res.status === 401) {
         location.replace('login.html');
         throw new Error('Login required');
@@ -146,7 +150,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         const [prodResult, dashData] = await Promise.all([
             apiRequest('/api/products'),
-            apiRequest('/api/auth/user/dashboard').catch(() => null)
+            apiRequest('/api/user/dashboard').catch(() => null)
         ]);
 
         if (dashData?.user) {
@@ -274,18 +278,41 @@ function toggleCompare(id) {
     renderCollection();
 }
 
-function toggleFavorite(id) {
+async function toggleFavorite(id) {
     const key = String(id);
     const index = favorites.indexOf(key);
-    if (index > -1) {
+    const wasFavorited = index > -1;
+
+    if (wasFavorited) {
         favorites.splice(index, 1);
     } else {
         favorites.push(key);
     }
     renderCollection();
-    if (isComparisonOpen) {
-        renderComparisonTable();
+    if (isComparisonOpen) renderComparisonTable();
+    syncModalFavButton(key);
+
+    try {
+        const data = await apiRequest('/api/user/favorites/toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: Number(key) || key })
+        });
+
+        if (typeof data.favorited === 'boolean') {
+            const currentIdx = favorites.indexOf(key);
+            if (data.favorited && currentIdx === -1) favorites.push(key);
+            if (!data.favorited && currentIdx > -1) favorites.splice(currentIdx, 1);
+        }
+    } catch (err) {
+        console.error('Failed to update favorite:', err);
+        const rollbackIdx = favorites.indexOf(key);
+        if (wasFavorited && rollbackIdx === -1) favorites.push(key);
+        if (!wasFavorited && rollbackIdx > -1) favorites.splice(rollbackIdx, 1);
     }
+
+    renderCollection();
+    if (isComparisonOpen) renderComparisonTable();
     syncModalFavButton(key);
 }
 

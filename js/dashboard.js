@@ -32,8 +32,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     } catch {}
   };
 
-  async function request(path) {
-    const r = await fetch(API + path, { credentials: 'include', cache: 'no-store' });
+  async function request(path, options = {}) {
+    const r = await fetch(API + path, {
+      credentials: 'include',
+      cache: 'no-store',
+      ...options
+    });
     if (r.status === 401) {
       location.replace('login.html');
       throw Error('Login required');
@@ -44,6 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let breads = [];
   let favorites = new Set();
+  let currentModalProductId = null;
   let opener;
 
   const GOAL_LABELS = {
@@ -65,9 +70,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     modal.style.setProperty('--nav-offset', `${offset}px`);
   }
 
+  function syncModalFavoriteUI(productId) {
+    const favBtn = $('favBtn');
+    if (!favBtn) return;
+    const isFav = favorites.has(Number(productId));
+    favBtn.disabled = false;
+    favBtn.setAttribute('aria-pressed', String(isFav));
+    const favIcon = $('favIcon');
+    if (favIcon) favIcon.textContent = isFav ? '♥' : '♡';
+    text('favText', isFav ? 'Saved in Favorites' : 'Add to Favorites');
+  }
+
   function closeModal() {
     modal.hidden = true;
     document.body.classList.remove('is-locked');
+    currentModalProductId = null;
     opener?.focus();
   }
 
@@ -83,6 +100,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (e.key === 'Escape' && !modal.hidden) closeModal();
   });
 
+  const favBtn = $('favBtn');
+  if (favBtn) {
+    favBtn.addEventListener('click', async () => {
+      if (currentModalProductId == null) return;
+      const productId = Number(currentModalProductId);
+      const wasFav = favorites.has(productId);
+
+      // Optimistic UI update
+      if (wasFav) {
+        favorites.delete(productId);
+      } else {
+        favorites.add(productId);
+      }
+      syncModalFavoriteUI(productId);
+      text('statFavorites', `${favorites.size} saved favorites`);
+      favBtn.disabled = true;
+
+      try {
+        const res = await request('/api/user/favorites/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: productId })
+        });
+
+        if (Array.isArray(res.favorite_ids)) {
+          favorites = new Set(res.favorite_ids.map(Number));
+        } else if (typeof res.favorited === 'boolean') {
+          if (res.favorited) favorites.add(productId);
+          else favorites.delete(productId);
+        }
+      } catch (err) {
+        console.error('Failed to toggle favorite:', err);
+        if (wasFav) favorites.add(productId);
+        else favorites.delete(productId);
+      } finally {
+        syncModalFavoriteUI(productId);
+        text('statFavorites', `${favorites.size} saved favorites`);
+      }
+    });
+  }
+
   grid.addEventListener('click', e => {
     const btn = e.target.closest('[data-id]');
     if (!btn) return;
@@ -90,6 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!p) return;
 
     opener = btn;
+    currentModalProductId = Number(p.id);
     $('mImg').style.backgroundImage = '';
     image($('mImg'), p);
     text('mCat', p.cat);
@@ -110,8 +169,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     text('mIng', list(p.ingredients));
     text('mAll', list(p.allergens) + '. Cross-contact: ' + (p.cross || 'Not recorded'));
-    $('favBtn').disabled = true;
-    text('favText', favorites.has(p.id) ? 'Saved favorite' : 'Favorites editing coming next');
+    syncModalFavoriteUI(p.id);
 
     syncModalOffset();
     modal.hidden = false;
@@ -135,7 +193,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   grid.textContent = 'Loading dashboard…';
   try {
     const [dashData, prodResult, prefMeta] = await Promise.all([
-      request('/api/auth/user/dashboard'),
+      request('/api/user/dashboard'),
       request('/api/products'),
       request('/api/user/preferences').catch(() => null)
     ]);
@@ -160,7 +218,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     text('firstName', user.first_name);
     text('userName', `${user.first_name} ${user.last_name}`);
     text('avatar', `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`);
-    favorites = new Set(dashData.favorite_ids || []);
+    favorites = new Set((dashData.favorite_ids || []).map(Number));
 
     renderTags('prefAllergenTags', allergens, 'tag-red');
     renderTags('prefAvoidedTags', avoided, 'tag-grey');
