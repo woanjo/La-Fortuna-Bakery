@@ -1,4 +1,4 @@
-﻿import re
+import re
 
 
 def normalize(value):
@@ -80,6 +80,55 @@ def matches_restrictions(product, preferences):
     return True
 
 
+WORD_ALIASES = {
+    "breads": "bread",
+    "pastries": "pastry",
+    "products": "product",
+    "options": "option",
+    "treats": "treat",
+    "fillings": "filling",
+    "beans": "bean",
+    "peanuts": "peanut",
+    "filled": "filling",
+    "rolls": "roll",
+    "cakes": "cake",
+    "cookies": "cookie",
+    "recommendations": "recommend",
+    "recommendation": "recommend",
+    "selling": "sell",
+    "sells": "sell",
+    "cheesy": "cheese",
+}
+
+STOP_WORDS = {
+    "a", "an", "the", "i", "me", "my",
+    "want", "some", "please", "can", "could",
+    "you", "your", "recommend", "something",
+    "what", "which", "is", "are", "with",
+    "do", "does", "have", "sell", "show",
+    "give", "find", "for", "of", "to",
+    "and", "any", "would", "like", "try",
+    "suggest", "available", "there", "in",
+    "from", "about", "tell", "looking",
+}
+
+GENERAL_TERMS = {
+    "bread", "bakery", "product", "option",
+    "food", "catalog", "menu",
+}
+
+
+def search_tokens(value):
+    return {
+        WORD_ALIASES.get(word, word)
+        for word in tokenize(value)
+    }
+
+
+def query_features(query):
+    return search_tokens(query) - STOP_WORDS - GENERAL_TERMS
+
+
 def recommend_products(
     products,
     preferences=None,
@@ -97,13 +146,7 @@ def recommend_products(
         )
     }
 
-    query_words = tokenize(query) - {
-        "a", "an", "the", "i", "me", "my",
-        "want", "some", "please", "can",
-        "you", "recommend", "something",
-        "bread", "what", "is", "with",
-    }
-
+    requested_features = query_features(query)
     results = []
 
     for product in products:
@@ -113,23 +156,38 @@ def recommend_products(
         if not matches_restrictions(product, preferences):
             continue
 
+        product_words = search_tokens(
+            product_search_text(product)
+        )
+
+        matched_words = requested_features & product_words
+
+        # Specific requests must match all requested features.
+        # Unrelated products must not enter the candidate list.
+        if requested_features:
+            if not requested_features.issubset(product_words):
+                continue
+
         score = 0
         reasons = []
+
+        if matched_words:
+            score += len(matched_words) * 10
+            reasons.append(
+                "Matches your requested product features"
+            )
+
+        name_words = search_tokens(product.get("name"))
+        name_matches = requested_features & name_words
+
+        if name_matches:
+            score += len(name_matches) * 5
 
         category = normalize(product.get("cat"))
 
         if category in preferred_categories:
             score += 5
             reasons.append("Matches your preferred category")
-
-        search_text = product_search_text(product)
-        matched_words = query_words & tokenize(search_text)
-
-        if matched_words:
-            score += len(matched_words) * 3
-            reasons.append(
-                "Matches your requested product features"
-            )
 
         if product.get("id") in favorite_ids:
             score += 2
