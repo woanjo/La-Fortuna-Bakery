@@ -77,7 +77,7 @@ function mapRecommendationToCard(p, isPersonalized) {
     chineseTag: p.chinese_name || p.chineseName || p.zh || "",
     image: resolveImage(p),
     price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : "Price not recorded",
-    yieldText: p.match_score != null ? `• ${p.match_score}% AI Match` : "",
+    yieldText: p.match_score != null ? `• ${p.match_score}% Match` : "",
     shortDesc: p.desc || "No description recorded.",
     fullDesc: p.desc || "No description recorded.",
     calories: kcalVal != null ? `${kcalVal} kcal` : "N/A",
@@ -173,7 +173,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!cardsGrid) return;
 
     if (BREADS.length === 0) {
-      cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">No matching breads found for your current dietary and allergen restrictions.</p>`;
+      cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">No matching bakeshop items found for your current dietary and allergen restrictions.</p>`;
       return;
     }
 
@@ -372,12 +372,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   const editPrefBtn = document.getElementById("editPrefBtn");
   if (editPrefBtn) {
     editPrefBtn.addEventListener("click", () => {
-      window.location.href = editPrefBtn.dataset.href || "profile_settings.html";
+      window.location.href = "profile_settings.html?tab=dietary";
     });
   }
 
   if (cardsGrid) {
-    cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">Calculating personalized AI bread matches...</p>`;
+    cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">Finding La Fortuna breads tailored for you...</p>`;
   }
 
   try {

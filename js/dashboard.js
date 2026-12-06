@@ -153,7 +153,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       text('mCat', p.cat);
       text('mName', p.name);
       text('mPrice', p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded');
-      text('mYield', p.match_score != null ? `• ${p.match_score}% AI Match` : '');
+      text('mYield', p.match_score != null ? `• ${p.match_score}% Match` : '');
       text('mDesc', p.desc);
       text('mKcal', number(p.kcal, 'kcal'));
       text('mSugar', number(p.sugar, 'g'));
@@ -202,7 +202,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  if (grid) grid.textContent = 'Loading personalized recommendations…';
+  if (grid) grid.textContent = 'Finding La Fortuna breads tailored for you…';
 
   try {
     const [dashData, recResult, prefMeta] = await Promise.all([
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (welcomeStats[2]) {
       welcomeStats[2].textContent =
         stats.excluded_count > 0
-          ? `${stats.excluded_count} breads filtered out for your safety`
+          ? `${stats.excluded_count} items excluded by your dietary filters`
           : isPersonalized
           ? `${totalSelected} dietary preferences active`
           : 'No dietary restrictions set';
@@ -277,8 +277,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const pill = document.querySelector('.rec_eyebrow .pill');
     if (pill) {
       pill.textContent = isPersonalized
-        ? `✓ Personalized (${recResult.algorithm || 'AI Content-Based'})`
-        : 'Showing full active catalog';
+        ? '✓ Tailored for your La Fortuna preferences'
+        : 'Showing full fresh bake catalog';
     }
     if (isPersonalized) {
       text('recTitle', 'Recommended Breads For You');
@@ -288,13 +288,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     text(
       'matchCount',
       isPersonalized
-        ? `${breads.length} personalized matches`
-        : `${breads.length} active products`
+        ? `${breads.length} personalized picks`
+        : `${breads.length} fresh products`
     );
 
     if (!breads.length) {
       grid.textContent =
-        'No breads match your current allergen and dietary restrictions. You can review your filters in Profile Settings.';
+        'No bakeshop items match your current allergen and dietary filters. You can review your preferences in Profile Settings.';
       return;
     }
 
@@ -303,7 +303,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const badgeLabel =
           isPersonalized && b.match_score != null
             ? `${b.match_score}% Match`
-            : b.verify || 'Unknown verification';
+            : b.verify || 'Verified';
         const reasonSnippet = b.primary_reason
           ? `<small style="display:block;color:#7a5600;font-weight:600;margin-bottom:8px;">✓ ${esc(b.primary_reason)}</small>`
           : '';
