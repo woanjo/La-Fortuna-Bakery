@@ -1,5 +1,6 @@
 import unittest
 from pathlib import Path
+from smtplib import SMTPAuthenticationError
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -170,7 +171,7 @@ class DeploymentTests(unittest.TestCase):
         with (
             patch("user_routes.User", SimpleNamespace(query=query, role=User.role, email=User.email)),
             patch("user_routes.db", SimpleNamespace(session=db_session, func=func)),
-            patch.dict("os.environ", config),
+            patch.dict("os.environ", config, clear=True),
             patch("user_routes.secrets.randbelow", return_value=123456),
             patch("user_routes.smtplib.SMTP") as smtp,
         ):
@@ -182,6 +183,7 @@ class DeploymentTests(unittest.TestCase):
             start = post("forgot-password", {"email": customer.email})
             self.assertEqual(start.status_code, 200)
             mail = smtp.return_value.__enter__.return_value
+            mail.login.assert_called_once_with(config["BREVO_SMTP_LOGIN"], config["BREVO_SMTP_KEY"])
             mail.starttls.assert_called_once()
             mail.send_message.assert_called_once()
             verified = post("verify-reset-code", {
@@ -193,3 +195,32 @@ class DeploymentTests(unittest.TestCase):
             })
             self.assertEqual(result.status_code, 200)
             db_session.commit.assert_called_once()
+
+    def test_brevo_errors_keep_only_diagnostic_categories_in_server_logs(self):
+        app = self.make_app(PRODUCTION)
+        app.register_blueprint(user_bp)
+        customer = SimpleNamespace(
+            is_active=True, email="customer@example.invalid", first_name="Test",
+        )
+        query = Mock()
+        query.filter.return_value.first.return_value = customer
+        with (
+            patch("user_routes.User", SimpleNamespace(query=query, role=User.role, email=User.email)),
+            patch("user_routes.db", SimpleNamespace(func=func)),
+            patch("user_routes._send_brevo_otp_email") as send,
+        ):
+            client = app.test_client()
+            marker = "synthetic private SMTP detail"
+            for error in (SMTPAuthenticationError(535, marker.encode()), TimeoutError(marker)):
+                with self.subTest(error_type=type(error).__name__):
+                    send.side_effect = error
+                    with self.assertLogs(app.logger, "ERROR") as logs:
+                        response = client.post("/api/user/forgot-password", headers={"Origin": ORIGIN},
+                                               json={"email": customer.email})
+                    self.assertEqual(response.status_code, 503)
+                    self.assertEqual(response.json, {
+                        "status": "error",
+                        "message": "Unable to send the verification code right now. Please try again.",
+                    })
+                    self.assertIn(type(error).__name__, logs.output[0])
+                    self.assertNotIn(marker, logs.output[0])

@@ -776,7 +776,7 @@
 
                 const catalogProducts = data.catalog_products || [];
                 if (catalogProducts.length > 0) {
-                    addMessage("These products are listed in our catalog. Confirm current stock and any dietary concerns with the bakery.");
+                    addMessage(data.reply.split("\n", 1)[0]);
                     catalogProducts.forEach(product => addProduct({ product }));
                 } else if (recommendations.length > 0) {
                     addMessage(

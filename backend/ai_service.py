@@ -31,10 +31,12 @@ class AIService:
             )
 
         intent, query = classify_catalog_query(message)
+        features = query_features(query)
         # Establish catalog relevance before reading or applying saved preferences.
         matches = []
-        if intent != "search" or query_features(query):
+        if intent != "search" or features:
             matches = recommend_products(products, query=query)
+        specific_recommendation = intent == "recommendation" and bool(features)
 
         # Only the original message may match the external allowlist.
         provider_allowed = self.provider is not None and build_public_request(message) is not None
@@ -61,6 +63,11 @@ class AIService:
             return self.catalog_response(matches)
 
         if preferences.get("allergens"):
+            if specific_recommendation:
+                return self.catalog_response(matches, introduction=(
+                    "I can't assess allergy suitability. These are matching catalog listings only. "
+                    "Confirm ingredients and cross-contact with the bakery before choosing."
+                ))
             return {
                 "status": "success",
                 "mode": "safety",
@@ -82,6 +89,11 @@ class AIService:
                 limit=3,
             )
         if not recommendations:
+            if specific_recommendation:
+                return self.catalog_response(matches, introduction=(
+                    "No matching recommendations based on your saved preferences. "
+                    "These catalog listings may contain ingredients you avoid."
+                ))
             return {
                 "status": "success",
                 "mode": "fallback",
@@ -160,10 +172,10 @@ class AIService:
         }
 
     @staticmethod
-    def catalog_response(matches):
+    def catalog_response(matches, *, introduction=None):
         reply = "No matching products are currently available in our catalog."
         if matches:
-            reply = AIService.build_reply(matches, include_ingredients=True)
+            reply = AIService.build_reply(matches, include_ingredients=True, introduction=introduction)
         return {
             "status": "success",
             "mode": "catalog",
@@ -196,14 +208,15 @@ class AIService:
         return validated[:3]
 
     @staticmethod
-    def build_reply(recommendations, *, include_ingredients=False):
-        if include_ingredients:
-            lines = [
+    def build_reply(recommendations, *, include_ingredients=False, introduction=None):
+        if introduction is None:
+            introduction = (
                 "These products are listed in the La Fortuna Bakeshop catalog. "
                 "Confirm current stock and any dietary concerns with the bakery."
-            ]
-        else:
-            lines = ["Here are some options from the current La Fortuna Bakeshop catalog:"]
+                if include_ingredients else
+                "Here are some options from the current La Fortuna Bakeshop catalog:"
+            )
+        lines = [introduction]
 
         for item in recommendations:
             product = item["product"]
