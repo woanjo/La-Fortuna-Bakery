@@ -27,7 +27,7 @@ All clients load `js/api_config.js`. Its default (`configuredOrigin = null`) use
 | `SESSION_COOKIE_SAMESITE` | Defaults to `Lax`. Production cookies are `Secure`, `HttpOnly`, and host-only. `None` requires production HTTPS and browsers may still block third-party cookies. |
 | `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`, `BREVO_SENDER_EMAIL` | Keep the existing Brevo setup. The teammate managing Brevo will verify the dedicated Gmail sender and supply backend credentials. `BREVO_SMTP_HOST`, `BREVO_SMTP_PORT`, and `BREVO_SENDER_NAME` retain their defaults. |
 | `AI_EXTERNAL_ENABLED` | Defaults to `false`. Keep it disabled for the first release. Local recommendations need no Cloudflare credentials. |
-| `AI_GLOBAL_DAILY_LIMIT` | La Fortuna's application cap defaults to 200 external inference attempts per Manila day. Check the Cloudflare account's allowance separately. Use the same value across all backend instances. Set it to `0` to pause external AI. Invalid values also pause external AI. |
+| `AI_GLOBAL_DAILY_LIMIT` | La Fortuna's application cap defaults to 100 external inference attempts per Manila day. Set `AI_GLOBAL_DAILY_LIMIT=100` on every deployment instance. Check the Cloudflare account's allowance separately. Set it to `0` to pause external AI. Invalid values also pause external AI. |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Supply these through backend secrets only for authorized inference. |
 | `CLOUDFLARE_AI_MODEL` | Defaults to `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. Overrides must support chat and JSON Schema output on Workers AI. |
 | `CLOUDFLARE_AI_CONNECT_TIMEOUT`, `CLOUDFLARE_AI_RESPONSE_TIMEOUT` | Defaults are 2 and 6 seconds. The maximums are 3 and 8 seconds, respectively. The response timeout measures socket inactivity. |

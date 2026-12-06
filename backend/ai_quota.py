@@ -6,7 +6,7 @@ from extensions import db
 
 
 CUSTOMER_DAILY_LIMIT = 20
-DEFAULT_GLOBAL_DAILY_LIMIT = 200
+DEFAULT_GLOBAL_DAILY_LIMIT = 100
 QUOTA_TIMEZONE = "Asia/Manila"
 
 global_daily_usage = db.Table(
