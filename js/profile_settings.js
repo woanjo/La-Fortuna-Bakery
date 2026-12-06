@@ -165,8 +165,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // ================= SYNC PERSONAL INFO UI =================
-  const navDisplayName = document.getElementById("navDisplayName");
-  const navAvatarInitials = document.getElementById("navAvatarInitials");
+  const navDisplayName = document.getElementById("userName");
+  const navAvatarInitials = document.getElementById("avatar");
   const heroDisplayName = document.getElementById("heroDisplayName");
   const heroAvatarInitials = document.getElementById("heroAvatarInitials");
   const heroJoinedText = document.getElementById("heroJoinedText");
