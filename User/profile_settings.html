@@ -91,7 +91,7 @@
   </section>
 
   <!-- Hidden File Input for Portrait Upload -->
-  <input type="file" id="portraitFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+  <input type="file" id="portraitFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
 
   <!-- 4. LEFT-ALIGNED MAIN WORKSPACE -->
   <main class="main-container">
@@ -197,7 +197,9 @@
             <div class="monogram-box">
               <span class="monogram-letters" id="cardMonogram">--</span>
               <span class="monogram-year">2026</span>
+              <img id="cardAvatarImg" src="" alt="Profile Portrait" hidden />
             </div>
+            
             <button type="button" class="monogram-cam-badge" id="cardCamTrigger" title="Upload Portrait" aria-label="Upload Portrait">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>

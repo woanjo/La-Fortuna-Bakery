@@ -179,6 +179,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const tileBirthdate = document.getElementById("tileBirthdate");
   const heroAvatarImg = document.getElementById("heroAvatarImg");
   const navAvatarImg = document.getElementById("navAvatarImg");
+  const cardAvatarImg = document.getElementById("cardAvatarImg");
+  const cardMonogramYear = document.getElementById("cardMonogramYear");
 
   function syncPersonalUI() {
     const hasName = profileState.firstName || profileState.lastName;
@@ -218,29 +220,32 @@ document.addEventListener("DOMContentLoaded", async () => {
       heroJoinedText.textContent = `Joined since ${profileState.joinedDate}`;
     }
 
-    if (profileState.profileImageUrl && heroAvatarImg && navAvatarImg) {
+    if (profileState.profileImageUrl) {
+    if (heroAvatarImg) {
       heroAvatarImg.src = profileState.profileImageUrl;
       heroAvatarImg.hidden = false;
-      if (heroAvatarInitials) heroAvatarInitials.hidden = true;
+    }
+    if (heroAvatarInitials) heroAvatarInitials.hidden = true;
 
+    if (navAvatarImg) {
       navAvatarImg.src = profileState.profileImageUrl;
       navAvatarImg.hidden = false;
-      if (navAvatarInitials) navAvatarInitials.hidden = true;
-
-      if (profileState.profileImageUrl && heroAvatarImg && navAvatarImg) {
-      heroAvatarImg.src = profileState.profileImageUrl;
-      heroAvatarImg.hidden = false;
-      if (heroAvatarInitials) heroAvatarInitials.hidden = true;
-
-      navAvatarImg.src = profileState.profileImageUrl;
-      navAvatarImg.hidden = false;
-      if (navAvatarInitials) navAvatarInitials.hidden = true;
-
-      if (portraitStatusLabel && portraitStatusLabel.textContent === "No portrait uploaded") {
-        portraitStatusLabel.textContent = "Portrait uploaded";
-      }
     }
+    if (navAvatarInitials) navAvatarInitials.hidden = true;
+
+    if (cardAvatarImg) {
+      cardAvatarImg.src = profileState.profileImageUrl;
+      cardAvatarImg.hidden = false;
     }
+    if (cardMonogram) cardMonogram.hidden = true;
+    if (cardMonogramYear) cardMonogramYear.hidden = true;
+
+    if (portraitStatusLabel && portraitStatusLabel.textContent === "No portrait uploaded") {
+      portraitStatusLabel.textContent = "Portrait uploaded";
+    }
+  }
+      
+    
   }
 
   // ================= PORTRAIT UPLOAD =================
@@ -258,36 +263,77 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
 
   if (portraitFileInput) {
-    portraitFileInput.addEventListener("change", (e) => {
+    portraitFileInput.addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
 
-      const validTypes = ["image/jpeg", "image/png", "image/webp"];
-      if (!validTypes.includes(file.type)) {
-        showToast("Please select a valid JPG, PNG, or WebP image.");
+      const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+      const validExt = /\.(jpe?g|png|webp)$/i.test(file.name);
+      if (!validTypes.includes(file.type) && !validExt) {
+        showToast("Please select a valid JPG, JPEG, PNG, or WebP image.");
+        portraitFileInput.value = "";
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const src = ev.target.result;
-        if (heroAvatarImg) {
-          heroAvatarImg.src = src;
-          heroAvatarImg.hidden = false;
-        }
-        if (heroAvatarInitials) heroAvatarInitials.hidden = true;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("Image must be smaller than 5MB.");
+        portraitFileInput.value = "";
+        return;
+      }
 
-        if (navAvatarImg) {
-          navAvatarImg.src = src;
-          navAvatarImg.hidden = false;
-        }
-        if (navAvatarInitials) navAvatarInitials.hidden = true;
+      const compressImage = (imgFile) =>
+        new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const size = 256;
+              const canvas = document.createElement("canvas");
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext("2d");
 
-        if (portraitStatusLabel) portraitStatusLabel.textContent = file.name;
-        showToast("Portrait preview updated.");
-      };
-      reader.readAsDataURL(file);
-      portraitFileInput.value = "";
+              const minSide = Math.min(img.width, img.height);
+              const sx = (img.width - minSide) / 2;
+              const sy = (img.height - minSide) / 2;
+              ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+              resolve(canvas.toDataURL("image/jpeg", 0.82));
+            };
+            img.onerror = reject;
+            img.src = ev.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(imgFile);
+        });
+
+      try {
+        if (portraitStatusLabel) portraitStatusLabel.textContent = "Uploading...";
+        const dataUrl = await compressImage(file);
+
+        const res = await apiRequest("/api/user/profile", {
+          method: "PUT",
+          body: JSON.stringify({
+            first_name: profileState.firstName,
+            last_name: profileState.lastName,
+            birthdate: profileState.birthdate,
+            email: profileState.email,
+            profile_image_url: dataUrl
+          })
+        });
+
+        profileState.profileImageUrl = res?.user?.profile_image_url || dataUrl;
+        syncPersonalUI();
+
+        if (portraitStatusLabel) portraitStatusLabel.textContent = "Portrait uploaded";
+        showToast("Portrait saved to your profile.");
+      } catch (error) {
+        console.error("Failed to upload portrait:", error);
+        if (portraitStatusLabel) portraitStatusLabel.textContent = "Upload failed";
+        showToast(error.message || "Failed to upload portrait.");
+      } finally {
+        portraitFileInput.value = "";
+      }
     });
   }
 
