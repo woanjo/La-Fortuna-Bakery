@@ -228,8 +228,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     text('firstName', user.first_name);
-    text('userName', `${user.first_name} ${user.last_name}`);
-    text('avatar', `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`);
+    applyNavUser(user);
     favorites = new Set((dashData.favorite_ids || []).map(Number));
 
     renderTags('prefAllergenTags', allergens, 'tag-red');
