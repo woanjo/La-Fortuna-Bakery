@@ -332,4 +332,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (grid) grid.textContent = 'Unable to load dashboard. Check Flask and refresh.';
     console.error(e);
   }
+
+  function applyNavUser(user) {
+  if (!user) return;
+  const fullName = `${user.first_name || ""} ${user.last_name || ""}`.trim();
+  const initials = `${(user.first_name?.[0] || "").toUpperCase()}${(user.last_name?.[0] || "").toUpperCase()}` || "--";
+
+  const userNameEl = document.getElementById("userName");
+  const avatarEl = document.getElementById("avatar");
+  const navAvatarImg = document.getElementById("navAvatarImg");
+
+  if (userNameEl && fullName) userNameEl.textContent = fullName;
+  if (avatarEl) avatarEl.textContent = initials;
+
+  if (user.profile_image_url && navAvatarImg) {
+    navAvatarImg.src = user.profile_image_url;
+    navAvatarImg.hidden = false;
+    if (avatarEl) avatarEl.hidden = true;
+  } else if (navAvatarImg) {
+    navAvatarImg.hidden = true;
+    if (avatarEl) avatarEl.hidden = false;
+  }
+}
 });
