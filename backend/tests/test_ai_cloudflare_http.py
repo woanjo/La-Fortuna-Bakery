@@ -92,7 +92,9 @@ class WorkersAIHTTPTests(unittest.TestCase):
                 for value in (TOKEN, ACCOUNT_ID, DEFAULT_MODEL):
                     self.assertNotIn(value, response.get_data(as_text=True))
                 if not enabled or not configured:
-                    self.assert_fallback(client)
+                    status, body = self.chat(client)
+                    self.assertEqual((status, body["mode"]), (200, "catalog"))
+                    self.assertEqual(body["catalog_products"][0]["id"], 1)
         self.connect.assert_not_called()
         self.reserve.assert_not_called()
 
@@ -219,7 +221,9 @@ class WorkersAIHTTPTests(unittest.TestCase):
         client = self.client(ENABLED)
         for preferences, favorites in [({"bread_preferences": ["Hopia"]}, []), ({}, [1])]:
             self.context.return_value = preferences, favorites
-            self.assert_fallback(client)
+            status, body = self.chat(client)
+            self.assertEqual((status, body["mode"]), (200, "catalog"))
+            self.assertEqual(body["catalog_products"][0]["id"], 1)
 
         self.context.return_value = {"allergens": ["Wheat"]}, []
         _, body = self.chat(client)

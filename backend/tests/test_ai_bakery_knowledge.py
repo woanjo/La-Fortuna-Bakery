@@ -66,14 +66,20 @@ class BakeryKnowledgeTests(unittest.TestCase):
         ):
             with self.subTest(message=message):
                 result = service.chat(message, products, reserve_attempt=reserve)
-                self.assertEqual(result["mode"], "fallback")
-                self.assertEqual([item["product"]["id"] for item in result["recommendations"]], [expected])
+                if message.startswith(("Gusto", "Ganahan")):
+                    self.assertEqual(result["mode"], "fallback")
+                    matched = [item["product"] for item in result["recommendations"]]
+                else:
+                    self.assertEqual(result["mode"], "catalog")
+                    self.assertEqual(result["recommendations"], [])
+                    matched = result["catalog_products"]
+                self.assertEqual([product["id"] for product in matched], [expected])
         transport.assert_not_called()
         reserve.assert_not_called()
 
     def test_local_query_preserves_favorites_and_allergy_behavior(self):
         service = AIService()
-        result = service.chat("Unsa inyong baligya?", PRODUCTS, favorite_ids=[2])
+        result = service.chat("Recommend bread", PRODUCTS, favorite_ids=[2])
         self.assertEqual(result["recommendations"][0]["product"]["id"], 2)
         result = service.chat("May hopia ba kayo?", PRODUCTS, preferences={"allergens": ["Wheat"]})
         self.assertEqual(result["mode"], "catalog")
@@ -123,11 +129,12 @@ class BakeryKnowledgeRouteTests(unittest.TestCase):
         self.transport.assert_not_called()
 
     def test_unrelated_and_private_text_remain_local(self):
-        for question in ("What is JavaScript?", "Naa ba moy hopia for customer@example.invalid?"):
+        for question, mode in (("What is JavaScript?", "scope"),
+                               ("Naa ba moy hopia for customer@example.invalid?", "catalog")):
             response = self.client.post("/api/ai/chat", json={"message": question})
-            self.assertEqual(response.json["mode"], "fallback")
+            self.assertEqual(response.json["mode"], mode)
             self.assertEqual(response.json["recommendations"], [])
-            self.assertIn("La Fortuna Bakeshop", response.json["reply"])
+            self.assertFalse(response.json.get("catalog_products"))
             self.assertNotIn("customer@example.invalid", response.json["reply"])
         self.reserve.assert_not_called()
         self.transport.assert_not_called()

@@ -112,6 +112,11 @@ GENERAL_CATALOG_QUESTIONS = (
     r"ano(?: ang|ng) (?:tinda|binebenta) ninyo",
 )
 
+GENERAL_RECOMMENDATION_QUESTIONS = (
+    r"what (?:bread |products )?do you (?:recommend|suggest)(?: for me)?",
+    r"what should i try",
+)
+
 LOCAL_CATALOG_PATTERNS = (
     r"naa(?: ba)? (?:moy|kay|mo ug|mo og|kamo'y) (.+)",
     r"naa bay (.+)",
@@ -119,6 +124,8 @@ LOCAL_CATALOG_PATTERNS = (
     r"may (.+) ba kayo",
     r"(?:anong|ano ang) (.+) na (?:tinda|available) ninyo",
     r"(?:do you carry|do you offer|what can you tell me about) (.+)",
+    r"(?:do you sell|do you have|have you got) (.+)",
+    r"(?:is|are) (.+) (?:available|in stock)(?: today| now)?",
     r"(?:what are the ingredients (?:of|in)|ingredients (?:of|in)|"
     r"unsa(?:y| ang) (?:mga )?ingredients sa|ano ang (?:mga )?sangkap ng) (.+)",
 )
@@ -146,11 +153,13 @@ LOCAL_CATALOG_WORDS = {
 }
 
 
-def local_catalog_query(message):
+def classify_catalog_query(message):
     question = message.casefold().replace("’", "'").strip(" ?!.")
     question = re.sub(r"\s+(?:po|palihog|please)$", "", question)
     if any(re.fullmatch(pattern, question) for pattern in GENERAL_CATALOG_QUESTIONS):
-        return "show bread"
+        return "catalog", "show bread"
+    if any(re.fullmatch(pattern, question) for pattern in GENERAL_RECOMMENDATION_QUESTIONS):
+        return "recommendation", "recommend bread"
 
     for verb, patterns in (("show", LOCAL_CATALOG_PATTERNS),
                            ("recommend", LOCAL_RECOMMENDATION_PATTERNS)):
@@ -158,8 +167,13 @@ def local_catalog_query(message):
             match = re.fullmatch(pattern, question)
             if match:
                 terms = (LOCAL_CATALOG_WORDS.get(word, word) for word in match[1].split())
-                return verb + " " + " ".join(terms)
-    return message
+                intent = "catalog" if verb == "show" else "recommendation"
+                return intent, verb + " " + " ".join(terms)
+    if re.match(r"^(show|list|display|tell me about|what products)\b", question):
+        return "catalog", message
+    if re.match(r"^(recommend|suggest)\b", question):
+        return "recommendation", message
+    return "search", message
 
 
 STOP_WORDS = {
