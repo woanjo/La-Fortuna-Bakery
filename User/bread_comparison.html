@@ -98,7 +98,7 @@
                 <div class="controls-top">
                     <div class="search-box">
                         <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                        <input type="text" id="searchInput" placeholder="Search bread or pastry name...">
+                        <input type="text" id="searchInput" placeholder="Search bread, cookie, or pastry...">
                     </div>
                     <div class="sort-box">
                         <label for="sortSelect">SORT BY:</label>
@@ -112,12 +112,14 @@
                 </div>
 
                 <div class="controls-bottom">
-                    <div class="category-pills">
-                        <button class="pill active" data-cat="all">All Breads</button>
-                        <button class="pill" data-cat="breads">Breads</button>
-                        <button class="pill" data-cat="hopia">Hopia</button>
-                        <button class="pill" data-cat="rice">Rice Cakes &amp; Glutinous</button>
-                        <button class="pill" data-cat="pastries">Pastries</button>
+                    <div class="category-pills" id="categoryPills">
+                        <button type="button" class="pill active" data-cat="all">All Products</button>
+                        <button type="button" class="pill" data-cat="Breads &amp; Loaves">Breads &amp; Loaves</button>
+                        <button type="button" class="pill" data-cat="Hopia &amp; Dice Hopia">Hopia &amp; Dice Hopia</button>
+                        <button type="button" class="pill" data-cat="Cookies &amp; Biscuits">Cookies &amp; Biscuits</button>
+                        <button type="button" class="pill" data-cat="Pastries &amp; Tarts">Pastries &amp; Tarts</button>
+                        <button type="button" class="pill" data-cat="Glutinous / Rice Cakes">Glutinous / Rice Cakes</button>
+                        <button type="button" class="pill" data-cat="Steamed Buns &amp; Savories">Steamed Buns &amp; Savories</button>
                     </div>
                     <div class="products-count" id="showingCount">Loading products...</div>
                 </div>

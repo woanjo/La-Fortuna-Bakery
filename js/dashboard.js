@@ -278,7 +278,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (pill) {
       pill.textContent = isPersonalized
         ? '✓ Tailored for your La Fortuna preferences'
-        : 'Showing full fresh bake catalog';
+        : 'Showing full fresh bread';
     }
     if (isPersonalized) {
       text('recTitle', 'Recommended Breads For You');

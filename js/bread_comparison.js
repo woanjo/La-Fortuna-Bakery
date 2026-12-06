@@ -1,5 +1,14 @@
 const API = window.LaFortunaAPI.base;
 
+const STANDARD_CATEGORIES = [
+    'Breads & Loaves',
+    'Hopia & Dice Hopia',
+    'Cookies & Biscuits',
+    'Pastries & Tarts',
+    'Glutinous / Rice Cakes',
+    'Steamed Buns & Savories'
+];
+
 let productsData = [];
 let selectedForCompare = [];
 let favorites = [];
@@ -37,15 +46,6 @@ function esc(value) {
     }[c]));
 }
 
-function normalizeCategory(rawCat) {
-    const c = String(rawCat || '').trim().toLowerCase();
-    if (c.includes('hopia')) return 'hopia';
-    if (c.includes('rice') || c.includes('glutinous')) return 'rice';
-    if (c.includes('pastr')) return 'pastries';
-    if (c.includes('bread')) return 'breads';
-    return c || 'breads';
-}
-
 function resolveImage(p) {
     const raw = p.image || (p.imageName ? '../img/' + encodeURIComponent(p.imageName) : '');
     if (!raw) return FALLBACK_IMG;
@@ -57,7 +57,7 @@ function resolveImage(p) {
 }
 
 function mapProduct(p) {
-    const rawCat = p.cat || 'Uncategorized';
+    const rawCat = String(p.cat || 'Uncategorized').trim();
     const ingredientsArr = Array.isArray(p.ingredients)
         ? p.ingredients
         : (p.ingredients ? [String(p.ingredients)] : []);
@@ -85,8 +85,8 @@ function mapProduct(p) {
 
     return {
         id: String(p.id),
-        name: p.name || 'Unnamed Bread',
-        category: normalizeCategory(rawCat),
+        name: p.name || 'Unnamed Product',
+        category: rawCat,
         categoryTag: rawCat,
         categoryLabel: rawCat.toUpperCase(),
         chineseTag: p.chinese_name || p.chineseName || p.zh || '',
@@ -115,6 +115,45 @@ function mapProduct(p) {
     };
 }
 
+function getAvailableCategories() {
+    const seen = new Set();
+    const list = [];
+    for (const raw of [...STANDARD_CATEGORIES, ...productsData.map(p => p.category)]) {
+        const clean = String(raw || '').trim();
+        const key = clean.toLowerCase();
+        if (clean && key !== 'uncategorized' && !seen.has(key)) {
+            seen.add(key);
+            list.push(clean);
+        }
+    }
+    return list;
+}
+
+function renderCategoryPills() {
+    const container = document.querySelector('.category-pills');
+    if (!container) return;
+
+    const categories = getAvailableCategories();
+    const buttons = [
+        `<button type="button" class="pill ${activeCategory === 'all' ? 'active' : ''}" data-cat="all">All Products</button>`,
+        ...categories.map(cat => {
+            const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
+            return `<button type="button" class="pill ${isActive ? 'active' : ''}" data-cat="${esc(cat)}">${esc(cat)}</button>`;
+        })
+    ];
+
+    container.innerHTML = buttons.join('');
+
+    container.querySelectorAll('.pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            container.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeCategory = btn.getAttribute('data-cat') || 'all';
+            renderCollection();
+        });
+    });
+}
+
 function syncModalOffset() {
     const modal = document.getElementById('modal');
     const header = document.querySelector('.header');
@@ -138,13 +177,14 @@ async function apiRequest(path, options = {}) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+    renderCategoryPills();
     setupEventListeners();
     updateSelectionUI();
 
     const gridContainer = document.getElementById('productsGrid');
     const showingCount = document.getElementById('showingCount');
     if (gridContainer) {
-        gridContainer.innerHTML = `<p style="color: var(--color-text-muted); grid-column: 1 / -1;">Loading breads...</p>`;
+        gridContainer.innerHTML = `<p style="color: var(--color-text-muted); grid-column: 1 / -1;">Loading products...</p>`;
     }
 
     try {
@@ -169,24 +209,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         productsData = (prodResult.products || []).map(mapProduct);
+        renderCategoryPills();
         renderCollection();
         updateSelectionUI();
     } catch (err) {
         console.error(err);
         if (showingCount) showingCount.textContent = 'Unable to load products';
         if (gridContainer) {
-            gridContainer.innerHTML = `<p style="color: #b3161c; grid-column: 1 / -1;">Unable to load breads. Make sure Flask is running and refresh.</p>`;
+            gridContainer.innerHTML = `<p style="color: #b3161c; grid-column: 1 / -1;">Unable to load products. Make sure Flask is running and refresh.</p>`;
         }
     }
 });
 
 function getFilteredAndSortedProducts() {
     const list = productsData.filter(item => {
-        const matchesCat = activeCategory === 'all' || item.category === activeCategory;
+        const matchesCat =
+            activeCategory === 'all' ||
+            item.category.toLowerCase() === activeCategory.toLowerCase();
         const matchesQuery =
             !searchQuery ||
             item.name.toLowerCase().includes(searchQuery) ||
-            item.description.toLowerCase().includes(searchQuery);
+            item.description.toLowerCase().includes(searchQuery) ||
+            item.ingredients.toLowerCase().includes(searchQuery);
         return matchesCat && matchesQuery;
     });
 
@@ -216,7 +260,7 @@ function renderCollection() {
     gridContainer.innerHTML = '';
 
     if (filtered.length === 0) {
-        gridContainer.innerHTML = `<p style="color: var(--color-text-muted); grid-column: 1 / -1;">No matching breads found.</p>`;
+        gridContainer.innerHTML = `<p style="color: var(--color-text-muted); grid-column: 1 / -1;">No matching products found.</p>`;
         return;
     }
 
@@ -318,7 +362,7 @@ async function toggleFavorite(id) {
 
 function openComparisonView() {
     if (selectedForCompare.length < 2) {
-        alert('Please select at least 2 breads to compare.');
+        alert('Please select at least 2 products to compare.');
         return;
     }
     isComparisonOpen = true;
@@ -378,7 +422,7 @@ function renderComparisonTable() {
         <th class="col-product empty-slot">
             <div class="add-slot-card">
                 <div class="plus-icon">+</div>
-                <h4>Add Another Bread</h4>
+                <h4>Add Another Product</h4>
                 <p>Select up to 4 products to compare.</p>
                 <button class="btn-add-product" onclick="closeComparisonView()">ADD PRODUCT</button>
             </div>
@@ -462,7 +506,7 @@ function renderComparisonTable() {
         <thead>
             <tr>
                 <th class="col-label">
-                    <span class="group-tag">BREAD PROFILES</span>
+                    <span class="group-tag">PRODUCT PROFILES</span>
                     <span class="group-sub">SHOWING ${comparedItems.length} OF 4 FORMULATIONS</span>
                 </th>
                 ${headerCols}
@@ -511,11 +555,11 @@ function updateSelectionUI() {
     if (selectionBadgeText) selectionBadgeText.textContent = `${count} selected for comparison`;
 
     const compStatusText = document.getElementById('compStatusText');
-    if (compStatusText) compStatusText.textContent = `${count} OF 4 BREADS SELECTED`;
+    if (compStatusText) compStatusText.textContent = `${count} OF 4 ITEMS SELECTED`;
 
     const addAnotherBreadBtn = document.getElementById('addAnotherBreadBtn');
     if (addAnotherBreadBtn) {
-        addAnotherBreadBtn.innerHTML = `<i class="fa-solid fa-circle-plus"></i> ADD ANOTHER BREAD (${count}/4 SELECTED)`;
+        addAnotherBreadBtn.innerHTML = `<i class="fa-solid fa-circle-plus"></i> ADD ANOTHER PRODUCT (${count}/4 SELECTED)`;
     }
 
     const bottomBarTitle = document.getElementById('bottomBarTitle');
@@ -668,15 +712,6 @@ function setupEventListeners() {
 
     const clearAllBtn = document.getElementById('clearAllBtn');
     if (clearAllBtn) clearAllBtn.addEventListener('click', clearAllSelections);
-
-    document.querySelectorAll('.pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-            document.querySelectorAll('.pill').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-            activeCategory = btn.getAttribute('data-cat');
-            renderCollection();
-        });
-    });
 
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {
