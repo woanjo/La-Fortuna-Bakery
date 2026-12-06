@@ -67,7 +67,7 @@ class User(db.Model):
 
     birthdate = db.Column(db.Date, nullable=True)
     role = db.Column(db.String(20), nullable=False, default="customer")
-    profile_image_url = db.Column(db.String(500), nullable=True)
+    profile_image_url = db.Column(db.Text, nullable=True)
 
     is_active = db.Column(db.Boolean, nullable=False, default=True)
 

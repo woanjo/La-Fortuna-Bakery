@@ -226,6 +226,20 @@ document.addEventListener("DOMContentLoaded", async () => {
       navAvatarImg.src = profileState.profileImageUrl;
       navAvatarImg.hidden = false;
       if (navAvatarInitials) navAvatarInitials.hidden = true;
+
+      if (profileState.profileImageUrl && heroAvatarImg && navAvatarImg) {
+      heroAvatarImg.src = profileState.profileImageUrl;
+      heroAvatarImg.hidden = false;
+      if (heroAvatarInitials) heroAvatarInitials.hidden = true;
+
+      navAvatarImg.src = profileState.profileImageUrl;
+      navAvatarImg.hidden = false;
+      if (navAvatarInitials) navAvatarInitials.hidden = true;
+
+      if (portraitStatusLabel && portraitStatusLabel.textContent === "No portrait uploaded") {
+        portraitStatusLabel.textContent = "Portrait uploaded";
+      }
+    }
     }
   }
 

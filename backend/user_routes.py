@@ -457,6 +457,17 @@ def update_customer_profile():
         except ValueError:
             return jsonify({"status": "error", "message": "Please enter a valid birthdate (YYYY-MM-DD)."}), 400
 
+    if "profile_image_url" in data:
+        raw_img = data.get("profile_image_url")
+        if raw_img is None or str(raw_img).strip() == "":
+            user.profile_image_url = None
+        else:
+            img_str = str(raw_img).strip()
+            if not (img_str.startswith("data:image/") or img_str.startswith(("http://", "https://"))):
+                return jsonify({"status": "error", "message": "Invalid portrait image format."}), 400
+            if len(img_str) > 500_000:
+                return jsonify({"status": "error", "message": "Portrait image is too large."}), 400
+            user.profile_image_url = img_str
     try:
         user.first_name = first_name
         user.last_name = last_name
