@@ -197,12 +197,26 @@ document.addEventListener('DOMContentLoaded', async () => {
             const u = dashData.user;
             const userNameEl = document.getElementById('userName');
             const avatarEl = document.getElementById('avatar');
+            const navAvatarImg = document.getElementById('navAvatarImg');
+
+            const fullName = `${u.first_name || ''} ${u.last_name || ''}`.trim();
+            const initials = `${(u.first_name?.[0] || '').toUpperCase()}${(u.last_name?.[0] || '').toUpperCase()}` || '--';
+
             if (userNameEl) {
-                userNameEl.textContent = `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Member Profile';
+                userNameEl.textContent = fullName || 'Member Profile';
             }
             if (avatarEl) {
-                avatarEl.textContent = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || '--';
+                avatarEl.textContent = initials;
             }
+            if (u.profile_image_url && navAvatarImg) {
+                navAvatarImg.src = u.profile_image_url;
+                navAvatarImg.hidden = false;
+                if (avatarEl) avatarEl.hidden = true;
+            } else if (navAvatarImg) {
+                navAvatarImg.hidden = true;
+                if (avatarEl) avatarEl.hidden = false;
+            }
+
             if (Array.isArray(dashData.favorite_ids)) {
                 favorites = dashData.favorite_ids.map(String);
             }

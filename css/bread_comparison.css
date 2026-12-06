@@ -220,6 +220,10 @@ body.is-locked {
   object-fit: cover;
 }
 
+.nav-avatar-circle img[hidden] {
+  display: none !important;
+}
+
 .nav-user-meta {
   display: flex;
   flex-direction: column;
