@@ -1,7 +1,5 @@
-import re
-
-from recommendation_engine import local_catalog_query, recommend_products
 from ai_security import build_public_request
+from recommendation_engine import classify_catalog_query, query_features, recommend_products
 
 
 class AIService:
@@ -17,15 +15,8 @@ class AIService:
         favorite_ids=None,
         *,
         reserve_attempt=None,
+        load_context=None,
     ):
-        preferences = preferences or {}
-        favorite_ids = list(favorite_ids or [])
-
-        has_personal_context = (
-            any(bool(value) for value in preferences.values())
-            or bool(favorite_ids)
-        )
-
         if not isinstance(message, str):
             raise ValueError("Message must be text.")
 
@@ -39,84 +30,35 @@ class AIService:
                 "Message must not exceed 500 characters."
             )
 
-        catalog_query = local_catalog_query(message)
-        catalog_request = bool(
-            re.match(
-                r"^(show|list|display|tell me about|"
-                r"what products|do you sell)\b",
-                catalog_query,
-                re.IGNORECASE,
-            )
-        )
+        intent, query = classify_catalog_query(message)
+        # Establish catalog relevance before reading or applying saved preferences.
+        matches = []
+        if intent != "search" or query_features(query):
+            matches = recommend_products(products, query=query)
 
-        if preferences.get("allergens") and catalog_request:
-            catalog_items = recommend_products(
-                products=products,
-                preferences={},
-                query=catalog_query,
-                favorite_ids=[],
-                limit=3,
-            )
-
-            if not catalog_items:
-                return {
-                    "status": "success",
-                    "mode": "catalog",
-                    "reply": (
-                        "No matching products are currently "
-                        "available in our catalog."
-                    ),
-                    "recommendations": [],
-                }
-
-            lines = [
-                "General catalog information only. "
-                "These products have not been established "
-                "as suitable for your allergies."
-            ]
-
-            for item in catalog_items:
-                product = item["product"]
-
-                lines.append(
-                    "\n" + product.get("name", "Bakery product")
-                )
-
-                if product.get("desc"):
-                    lines.append(product["desc"])
-
-                ingredients = product.get("ingredients") or []
-                allergens = product.get("allergens") or []
-
-                lines.append(
-                    "Recorded ingredients: "
-                    + (", ".join(ingredients) or "Unavailable")
-                )
-
-                lines.append(
-                    "Recorded allergens: "
-                    + (", ".join(allergens) or "Unavailable")
-                )
-
-                lines.append(
-                    "Cross-contact: "
-                    + (
-                        product.get("cross")
-                        or "Information unavailable."
-                    )
-                )
-
-            lines.append(
-                "\nConfirm ingredient and cross-contact "
-                "information directly with the bakery."
-            )
-
+        # Only the original message may match the external allowlist.
+        provider_allowed = self.provider is not None and build_public_request(message) is not None
+        if intent == "catalog" and (not provider_allowed or not matches):
+            return self.catalog_response(matches)
+        if not matches:
             return {
                 "status": "success",
-                "mode": "catalog",
-                "reply": "\n".join(lines),
+                "mode": "scope",
+                "reply": (
+                    "I can help with La Fortuna Bakeshop and its catalog. "
+                    "Try a bakery question or a product name, ingredient, or flavor."
+                ),
                 "recommendations": [],
             }
+
+        if load_context is not None:
+            preferences, favorite_ids = load_context()
+        preferences = preferences or {}
+        favorite_ids = list(favorite_ids or [])
+        has_personal_context = any(bool(value) for value in preferences.values()) or bool(favorite_ids)
+
+        if intent == "catalog" and has_personal_context:
+            return self.catalog_response(matches)
 
         if preferences.get("allergens"):
             return {
@@ -130,36 +72,27 @@ class AIService:
                 "recommendations": [],
             }
 
-        recommendations = recommend_products(
-            products=products,
-            preferences=preferences,
-            query=catalog_query,
-            favorite_ids=favorite_ids,
-            limit=3,
-        )
-
+        recommendations = matches
+        if has_personal_context:
+            recommendations = recommend_products(
+                products=products,
+                preferences=preferences,
+                query=query,
+                favorite_ids=favorite_ids,
+                limit=3,
+            )
         if not recommendations:
             return {
                 "status": "success",
                 "mode": "fallback",
                 "reply": (
-                    "I can help with La Fortuna Bakeshop and its catalog. "
-                    "I couldn’t find a matching product for that question. "
-                    "Try a bakery product name, ingredient, or flavor."
+                    "I could not find catalog products that match your request "
+                    "and saved preferences."
                 ),
                 "recommendations": [],
             }
 
-        # Keep customer-specific processing entirely local.
-        # Do not construct external candidates for personalized
-        # or unapproved requests. Only the original message may
-        # match the external allowlist.
-
-        if (
-            self.provider is None
-            or has_personal_context
-            or build_public_request(message) is None
-        ):
+        if not provider_allowed or has_personal_context:
             return {
                 "status": "success",
                 "mode": "fallback",
@@ -227,6 +160,19 @@ class AIService:
         }
 
     @staticmethod
+    def catalog_response(matches):
+        reply = "No matching products are currently available in our catalog."
+        if matches:
+            reply = AIService.build_reply(matches, include_ingredients=True)
+        return {
+            "status": "success",
+            "mode": "catalog",
+            "reply": reply,
+            "catalog_products": [item["product"] for item in matches],
+            "recommendations": [],
+        }
+
+    @staticmethod
     def validate_selection(selected_ids, recommendations):
         if not isinstance(selected_ids, list):
             return []
@@ -250,11 +196,14 @@ class AIService:
         return validated[:3]
 
     @staticmethod
-    def build_reply(recommendations):
-        lines = [
-            "Here are some options from the current "
-            "La Fortuna Bakeshop catalog:"
-        ]
+    def build_reply(recommendations, *, include_ingredients=False):
+        if include_ingredients:
+            lines = [
+                "These products are listed in the La Fortuna Bakeshop catalog. "
+                "Confirm current stock and any dietary concerns with the bakery."
+            ]
+        else:
+            lines = ["Here are some options from the current La Fortuna Bakeshop catalog:"]
 
         for item in recommendations:
             product = item["product"]
@@ -270,6 +219,10 @@ class AIService:
 
             if description:
                 lines.append(description)
+
+            if include_ingredients:
+                ingredients = ", ".join(product.get("ingredients") or [])
+                lines.append("Recorded ingredients: " + (ingredients or "Unavailable"))
 
             if allergens:
                 lines.append(

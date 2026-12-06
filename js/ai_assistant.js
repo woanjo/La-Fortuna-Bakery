@@ -774,7 +774,11 @@
                 const recommendations =
                     data.recommendations || [];
 
-                if (recommendations.length > 0) {
+                const catalogProducts = data.catalog_products || [];
+                if (catalogProducts.length > 0) {
+                    addMessage("These products are listed in our catalog. Confirm current stock and any dietary concerns with the bakery.");
+                    catalogProducts.forEach(product => addProduct({ product }));
+                } else if (recommendations.length > 0) {
                     addMessage(
                         "Here are options from our current catalog."
                     );
@@ -803,6 +807,8 @@
                         ? "AI-assisted product selection"
                         : data.mode === "safety"
                         ? "General product information only"
+                        : data.mode === "scope"
+                        ? "La Fortuna catalog help"
                         : "Local catalog assistance";
 
             } catch (error) {

@@ -11,8 +11,8 @@ TOPICS = {
     "company": (
         r"(?:tell me )?about (?:la fortuna(?: bakeshop)?|your bakery)",
         r"what is la fortuna(?: bakeshop)?",
-        r"(?:when (?:did la fortuna (?:start|open)|was la fortuna founded)|"
-        r"history of la fortuna)(?: bakeshop)?",
+        r"when (?:did la fortuna(?: bakeshop)? (?:start|open)|was la fortuna(?: bakeshop)? founded)",
+        r"history of la fortuna(?: bakeshop)?",
         r"(?:unsa ang|ano ang) la fortuna(?: bakeshop)?",
         r"(?:kanus-a nagsugod|kailan itinatag ang) la fortuna(?: bakeshop)?",
     ),

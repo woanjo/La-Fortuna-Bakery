@@ -240,14 +240,11 @@ def ai_chat():
     try:
         products = load_active_products()
 
-        preferences, favorite_ids = load_customer_context(user)
-
         service = ai["service"]
         result = service.chat(
             message=message,
             products=products,
-            preferences=preferences,
-            favorite_ids=favorite_ids,
+            load_context=lambda: load_customer_context(user),
             reserve_attempt=reserve_attempt,
         )
 
