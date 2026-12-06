@@ -34,6 +34,13 @@ def cases_for(profile):
         "plain": [1, 2, 3], "bread": [2, 1, 3],
         "avoid": [2, 3], "favorites": [3, 1, 2],
     }.get(profile)
+    has_allergens = profile in {"allergens", "combined"}
+    soft_mode = "catalog" if has_allergens or profile == "avoid" else "fallback"
+    soft_reply = (
+        "I can't assess allergy suitability" if has_allergens else
+        "No matching recommendations based on your saved preferences" if profile == "avoid" else
+        "Here are some options"
+    )
     return [
         ("When was La Fortuna founded?", "knowledge", "1953", []),
         ("What is La Fortuna known for?", "knowledge", "signature breads", []),
@@ -54,6 +61,11 @@ def cases_for(profile):
          "catalog" if recommendation else "cross-contact", recommendation or []),
         ("What do you recommend?", "fallback" if recommendation else "safety",
          "catalog" if recommendation else "cross-contact", recommendation or []),
+        ("Recommend something soft and sweet", soft_mode, soft_reply, [1], "Soft and sweet"),
+        ("Recommend something with mung bean filling", "catalog" if has_allergens else "fallback",
+         "I can't assess allergy suitability" if has_allergens else "Here are some options",
+         [2], "Mung bean filling"),
+        ("Show me your pastries", "catalog", "listed", [2], "Explore pastries"),
         ("Is ensaymada safe for a milk allergy?", "safety", "cannot determine", []),
         ("May tinapay ba kayong walang gatas?", "safety", "cannot determine", []),
         ("What is JavaScript?", "scope", "I can help with La Fortuna", []),
@@ -111,8 +123,9 @@ class AIRoutingEndToEndTests(unittest.TestCase):
         pastry = ProductCategory(name="Pastries")
         products = [
             Product(id=1, code="T1", name="Special Ensaymada", category=bread,
-                    ingredients=[butter], allergens=[milk], description="Soft cheese bread."),
-            Product(id=2, code="T2", name="Hopia Mongo", category=pastry, ingredients=[mung]),
+                    ingredients=[butter], allergens=[milk], description="Soft and sweet cheese bread."),
+            Product(id=2, code="T2", name="Hopia Mongo", category=pastry, ingredients=[mung],
+                    description="Flaky pastry with mung bean filling."),
             Product(id=3, code="T3", name="Pan de Suelo", category=bread, ingredients=[flour]),
             Product(id=4, code="T4", name="Archived Ensaymada", category=bread, status="Inactive"),
         ]
@@ -141,7 +154,7 @@ class AIRoutingEndToEndTests(unittest.TestCase):
             client = self.app.test_client()
             login = client.post("/api/auth/user/login", json={"identifier": profile, "password": PASSWORD})
             self.assertEqual(login.status_code, 200)
-            for question, mode, marker, ids in cases_for(profile):
+            for question, mode, marker, ids, *_ in cases_for(profile):
                 with self.subTest(profile=profile, question=question):
                     response = client.post("/api/ai/chat", json={"message": question})
                     self.assertEqual(response.status_code, 200)

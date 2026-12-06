@@ -43,12 +43,19 @@ async function runMatrix() {
     let count = 0;
     for (const [profile, cases] of Object.entries(fixture.cases)) {
         await openWidget(profile);
-        for (const [question, mode, marker, ids] of cases) {
+        for (const [question, mode, marker, ids, quickAction] of cases) {
             const label = profile + ": " + question;
             element("clear").click();
             lastChat = null;
-            element("input").value = question;
-            element("form").requestSubmit();
+            if (quickAction) {
+                const button = [...document.querySelectorAll("[data-prompt]")]
+                    .find(button => button.dataset.prompt === question);
+                assert(button?.textContent.trim() === quickAction, label + ": quick action missing");
+                button.click();
+            } else {
+                element("input").value = question;
+                element("form").requestSubmit();
+            }
             await waitFor(() => lastChat && !element("send").disabled, label + ": chat did not finish");
             const { status, body } = lastChat;
             assert(status === 200 && body.mode === mode, label + ": API mode " + body.mode);
@@ -57,7 +64,8 @@ async function runMatrix() {
             assert(JSON.stringify(products.map(product => product.id)) === JSON.stringify(ids),
                 label + ": API product IDs");
             assert(element("status").textContent === fixture.statuses[mode], label + ": widget status");
-            assert(element("messages").textContent.includes(marker), label + ": widget message");
+            const displayedMarker = mode === "fallback" && ids.length ? "Here are options" : marker;
+            assert(element("messages").textContent.includes(displayedMarker), label + ": widget message");
             const cards = [...element("messages").querySelectorAll(".lf-ai-product strong")];
             assert(JSON.stringify(cards.map(card => card.textContent)) ===
                 JSON.stringify(ids.map(id => productNames[id])), label + ": widget product cards");
