@@ -39,8 +39,14 @@ body {
   flex-direction: column;
 }
 
+body.is-locked {
+  overflow: hidden;
+}
+
 /* Top Bar */
 .topbar {
+  position: relative;
+  z-index: 130;
   background: #470011;
   color: #f3c969;
   font-family: var(--sans);
@@ -81,7 +87,7 @@ body {
   box-shadow: 0 4px 14px rgba(70, 0, 17, 0.06);
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 130;
 }
 
 .brand {
@@ -960,7 +966,7 @@ body {
 /* Starting at top: var(--header-total-height) keeps announcement bar + navbar 100% sharp */
 .modal-overlay {
   position: fixed;
-  top: var(--header-total-height);
+  top: 0;
   left: 0;
   right: 0;
   bottom: 0;
@@ -970,11 +976,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: calc(var(--header-total-height, 108px) + 16px) 20px 16px;
   z-index: 120;
   opacity: 0;
   visibility: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   transition: opacity 0.25s ease, visibility 0.25s ease;
 }
 
@@ -992,12 +998,14 @@ body {
   background-color: var(--white);
   width: 100%;
   max-width: 560px;
+  max-height: calc(100vh - var(--header-total-height, 108px) - 32px);
+  display: flex;
+  flex-direction: column;
   border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
   transform: translateY(12px) scale(0.98);
   transition: transform 0.25s ease;
-  margin: auto;
 }
 
 .modal-overlay.is-visible .edit-modal-card,
@@ -1008,6 +1016,8 @@ body {
 
 .edit-modal-body {
   padding: 26px 28px 24px;
+  overflow-y: auto;
+  flex: 1;
 }
 
 .edit-modal-header {
@@ -1155,12 +1165,14 @@ body {
   background-color: var(--white);
   width: 100%;
   max-width: 920px;
+  max-height: calc(100vh - var(--header-total-height, 108px) - 32px);
+  display: flex;
+  flex-direction: column;
   border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
   transform: translateY(12px) scale(0.98);
   transition: transform 0.25s ease;
-  margin: auto;
 }
 
 .dietary-modal-header {
@@ -1221,7 +1233,7 @@ body {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
   gap: 20px;
-  max-height: 68vh;
+  flex: 1;
   overflow-y: auto;
 }
 
@@ -1454,12 +1466,13 @@ body {
   background-color: var(--white);
   width: 100%;
   max-width: 440px;
+  max-height: calc(100vh - var(--header-total-height, 108px) - 32px);
+  overflow-y: auto;
   border-radius: 16px;
   padding: 24px 28px 30px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   transform: translateY(12px) scale(0.98);
   transition: transform 0.25s ease;
-  margin: auto;
 }
 
 .delete-top-bar {
