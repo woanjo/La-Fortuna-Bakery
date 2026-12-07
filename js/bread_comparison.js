@@ -303,7 +303,7 @@ function renderCollection() {
                             <i class="fa-regular fa-eye"></i> VIEW DETAILS
                         </button>
                         <button class="btn-compare-check ${isSelected ? 'active' : ''}" onclick="toggleCompare('${esc(item.id)}')">
-                            <i class="fa-solid ${isSelected ? 'fa-square-check' : 'fa-square'}"></i> Compare
+                            <span class="compare-checkbox" aria-hidden="true">${isSelected ? '<i class="fa-solid fa-check"></i>' : ''}</span> Compare
                         </button>
                     </div>
                 </div>

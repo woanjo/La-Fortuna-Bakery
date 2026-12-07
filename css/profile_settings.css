@@ -1640,7 +1640,7 @@ body {
 /* Toast Notification */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: 92px;
   right: 24px;
   background-color: var(--maroon-deep);
   color: var(--white);

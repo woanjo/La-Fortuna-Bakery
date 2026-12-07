@@ -47,7 +47,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (adminRoleLabelEl) {
-      adminRoleLabelEl.textContent = "System Administrator";
+      adminRoleLabelEl.textContent = "Admin";
     }
   } catch (error) {
     console.error("Dashboard authentication error:", error);

@@ -959,7 +959,7 @@ body.modal-open .site-footer {
 /* Toast Notification */
 .toast {
   position: fixed;
-  bottom: 24px;
+  bottom: 92px;
   left: 50%;
   transform: translateX(-50%);
   background-color: var(--maroon-dark);
