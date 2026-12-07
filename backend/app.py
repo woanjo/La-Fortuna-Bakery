@@ -74,6 +74,9 @@ app.register_blueprint(feedback_bp)
 from ai_routes import ai_bp
 app.register_blueprint(ai_bp)
 
+from recommendation_routes import recommendation_bp
+app.register_blueprint(recommendation_bp)
+
 @app.route("/api/health", methods=["GET"])
 def health_check():
     return jsonify({

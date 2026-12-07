@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     profileImageUrl: ""
   };
 
-  // Realistic La Fortuna Bakeshop catalogs (merged dynamically with /api/user/preferences options)
+  // La Fortuna Bakeshop catalogs (merged dynamically with /api/user/preferences options)
   let allergenCatalog = [
     { id: "wheat", label: "Wheat / Gluten", sub: "Bread flour, pastry dough, soy glaze" },
     { id: "dairy", label: "Dairy / Milk", sub: "Butter, evaporated milk, cheese" },
@@ -65,17 +65,60 @@ document.addEventListener("DOMContentLoaded", async () => {
     { id: "margarine", label: "Margarine / Shortening" },
     { id: "coconut", label: "Grated Coconut / Copra" },
     { id: "cheese", label: "Processed / Cheddar Cheese" },
+    { id: "raisins", label: "Raisins" },
     { id: "food-coloring", label: "Artificial Food Coloring" }
   ];
 
   let breadCatalog = [
-    { id: "breads", label: "Breads", sub: "Pan de Sal, Spanish Bread, Pan de Coco, Ensaymada", tag: "Daily Bake" },
-    { id: "hopia", label: "Hopia", sub: "Hopia Munggo, Hopia Ube, Hopia Baboy, Dice Hopia", tag: "Heritage Spec" },
-    { id: "pastries", label: "Pastries", sub: "Egg Tart, Pianono, Galletas, Flaky Turnovers", tag: "Oven Fresh" },
-    { id: "rice-cakes", label: "Glutinous / Rice Cakes", sub: "Tikoy, Masi, Biko, Banana Leaf Bibingka", tag: "Specialty" },
-    { id: "steamed-buns", label: "Steamed Buns & Savories", sub: "Siopao Asado, Bola-Bola, Savory Rolls", tag: "Steamer" },
-    { id: "sliced-loaves", label: "Sliced Loaves & Pullman", sub: "Classic Table Loaf, Whole Grain Loaf", tag: "Daily Slice" }
+    {
+      id: "breads-loaves",
+      label: "Breads & Loaves",
+      sub: "Ube Bread, Pan de Sal, Spanish Bread, Pan de Coco, Ensaymada",
+      tag: "Daily Bake"
+    },
+    {
+      id: "hopia",
+      label: "Hopia & Dice Hopia",
+      sub: "Hopia Mongo, Hopia Ube, Hopia Baboy, Dice Hopia",
+      tag: "Heritage Spec"
+    },
+    {
+      id: "cookies-biscuits",
+      label: "Cookies & Biscuits",
+      sub: "Masa Podrida, Pacencia, Polvoron, Masa Real, Galletas, Ampao",
+      tag: "Pasalubong"
+    },
+    {
+      id: "pastries-tarts",
+      label: "Pastries & Tarts",
+      sub: "Piyaya, Egg Tart, Pianono, Flaky Turnovers",
+      tag: "Oven Fresh"
+    },
+    {
+      id: "rice-cakes",
+      label: "Glutinous / Rice Cakes",
+      sub: "Tikoy (Plain & Flavored), Masi, Bilog, Biko",
+      tag: "Specialty"
+    },
+    {
+      id: "steamed-buns",
+      label: "Steamed Buns & Savories",
+      sub: "Siopao Asado, Bola-Bola, Chai Pao",
+      tag: "Steamer"
+    }
   ];
+
+  const VALUE_ALIASES = {
+    "milk / dairy": "dairy",
+    "dairy / milk": "dairy",
+    "wheat / gluten": "wheat",
+    "eggs": "eggs",
+    "egg": "eggs",
+    "peanuts": "peanuts",
+    "peanut": "peanuts",
+    "tree nuts": "tree-nuts",
+    "tree nut": "tree-nuts"
+  };
 
   // Saved Dietary State (Values stored as human-readable strings / goal IDs matching backend)
   const dietaryState = {
@@ -314,6 +357,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   });
 
+  const initialTab =
+    new URLSearchParams(window.location.search).get("tab") ||
+    window.location.hash.replace("#", "");
+
+  if (initialTab) {
+    const targetTabBtn = document.querySelector(
+      `.profile-menu-btn[data-tab="${CSS.escape(initialTab)}"]`
+    );
+    if (targetTabBtn) {
+      targetTabBtn.click();
+    }
+  }
+
   // ================= MODAL 1: EDIT INFORMATION =================
   const editInfoModal = document.getElementById("editInfoModal");
   const inputFirstName = document.getElementById("inputFirstName");
@@ -476,13 +532,15 @@ document.addEventListener("DOMContentLoaded", async () => {
       const val = String(raw || "").trim();
       if (!val) return;
       const lower = val.toLowerCase();
+      const aliasId = VALUE_ALIASES[lower];
+
       const found = catalog.find(
         (item) =>
           item.id.toLowerCase() === lower ||
           item.label.toLowerCase() === lower ||
-          lower.includes(item.label.toLowerCase()) ||
-          item.label.toLowerCase().includes(lower)
+          (aliasId && item.id.toLowerCase() === aliasId)
       );
+
       if (found) {
         matchedIds.add(found.id);
       } else {
@@ -609,7 +667,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     modalIngredientGrid.appendChild(otherIngPill);
     if (otherIngredientWrap) otherIngredientWrap.hidden = !tempOtherIngredient;
 
-    // 4. Bread & Pastry Preferences + Other
+    // 4. Bread & Bakeshop Preferences + Other
     modalBreadList.innerHTML = "";
     breadCatalog.forEach((item) => {
       const checked = tempBreadIds.has(item.id);
@@ -640,7 +698,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         <span class="check-square">${tempOtherBread ? checkSvg : ""}</span>
         <div>
           <div class="opt-title">Other</div>
-          <div class="opt-sub">Specify another bread or pastry preference</div>
+          <div class="opt-sub">Specify another bread, cookie, or pastry preference</div>
         </div>
       </div>
       <span class="bread-badge-tag">Custom</span>
@@ -939,10 +997,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       event.preventDefault();
       logoutBtn.style.pointerEvents = "none";
 
-      // Invalidate the assistant before backend logout.
       window.dispatchEvent(new Event("lf-ai-logout"));
 
-      // Notify other tabs without storing account information.
       try {
         localStorage.setItem(
           "lf_ai_logout_event",
@@ -958,7 +1014,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       } catch (error) {
         // Browser storage may be unavailable.
       }
-
 
       try {
         await apiRequest("/api/auth/user/logout", {

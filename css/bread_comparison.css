@@ -220,6 +220,10 @@ body.is-locked {
   object-fit: cover;
 }
 
+.nav-avatar-circle img[hidden] {
+  display: none !important;
+}
+
 .nav-user-meta {
   display: flex;
   flex-direction: column;
@@ -568,6 +572,23 @@ body.is-locked {
     background-color: var(--color-burgundy);
     color: #FFFFFF;
     border-color: var(--color-burgundy);
+}
+
+.btn-compare-check i {
+    color: #FFFFFF;
+    -webkit-text-stroke: 1px #cbb5b8;
+    font-size: 0.9rem;
+}
+
+.btn-compare-check.active {
+    background-color: var(--color-burgundy);
+    color: #FFFFFF;
+    border-color: var(--color-burgundy);
+}
+
+.btn-compare-check.active i {
+    color: #FFFFFF;
+    -webkit-text-stroke: 0;
 }
 
 /* Comparison Section */
@@ -955,12 +976,13 @@ body.is-locked {
     width: 100%;
     background-color: #FFFFFF;
     border-top: 1px solid var(--color-border);
-    padding: 14px 32px;
+    padding: 14px 245px 14px 32px;
     box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
     display: flex;
     justify-content: space-between;
     align-items: center;
     z-index: 100;
+    gap: 16px;
 }
 
 .bottom-bar-left {
@@ -1023,7 +1045,8 @@ body.is-locked {
 .bottom-bar-right {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
+    flex-shrink: 0;
 }
 
 .btn-clear {
@@ -1048,6 +1071,7 @@ body.is-locked {
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.5px;
+    white-space: nowrap;
     transition: var(--transition);
 }
 
@@ -1486,7 +1510,8 @@ body.is-locked {
     .bottom-bar {
         flex-direction: column;
         align-items: flex-start;
-        gap: 12px;
+        gap: 16px;
+        padding: 14px 210px 14px 16px;
     }
     .products-grid,
     .modal-grid,

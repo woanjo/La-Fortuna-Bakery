@@ -85,7 +85,7 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input type="text" id="searchInput" placeholder="Search your favorites by bread or ingredient...">
+            <input type="text" id="searchInput" name="favorites-search" autocomplete="off" placeholder="Search your favorites by name or ingredient...">
           </div>
 
           <div class="sort_wrap">
@@ -103,13 +103,17 @@
           <span class="filter_label">CATEGORY:</span>
           <div class="category_pills" id="categoryPills">
             <button type="button" class="cat_pill is-active" data-cat="all">ALL FAVORITES (0)</button>
-            <button type="button" class="cat_pill" data-cat="bread">BREAD(0)</button>
-            <button type="button" class="cat_pill" data-cat="hopia">HOPIA(0)</button>
-            <button type="button" class="cat_pill" data-cat="pastries">PASTRIES</button>
+            <button type="button" class="cat_pill" data-cat="Breads &amp; Loaves">BREADS &amp; LOAVES (0)</button>
+            <button type="button" class="cat_pill" data-cat="Hopia &amp; Dice Hopia">HOPIA &amp; DICE HOPIA (0)</button>
+            <button type="button" class="cat_pill" data-cat="Cookies &amp; Biscuits">COOKIES &amp; BISCUITS (0)</button>
+            <button type="button" class="cat_pill" data-cat="Pastries &amp; Tarts">PASTRIES &amp; TARTS (0)</button>
+            <button type="button" class="cat_pill" data-cat="Glutinous / Rice Cakes">GLUTINOUS / RICE CAKES (0)</button>
+            <button type="button" class="cat_pill" data-cat="Steamed Buns &amp; Savories">STEAMED BUNS &amp; SAVORIES (0)</button>
           </div>
         </div>
 
         <section class="fav_grid" id="favoritesGrid" aria-live="polite"></section>
+      </div>
       </div>
     </div>
   </main>
@@ -233,7 +237,7 @@
 
   <script src="../js/api_config.js"></script>
   <script src="../js/navbar_profile.js"></script>
-  <script src="../js/favorites.js"></script>
-  <script src="../js/ai_assistant.js"></script>
+  <script src="../js/favorites.js" defer></script>
+  <script src="../js/ai_assistant.js" defer></script>
 </body>
 </html>

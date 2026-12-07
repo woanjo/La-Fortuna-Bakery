@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   try {
     await window.LaFortunaNavbar.requireUser();
+    const roleLabel = document.getElementById("adminRoleLabel");
+    if (roleLabel) roleLabel.textContent = "Admin";
   } catch (error) {
     if ([401, 403].includes(error.status)) return;
     console.error("Dashboard authentication error:", error);

@@ -13,6 +13,9 @@
     function imageUrl(value) {
         if (!value) return "";
         if (/^\/api\/auth\/(?:admin|user)\/profile-photo\//.test(value)) return api + value;
+        if (value.length <= 500000 && /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+={0,2}$/i.test(value)) {
+            return value;
+        }
         try {
             const url = new URL(value, location.href);
             if (["http:", "https:"].includes(url.protocol)) return url.href;

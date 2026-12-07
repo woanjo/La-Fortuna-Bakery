@@ -1,5 +1,14 @@
 const API = window.LaFortunaAPI.base;
 
+const STANDARD_CATEGORIES = [
+    'Breads & Loaves',
+    'Hopia & Dice Hopia',
+    'Cookies & Biscuits',
+    'Pastries & Tarts',
+    'Glutinous / Rice Cakes',
+    'Steamed Buns & Savories'
+];
+
 let favoriteBreads = [];
 let activeCategory = 'all';
 let searchQuery = '';
@@ -34,19 +43,10 @@ function esc(value) {
     }[c]));
 }
 
-function normalizeCategory(rawCat) {
-    const c = String(rawCat || '').trim().toLowerCase();
-    if (c.includes('hopia')) return 'hopia';
-    if (c.includes('rice') || c.includes('glutinous')) return 'rice';
-    if (c.includes('pastr')) return 'pastry';
-    if (c.includes('bread')) return 'bread';
-    return c || 'bread';
-}
-
 const productImages = window.LaFortunaAPI.productImages;
 
 function mapFavoriteProduct(p, index) {
-    const rawCat = p.cat || 'Uncategorized';
+    const rawCat = String(p.cat || 'Uncategorized').trim();
     const ingredientsArr = Array.isArray(p.ingredients)
         ? p.ingredients
         : (p.ingredients ? [String(p.ingredients)] : []);
@@ -61,8 +61,8 @@ function mapFavoriteProduct(p, index) {
 
     return {
         id: String(p.id),
-        name: p.name || 'Unnamed Bread',
-        category: normalizeCategory(rawCat),
+        name: p.name || 'Unnamed Product',
+        category: rawCat,
         categoryLabel: rawCat.toUpperCase(),
         modalCategory: rawCat,
         chineseTag: p.chinese_name || p.chineseName || p.zh || '',
@@ -102,6 +102,48 @@ function mapFavoriteProduct(p, index) {
     };
 }
 
+function getAvailableCategories() {
+    const seen = new Set();
+    const list = [];
+    for (const raw of [...STANDARD_CATEGORIES, ...favoriteBreads.map(b => b.category)]) {
+        const clean = String(raw || '').trim();
+        const key = clean.toLowerCase();
+        if (clean && key !== 'uncategorized' && !seen.has(key)) {
+            seen.add(key);
+            list.push(clean);
+        }
+    }
+    return list;
+}
+
+function renderCategoryPills() {
+    const container = document.getElementById('categoryPills');
+    if (!container) return;
+
+    const categories = getAvailableCategories();
+    const buttons = [
+        `<button type="button" class="cat_pill ${activeCategory === 'all' ? 'is-active' : ''}" data-cat="all">ALL FAVORITES (${favoriteBreads.length})</button>`,
+        ...categories.map(cat => {
+            const count = favoriteBreads.filter(
+                b => b.category.toLowerCase() === cat.toLowerCase()
+            ).length;
+            const isActive = activeCategory.toLowerCase() === cat.toLowerCase();
+            return `<button type="button" class="cat_pill ${isActive ? 'is-active' : ''}" data-cat="${esc(cat)}">${esc(cat.toUpperCase())} (${count})</button>`;
+        })
+    ];
+
+    container.innerHTML = buttons.join('');
+
+    container.querySelectorAll('.cat_pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+            container.querySelectorAll('.cat_pill').forEach(p => p.classList.remove('is-active'));
+            pill.classList.add('is-active');
+            activeCategory = pill.getAttribute('data-cat') || 'all';
+            renderFavorites();
+        });
+    });
+}
+
 function syncModalOffset() {
     const modal = document.getElementById('modal');
     const header = document.querySelector('.header');
@@ -125,6 +167,7 @@ async function apiRequest(path, options = {}) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+    renderCategoryPills();
     setupEventListeners();
 
     const grid = document.getElementById('favoritesGrid');
@@ -154,45 +197,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function getCategoryIcon(category) {
-    if (category === 'bread') {
+    const c = String(category || '').toLowerCase();
+    if (c.includes('bread')) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-5z"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
     }
-    if (category === 'hopia') {
+    if (c.includes('hopia') || c.includes('cookie') || c.includes('biscuit')) {
         return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>`;
     }
     return `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>`;
-}
-
-function updateCategoryCounts() {
-    const counts = {
-        all: favoriteBreads.length,
-        bread: favoriteBreads.filter(b => b.category === 'bread' || b.category === 'breads').length,
-        breads: favoriteBreads.filter(b => b.category === 'bread' || b.category === 'breads').length,
-        hopia: favoriteBreads.filter(b => b.category === 'hopia').length,
-        pastry: favoriteBreads.filter(b => b.category === 'pastry' || b.category === 'pastries').length,
-        pastries: favoriteBreads.filter(b => b.category === 'pastry' || b.category === 'pastries').length,
-        rice: favoriteBreads.filter(b => b.category === 'rice').length
-    };
-
-    document.querySelectorAll('.cat_pill').forEach(pill => {
-        const cat = (pill.getAttribute('data-cat') || '').toLowerCase();
-        if (!pill.dataset.baseLabel) {
-            pill.dataset.baseLabel = pill.textContent.replace(/\s*\(\d+\)\s*$/, '').trim();
-        }
-        const count = Object.prototype.hasOwnProperty.call(counts, cat) ? counts[cat] : 0;
-        pill.textContent = `${pill.dataset.baseLabel} (${count})`;
-    });
 }
 
 function getFilteredFavorites() {
     const list = favoriteBreads.filter(item => {
         const matchesCat =
             activeCategory === 'all' ||
-            item.category === activeCategory ||
-            (activeCategory === 'breads' && item.category === 'bread') ||
-            (activeCategory === 'bread' && item.category === 'breads') ||
-            (activeCategory === 'pastries' && item.category === 'pastry') ||
-            (activeCategory === 'pastry' && item.category === 'pastries');
+            item.category.toLowerCase() === activeCategory.toLowerCase();
 
         const matchesSearch =
             !searchQuery ||
@@ -217,7 +236,7 @@ function getFilteredFavorites() {
 }
 
 function renderFavorites() {
-    updateCategoryCounts();
+    renderCategoryPills();
 
     const grid = document.getElementById('favoritesGrid');
     if (!grid) return;
@@ -231,7 +250,7 @@ function renderFavorites() {
     }
 
     if (filtered.length === 0) {
-        grid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">No saved breads match your search or category filter.</p>`;
+        grid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">No saved items match your search or category filter.</p>`;
         return;
     }
 
@@ -393,15 +412,6 @@ function setupEventListeners() {
     window.addEventListener('scroll', syncModalOffset, { passive: true });
     window.addEventListener('resize', () => {
         if (modal && !modal.hidden) syncModalOffset();
-    });
-
-    document.querySelectorAll('.cat_pill').forEach(pill => {
-        pill.addEventListener('click', () => {
-            document.querySelectorAll('.cat_pill').forEach(p => p.classList.remove('is-active'));
-            pill.classList.add('is-active');
-            activeCategory = pill.getAttribute('data-cat');
-            renderFavorites();
-        });
     });
 
     const searchInput = document.getElementById('searchInput');

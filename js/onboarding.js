@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
   const $ = id => document.getElementById(id);
   const API = window.LaFortunaAPI.base;
+  const returnUrl = 'dashboard.html';
 
   const text = (id, value) => {
     const el = $(id);
@@ -46,7 +47,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const options = {
-    allergens: ['Wheat / Gluten', 'Milk / Dairy', 'Eggs', 'Peanuts', 'Tree Nuts', 'Soy', 'Sesame'],
+    allergens: [
+      'Wheat / Gluten',
+      'Dairy / Milk',
+      'Eggs',
+      'Peanuts',
+      'Tree Nuts',
+      'Sesame',
+      'Soy'
+    ],
     dietary_goals: [
       { id: 'low_calorie', label: 'Low Calorie', desc: 'Prioritize lighter breads with fewer calories' },
       { id: 'low_sugar', label: 'Low Sugar', desc: 'Minimize added and total sugars per portion' },
@@ -55,8 +64,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       { id: 'low_fat', label: 'Low Fat', desc: 'Keep total fat content on the lower side' },
       { id: 'low_sodium', label: 'Low Sodium', desc: 'Limit sodium levels per serving' }
     ],
-    categories: ['Classic Rolls', 'Sweet Breads', 'Savory Pastries', 'Loaf Breads', 'Filled Buns'],
-    ingredients: ['Raisins', 'Cinnamon', 'Cheese', 'Butter', 'Coconut', 'Pork Floss', 'Chocolate']
+    categories: [
+      'Breads & Loaves',
+      'Hopia & Dice Hopia',
+      'Cookies & Biscuits',
+      'Pastries & Tarts',
+      'Glutinous / Rice Cakes',
+      'Steamed Buns & Savories'
+    ],
+    ingredients: [
+      'Lard / Pork Fat',
+      'Refined White Sugar',
+      'Margarine / Shortening',
+      'Grated Coconut / Copra',
+      'Processed / Cheddar Cheese',
+      'Raisins',
+      'Artificial Food Coloring'
+    ]
   };
 
   const state = {
@@ -91,7 +115,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     $('nextBtn').hidden = step === 3;
     $('saveBtn').hidden = step !== 3;
   }
-  
+
   function renderAvoidedTags() {
     const box = $('avoidedTags');
     box.replaceChildren();
@@ -156,7 +180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     $('otherGoalBox').hidden = !state.otherOpen.goal;
 
-    // 3. Bread Categories + "+ Others"
+    // 3. Bread & Bakeshop Categories + "+ Others"
     const allCategories = [...new Set([...options.categories, ...state.bread_preferences])];
     $('categoryOptions').innerHTML =
       allCategories
@@ -339,7 +363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (currentUser?.id) {
         localStorage.setItem(`lf_onboarded_${currentUser.id}`, 'true');
       }
-      location.replace('dashboard.html');
+      location.replace(returnUrl);
     } catch (err) {
       showToast(err.message);
       saveBtn.disabled = false;
@@ -367,13 +391,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  // Render initial UI immediately before fetching backend options
   renderAllChoices();
   setStep(1);
 
   try {
     const [dashData, prefMeta, prodResult] = await Promise.all([
-      request('/api/auth/user/dashboard'),
+      request('/api/user/dashboard'),
       request('/api/user/preferences').catch(() => null),
       request('/api/products').catch(() => ({ products: [] }))
     ]);
@@ -381,17 +404,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentUser = dashData.user;
     text('firstName', currentUser.first_name);
 
+    const mergeUniqueLabels = (baseList, incomingList) => {
+      const seen = new Set(baseList.map(item => item.toLowerCase()));
+      const merged = [...baseList];
+      (incomingList || []).forEach(raw => {
+        const clean = String(raw || '').trim();
+        if (clean && !seen.has(clean.toLowerCase())) {
+          seen.add(clean.toLowerCase());
+          merged.push(clean);
+        }
+      });
+      return merged;
+    };
+
     if (prefMeta?.options) {
-      if (prefMeta.options.allergens?.length) options.allergens = prefMeta.options.allergens;
-      if (prefMeta.options.dietary_goals?.length) options.dietary_goals = prefMeta.options.dietary_goals;
-      if (prefMeta.options.categories?.length) options.categories = prefMeta.options.categories;
-      if (prefMeta.options.ingredients?.length) options.ingredients = prefMeta.options.ingredients;
+      options.allergens = mergeUniqueLabels(options.allergens, prefMeta.options.allergens);
+      if (prefMeta.options.dietary_goals?.length) {
+        options.dietary_goals = prefMeta.options.dietary_goals;
+      }
+      options.categories = mergeUniqueLabels(options.categories, prefMeta.options.categories);
+      options.ingredients = mergeUniqueLabels(options.ingredients, prefMeta.options.ingredients);
     } else if (prodResult.products?.length) {
-      const cats = [...new Set(prodResult.products.map(b => b.cat).filter(Boolean))];
-      const ings = [...new Set(prodResult.products.flatMap(b => b.ingredients || []).filter(Boolean))];
-      if (cats.length) options.categories = cats;
-      if (ings.length) options.ingredients = ings;
+      const cats = prodResult.products.map(b => b.cat).filter(Boolean);
+      const ings = prodResult.products.flatMap(b => b.ingredients || []).filter(Boolean);
+      options.categories = mergeUniqueLabels(options.categories, cats);
+      options.ingredients = mergeUniqueLabels(options.ingredients, ings);
     }
+
+    const saved = prefMeta?.preferences || dashData?.preferences || {};
+    (saved.allergens || []).forEach(a => state.allergens.add(a));
+    (saved.dietary_goals || []).forEach(g => state.dietary_goals.add(g));
+    (saved.bread_preferences || []).forEach(c => state.bread_preferences.add(c));
+    state.avoided_ingredients = [...new Set(saved.avoided_ingredients || [])];
 
     renderAllChoices();
   } catch (err) {

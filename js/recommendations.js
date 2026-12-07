@@ -44,128 +44,88 @@ async function apiRequest(path, options = {}) {
   return res.json();
 }
 
-function buildRecommendedBreads(products, prefs) {
-  const userAllergens = (prefs.allergens || []).map((a) => a.toLowerCase());
-  const avoidedItems = (prefs.avoided_ingredients || []).map((i) => i.toLowerCase());
-  const preferredCats = (prefs.bread_preferences || []).map((c) => c.toLowerCase());
-  const goals = new Set((prefs.dietary_goals || []).map((g) => g.toLowerCase()));
+function mapRecommendationToCard(p, isPersonalized) {
+  const rawCat = p.cat || "Uncategorized";
+  const ingredientsArr = Array.isArray(p.ingredients) ? p.ingredients : [];
+  const allergensArr = Array.isArray(p.allergens) ? p.allergens : [];
+  const reasons =
+    Array.isArray(p.match_reasons) && p.match_reasons.length
+      ? p.match_reasons
+      : [`Bakery formulation status: ${p.verify || "Verified"}`];
 
-  const scored = [];
+  const kcalVal = p.kcal != null && p.kcal !== "" ? Number(p.kcal) : null;
+  const sugarVal = p.sugar != null && p.sugar !== "" ? Number(p.sugar) : null;
 
-  for (const p of products) {
-    const rawCat = p.cat || "Uncategorized";
-    const ingredientsArr = Array.isArray(p.ingredients)
-      ? p.ingredients
-      : p.ingredients
-      ? [String(p.ingredients)]
-      : [];
-    const allergensArr = Array.isArray(p.allergens)
-      ? p.allergens
-      : p.allergens
-      ? [String(p.allergens)]
-      : [];
+  const badgeText =
+    isPersonalized && p.match_score != null
+      ? `${p.match_score}% MATCH • ${rawCat.toUpperCase()}`
+      : rawCat.toUpperCase();
 
-    const lowerAllergens = allergensArr.map((a) => a.toLowerCase());
-    const lowerIngredients = ingredientsArr.map((i) => i.toLowerCase());
-
-    // Exclude products containing user's allergens or avoided ingredients
-    const hasRestrictedAllergen = userAllergens.some((ua) =>
-      lowerAllergens.some((pa) => pa.includes(ua) || ua.includes(pa))
-    );
-    const hasAvoidedIngredient = avoidedItems.some(
-      (av) =>
-        lowerIngredients.some((pi) => pi.includes(av) || av.includes(pi)) ||
-        lowerAllergens.some((pa) => pa.includes(av) || av.includes(pa))
-    );
-
-    if (hasRestrictedAllergen || hasAvoidedIngredient) continue;
-
-    let score = 0;
-    const matches = [];
-
-    if (preferredCats.some((pc) => rawCat.toLowerCase().includes(pc) || pc.includes(rawCat.toLowerCase()))) {
-      score += 3;
-      matches.push(`Matches your preferred category (${rawCat})`);
-    }
-
-    const kcalVal = p.kcal != null && p.kcal !== "" ? Number(p.kcal) : null;
-    const sugarVal = p.sugar != null && p.sugar !== "" ? Number(p.sugar) : null;
-    const proteinVal = p.protein != null && p.protein !== "" ? Number(p.protein) : null;
-    const fiberVal = p.fiber != null && p.fiber !== "" ? Number(p.fiber) : null;
-    const fatVal = p.fat != null && p.fat !== "" ? Number(p.fat) : null;
-    const sodiumVal = p.sodium != null && p.sodium !== "" ? Number(p.sodium) : null;
-
-    if (goals.has("low_calorie") && kcalVal != null && kcalVal <= 200) {
-      score += 2;
-      matches.push(`Low-calorie option (${kcalVal} kcal)`);
-    }
-    if (goals.has("low_sugar") && sugarVal != null && sugarVal <= 5) {
-      score += 2;
-      matches.push(`Low-sugar formulation (${sugarVal}g sugar)`);
-    }
-    if (goals.has("high_protein") && proteinVal != null && proteinVal >= 5) {
-      score += 2;
-      matches.push(`Good protein source (${proteinVal}g protein)`);
-    }
-    if (goals.has("high_fiber") && fiberVal != null && fiberVal >= 3) {
-      score += 2;
-      matches.push(`Fiber-rich choice (${fiberVal}g fiber)`);
-    }
-    if (goals.has("low_fat") && fatVal != null && fatVal <= 5) {
-      score += 2;
-      matches.push(`Lower fat content (${fatVal}g fat)`);
-    }
-    if (goals.has("low_sodium") && sodiumVal != null && sodiumVal <= 150) {
-      score += 2;
-      matches.push(`Low-sodium option (${sodiumVal}mg sodium)`);
-    }
-
-    if (userAllergens.length > 0) {
-      matches.push(`Free from your listed allergens (${prefs.allergens.join(", ")})`);
-    }
-    if (avoidedItems.length > 0) {
-      matches.push(`Excludes your avoided ingredients`);
-    }
-
-    if (matches.length === 0) {
-      matches.push(`Bakery formulation status: ${p.verify || "Verified"}`);
-    }
-
-    const allergensText =
+  return {
+    id: String(p.id),
+    name: p.name || "Unnamed Bread",
+    badge: badgeText,
+    modalCategory: rawCat,
+    chineseTag: p.chinese_name || p.chineseName || p.zh || "",
+    image: p.image,
+    imageName: p.imageName,
+    price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : "Price not recorded",
+    yieldText: p.match_score != null ? `• ${p.match_score}% Match` : "",
+    shortDesc: p.desc || "No description recorded.",
+    fullDesc: p.desc || "No description recorded.",
+    calories: kcalVal != null ? `${kcalVal} kcal` : "N/A",
+    caloriesSub: p.serving ? `Per ${p.serving}` : "Recorded value",
+    sugar: sugarVal != null ? `${sugarVal}g` : "N/A",
+    sugarNote: "Recorded value",
+    serving: p.serving || "Not recorded",
+    servingNote: "Recorded serving",
+    cardMatchText: reasons[0],
+    matches: reasons,
+    ingredients: ingredientsArr.length ? ingredientsArr.join(", ") : "None recorded",
+    allergens:
       (allergensArr.length ? allergensArr.join(", ") : "None recorded") +
       ". Cross-contact: " +
-      (p.cross || "Not recorded");
+      (p.cross || "Not recorded"),
+  };
+}
 
-    scored.push({
-      score,
-      bread: {
-        id: String(p.id),
-        name: p.name || "Unnamed Bread",
-        badge: rawCat.toUpperCase(),
-        modalCategory: rawCat,
-        chineseTag: p.chinese_name || p.chineseName || p.zh || "",
-        image: p.image,
-        imageName: p.imageName,
-        price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : "Price not recorded",
-        yieldText: p.serving ? `/ ${p.serving}` : "",
-        shortDesc: p.desc || "No description recorded.",
-        fullDesc: p.desc || "No description recorded.",
-        calories: kcalVal != null ? `${kcalVal} kcal` : "N/A",
-        caloriesSub: p.serving ? `Per ${p.serving}` : "Recorded value",
-        sugar: sugarVal != null ? `${sugarVal}g` : "N/A",
-        sugarNote: "Recorded value",
-        serving: p.serving || "Not recorded",
-        servingNote: "Recorded serving",
-        cardMatchText: matches[0],
-        matches,
-        ingredients: ingredientsArr.length ? ingredientsArr.join(", ") : "None recorded",
-        allergens: allergensText,
-      },
-    });
+function renderPreferenceSummary(summary) {
+  const boxes = document.querySelectorAll(".preferences-card .pref-box");
+  if (boxes.length < 4 || !summary) return;
+
+  const fillChips = (boxIndex, items, chipClass) => {
+    const container = boxes[boxIndex].querySelector(".pref-chips");
+    if (!container) return;
+    container.replaceChildren();
+    const values = items && items.length ? items : ["None set"];
+    for (const val of values) {
+      const span = document.createElement("span");
+      span.className = `chip ${items && items.length ? chipClass : "chip--grey"}`;
+      span.textContent = val;
+      container.append(span);
+    }
+  };
+
+  fillChips(0, summary.allergens, "chip--red");
+  fillChips(1, summary.bread_preferences, "chip--neutral");
+  fillChips(3, summary.avoided_ingredients, "chip--grey");
+
+  const goalList = boxes[2].querySelector(".goal-list");
+  if (goalList) {
+    goalList.replaceChildren();
+    const goals = summary.dietary_goals || [];
+    if (goals.length) {
+      for (const goalLabel of goals) {
+        const li = document.createElement("li");
+        li.textContent = `✓ ${goalLabel}`;
+        goalList.append(li);
+      }
+    } else {
+      const li = document.createElement("li");
+      li.textContent = "No nutrition goals selected";
+      goalList.append(li);
+    }
   }
-
-  scored.sort((a, b) => b.score - a.score || a.bread.name.localeCompare(b.bread.name));
-  return scored.map((entry) => entry.bread);
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -202,18 +162,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   function updateFavCount() {
     if (!navFavCount) return;
-    if (favorites.size > 0) {
-      navFavCount.textContent = `Favorites (${favorites.size})`;
-    } else {
-      navFavCount.textContent = "Favorites";
-    }
+    navFavCount.textContent = favorites.size > 0 ? `Favorites (${favorites.size})` : "Favorites";
   }
 
   function renderCards() {
     if (!cardsGrid) return;
 
     if (BREADS.length === 0) {
-      cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">No matching breads found for your current dietary preferences.</p>`;
+      cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">No matching bakeshop items found for your current dietary and allergen restrictions.</p>`;
       return;
     }
 
@@ -367,7 +323,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     syncModalFavButton();
   }
 
-  // Event Listeners
   syncModalOffset();
   window.addEventListener("scroll", syncModalOffset, { passive: true });
   window.addEventListener("resize", () => {
@@ -413,31 +368,28 @@ document.addEventListener("DOMContentLoaded", async () => {
   const editPrefBtn = document.getElementById("editPrefBtn");
   if (editPrefBtn) {
     editPrefBtn.addEventListener("click", () => {
-      window.location.href = editPrefBtn.dataset.href || "onboarding.html";
+      window.location.href = "profile_settings.html?tab=dietary";
     });
   }
 
-  // Initial Load from Backend
   if (cardsGrid) {
-    cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">Loading recommended breads...</p>`;
+    cardsGrid.innerHTML = `<p style="color:#6f5a5d; grid-column: 1 / -1;">Finding La Fortuna breads tailored for you...</p>`;
   }
 
   try {
-    const [prodResult, dashData, prefData] = await Promise.all([
-      apiRequest("/api/products"),
+    const [recResult, dashData] = await Promise.all([
+      apiRequest("/api/recommendations"),
       apiRequest("/api/user/dashboard"),
-      apiRequest("/api/user/preferences").catch(() => null),
     ]);
 
     (dashData?.favorite_ids || []).forEach((id) => favorites.add(String(id)));
     updateFavCount();
 
-    const mergedPrefs = {
-      ...(dashData?.preferences || {}),
-      ...(prefData?.preferences || {}),
-    };
+    renderPreferenceSummary(recResult.preferences_summary);
 
-    BREADS = buildRecommendedBreads(prodResult?.products || [], mergedPrefs);
+    const isPersonalized = Boolean(recResult.is_personalized);
+    const items = recResult.recommendations || [];
+    BREADS = items.map((p) => mapRecommendationToCard(p, isPersonalized));
     renderCards();
   } catch (err) {
     console.error(err);

@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function syncModalOffset() {
     const header = document.querySelector('.header');
-    if (!header) return;
+    if (!header || !modal) return;
     const offset = Math.max(0, Math.round(header.getBoundingClientRect().bottom));
     modal.style.setProperty('--nav-offset', `${offset}px`);
   }
@@ -73,6 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function closeModal() {
+    if (!modal) return;
     modal.hidden = true;
     document.body.classList.remove('is-locked');
     currentModalProductId = null;
@@ -80,15 +81,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   window.addEventListener('resize', () => {
-    if (!modal.hidden) syncModalOffset();
+    if (modal && !modal.hidden) syncModalOffset();
   });
 
-  modal.addEventListener('click', e => {
-    if (e.target === modal || e.target.closest('[data-close]')) closeModal();
-  });
+  if (modal) {
+    modal.addEventListener('click', e => {
+      if (e.target === modal || e.target.closest('[data-close]')) closeModal();
+    });
+  }
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && !modal.hidden) closeModal();
+    if (e.key === 'Escape' && modal && !modal.hidden) closeModal();
   });
 
   const favBtn = $('favBtn');
@@ -98,14 +101,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       const productId = Number(currentModalProductId);
       const wasFav = favorites.has(productId);
 
-      // Optimistic UI update
-      if (wasFav) {
-        favorites.delete(productId);
-      } else {
-        favorites.add(productId);
-      }
+      if (wasFav) favorites.delete(productId);
+      else favorites.add(productId);
+
       syncModalFavoriteUI(productId);
-      text('statFavorites', `${favorites.size} saved favorites`);
       favBtn.disabled = true;
 
       try {
@@ -127,46 +126,59 @@ document.addEventListener('DOMContentLoaded', async () => {
         else favorites.delete(productId);
       } finally {
         syncModalFavoriteUI(productId);
-        text('statFavorites', `${favorites.size} saved favorites`);
       }
     });
   }
 
-  grid.addEventListener('click', e => {
-    const btn = e.target.closest('[data-id]');
-    if (!btn) return;
-    const p = breads.find(b => String(b.id) === btn.dataset.id);
-    if (!p) return;
+  if (grid) {
+    grid.addEventListener('click', e => {
+      const btn = e.target.closest('[data-id]');
+      if (!btn) return;
+      const p = breads.find(b => String(b.id) === btn.dataset.id);
+      if (!p) return;
 
-    opener = btn;
-    currentModalProductId = Number(p.id);
-    $('mImg').style.backgroundImage = '';
-    image($('mImg'), p);
-    text('mCat', p.cat);
-    text('mName', p.name);
-    text('mPrice', p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded');
-    text('mYield', '');
-    text('mDesc', p.desc);
-    text('mKcal', number(p.kcal, 'kcal'));
-    text('mSugar', number(p.sugar, 'g'));
-    text('mSugarNote', 'Recorded value');
-    text('mServing', p.serving);
-    text('mServingNote', '');
+      opener = btn;
+      currentModalProductId = Number(p.id);
+      $('mImg').style.backgroundImage = '';
+      image($('mImg'), p);
+      text('mCat', p.cat);
+      text('mName', p.name);
+      text('mPrice', p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded');
+      text('mYield', p.match_score != null ? `• ${p.match_score}% Match` : '');
+      text('mDesc', p.desc);
+      text('mKcal', number(p.kcal, 'kcal'));
+      text('mSugar', number(p.sugar, 'g'));
+      text('mSugarNote', 'Recorded value');
+      text('mServing', p.serving);
+      text('mServingNote', '');
 
-    $('mWhy').replaceChildren();
-    const li = document.createElement('li');
-    li.textContent = 'Verification status: ' + (p.verify || 'Unknown') + (p.flag ? ' — recipe update flagged' : '');
-    $('mWhy').append(li);
+      const whyList = $('mWhy');
+      whyList.replaceChildren();
+      const reasons = Array.isArray(p.match_reasons) && p.match_reasons.length
+        ? p.match_reasons
+        : ['Verification status: ' + (p.verify || 'Unknown')];
 
-    text('mIng', list(p.ingredients));
-    text('mAll', list(p.allergens) + '. Cross-contact: ' + (p.cross || 'Not recorded'));
-    syncModalFavoriteUI(p.id);
+      for (const reason of reasons) {
+        const li = document.createElement('li');
+        li.textContent = reason;
+        whyList.append(li);
+      }
 
-    syncModalOffset();
-    modal.hidden = false;
-    document.body.classList.add('is-locked');
-    modal.querySelector('.modal_x').focus();
-  });
+      const verifyLi = document.createElement('li');
+      verifyLi.textContent =
+        'Verification status: ' + (p.verify || 'Unknown') + (p.flag ? ' — recipe update flagged' : '');
+      whyList.append(verifyLi);
+
+      text('mIng', list(p.ingredients));
+      text('mAll', list(p.allergens) + '. Cross-contact: ' + (p.cross || 'Not recorded'));
+      syncModalFavoriteUI(p.id);
+
+      syncModalOffset();
+      modal.hidden = false;
+      document.body.classList.add('is-locked');
+      modal.querySelector('.modal_x')?.focus();
+    });
+  }
 
   function renderTags(containerId, items, tagClass) {
     const box = $(containerId);
@@ -181,11 +193,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  grid.textContent = 'Loading dashboard…';
+  if (grid) grid.textContent = 'Finding La Fortuna breads tailored for you…';
+
   try {
-    const [dashData, prodResult, prefMeta] = await Promise.all([
+    const [dashData, recResult, prefMeta] = await Promise.all([
       request('/api/user/dashboard'),
-      request('/api/products'),
+      request('/api/recommendations'),
       request('/api/user/preferences').catch(() => null)
     ]);
 
@@ -200,7 +213,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       allergens.length > 0 || avoided.length > 0 || preferredCats.length > 0 || goals.length > 0;
     const localSeen = user?.id && localStorage.getItem(`lf_onboarded_${user.id}`) === 'true';
 
-    // Redirect new first-time users straight to the dedicated onboarding page
     if (!prefs.onboarding_completed && !localSeen && !hasExistingPrefs) {
       location.replace('onboarding.html');
       return;
@@ -235,34 +247,78 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const totalSelected = allergens.length + avoided.length + preferredCats.length + goals.length;
-    text('statFavorites', `${favorites.size} saved favorites`);
-    text(
-      'statPrefStatus',
-      totalSelected > 0 ? `${totalSelected} dietary preferences active` : 'No dietary preferences set'
-    );
+    const isPersonalized = Boolean(recResult.is_personalized || totalSelected > 0);
+    const stats = recResult.stats || {};
 
-    const pill = $('recStatusPill');
-    if (pill) {
-      if (totalSelected > 0) {
-        pill.classList.add('is-personalized');
-        pill.innerHTML = '&#10003; Preferences saved for AI ranking';
-      } else {
-        pill.classList.remove('is-personalized');
-        pill.textContent = 'Not personalized yet';
-      }
+    const welcomeStats = document.querySelectorAll('.welcome_stats li');
+    if (welcomeStats[1]) {
+      welcomeStats[1].textContent = `${favorites.size} saved favorites`;
+    }
+    if (welcomeStats[2]) {
+      welcomeStats[2].textContent =
+        stats.excluded_count > 0
+          ? `${stats.excluded_count} items excluded by your dietary filters`
+          : isPersonalized
+          ? `${totalSelected} dietary preferences active`
+          : 'No dietary restrictions set';
     }
 
-    breads = prodResult.products || [];
-    text('matchCount', `${breads.length} active products`);
+    const pill = document.querySelector('.rec_eyebrow .pill');
+    if (pill) {
+      pill.textContent = isPersonalized
+        ? '✓ Tailored for your La Fortuna preferences'
+        : 'Showing full fresh bread';
+    }
+    if (isPersonalized) {
+      text('recTitle', 'Recommended Breads For You');
+    }
+
+    breads = recResult.recommendations || [];
+    text(
+      'matchCount',
+      isPersonalized
+        ? `${breads.length} personalized picks`
+        : `${breads.length} fresh products`
+    );
+
+    if (!breads.length) {
+      grid.textContent =
+        'No bakeshop items match your current allergen and dietary filters. You can review your preferences in Profile Settings.';
+      return;
+    }
+
     grid.innerHTML = breads
-      .map(
-        b => `<article class="bcard"><div class="bcard_img"><span class="badge">${esc(b.verify || 'Unknown verification')}</span></div><div class="bcard_body"><div class="bcard_meta"><span>${esc(b.cat || 'Uncategorized')}</span></div><h3>${esc(b.name)}</h3><p>${esc(b.desc || 'No description recorded')}</p><button class="bcard_btn" type="button" data-id="${esc(b.id)}">View Details</button></div></article>`
-      )
+      .map(b => {
+        const badgeLabel =
+          isPersonalized && b.match_score != null
+            ? `${b.match_score}% Match`
+            : b.verify || 'Verified';
+        const reasonSnippet = b.primary_reason
+          ? `<small style="display:block;color:#7a5600;font-weight:600;margin-bottom:8px;">✓ ${esc(b.primary_reason)}</small>`
+          : '';
+        return `
+          <article class="bcard">
+            <div class="bcard_img">
+              <span class="badge">${esc(badgeLabel)}</span>
+              ${b.sugar != null ? `<span class="sugar">${esc(b.sugar)}g sugar</span>` : ''}
+            </div>
+            <div class="bcard_body">
+              <div class="bcard_meta">
+                <span>${esc(b.cat || 'Uncategorized')}</span>
+                ${b.kcal != null ? `<b>${esc(b.kcal)} kcal</b>` : ''}
+              </div>
+              <h3>${esc(b.name)}</h3>
+              <p>${esc(b.desc || 'No description recorded')}</p>
+              ${reasonSnippet}
+              <button class="bcard_btn" type="button" data-id="${esc(b.id)}">View Details</button>
+            </div>
+          </article>`;
+      })
       .join('');
+
     grid.querySelectorAll('.bcard_img').forEach((el, i) => image(el, breads[i]));
-    if (!breads.length) grid.textContent = 'No active products available.';
   } catch (e) {
-    grid.textContent = 'Unable to load dashboard. Check Flask and refresh.';
+    if (grid) grid.textContent = 'Unable to load dashboard. Check Flask and refresh.';
     console.error(e);
   }
 });

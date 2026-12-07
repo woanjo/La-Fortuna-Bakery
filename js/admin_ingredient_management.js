@@ -111,6 +111,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     async function checkAdminSession() {
         try {
             await window.LaFortunaNavbar.requireUser();
+            if ($("adminRoleLabel")) $("adminRoleLabel").textContent = "Admin";
 
             return true;
         } catch (error) {
