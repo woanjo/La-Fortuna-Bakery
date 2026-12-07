@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             ...options,
             credentials: "include",
             headers: {
-                ...(options.body ? { "Content-Type": "application/json" } : {}),
+                ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
                 ...options.headers
             }
         });
@@ -213,6 +213,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function closeModal(element) {
         if (!element) return;
+        if (element === $("formModal") && fs?.saving) return;
 
         element.classList.remove("is-visible");
         element.setAttribute("aria-hidden", "true");
@@ -371,13 +372,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function imageStyle(product) {
-        if (!product.image) {
+        const url = product.image ? window.LaFortunaAPI.productImages.urlFor(product) : "";
+        if (!url) {
             return "background-image:linear-gradient(135deg,#d8c3c6,#b99ea2)";
         }
 
         return `
             background-image:
-                url("${esc(product.image)}"),
+                url(${JSON.stringify(url)}),
                 linear-gradient(135deg,#c79a63,#7a4e2a)
         `;
     }
@@ -435,7 +437,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             <tr class="${complete ? "" : "is-incomplete"}">
                 <td>
                     <div class="thumb thumb--sm"
-                        style="${imageStyle(product)}"></div>
+                        style="${esc(imageStyle(product))}"></div>
                 </td>
 
                 <td class="name">
@@ -857,7 +859,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if ($("fImgInfo")) {
             $("fImgInfo").textContent =
                 fs.selectedFile
-                    ? `${fs.selectedFile.name} · Preview only — image hosting not connected yet`
+                    ? `${fs.selectedFile.name} · Ready to upload on save`
                     : fs.image
                         ? [fs.imageName, fs.imageMeta].filter(Boolean).join(" · ")
                         : "Supported formats: JPG, PNG, WebP · Max 5MB";
@@ -865,6 +867,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function openForm(mode, id, trigger) {
+        if (fs?.saving) return;
         const product = mode === "edit"
             ? products.find((item) => item.id === id)
             : null;
@@ -886,7 +889,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             id,
             ingredients: [...(product?.ingredients || [])],
             allergens: [...(product?.allergens || [])],
-            image: product?.image || "",
+            image: product?.image ? window.LaFortunaAPI.productImages.urlFor(product) : "",
             imageName: product?.imageName || "",
             imageMeta: product?.imageMeta || "",
             imageRemoved: false,
@@ -1064,6 +1067,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     $("fRemoveImg")?.addEventListener("click", () => {
+        if (!fs || fs.saving) return;
         if (fs.previewUrl) {
             URL.revokeObjectURL(fs.previewUrl);
         }
@@ -1081,6 +1085,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     $("fFile")?.addEventListener("change", (event) => {
+        if (!fs || fs.saving) return;
         const file = event.target.files[0];
 
         if (!file) return;
@@ -1109,11 +1114,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         fs.selectedFile = file;
+        fs.imageRemoved = false;
         fs.previewUrl = URL.createObjectURL(file);
 
         renderImage();
 
-        toast("Image preview loaded. Upload storage will be connected later.");
     });
 
     // =====================================================
@@ -1123,7 +1128,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     form?.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        if (!fs) return;
+        if (!fs || fs.saving) return;
 
         clearErrors();
 
@@ -1227,8 +1232,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             saveButton.innerHTML = "Saving...";
         }
 
+        fs.saving = true;
         try {
             const isEditing = fs.mode === "edit";
+            if (fs.selectedFile) {
+                const body = new FormData();
+                body.append("purpose", "product");
+                body.append("image", fs.selectedFile);
+                const upload = await apiRequest("/api/auth/admin/images", { method: "POST", body });
+                payload.image = upload.image_url;
+                payload.imageName = fs.selectedFile.name.slice(0, 255);
+                payload.imageMeta = null;
+            }
 
             await apiRequest(
                 isEditing
@@ -1239,11 +1254,13 @@ document.addEventListener("DOMContentLoaded", async () => {
                     body: JSON.stringify(payload)
                 }
             );
+            window.LaFortunaAPI.productImages.notify();
 
             if (fs.previewUrl) {
                 URL.revokeObjectURL(fs.previewUrl);
             }
 
+            fs.saving = false;
             closeModal($("formModal"));
 
             state.sort = "updated";
@@ -1259,15 +1276,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                     : "New product added to PostgreSQL."
             );
 
-            if (fs.selectedFile) {
-                console.info(
-                    "Image preview was not uploaded. Image hosting is a later step."
-                );
-            }
         } catch (error) {
             console.error("Product save failed:", error);
             toast(error.message || "Unable to save product.");
         } finally {
+            fs.saving = false;
             if (saveButton) {
                 saveButton.disabled = false;
                 saveButton.innerHTML = originalButtonHTML;
@@ -1280,23 +1293,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =====================================================
 
     try {
-        const authData = await apiRequest("/api/auth/me");
-
-        if (authData.user && authData.user.role && authData.user.role !== "admin") {
-            window.location.replace("login.html");
-            return;
-        }
-
-        const adminRoleEl = document.querySelector(".admin-role");
-        if (adminRoleEl && authData.user) {
-            const fullName = [authData.user.first_name, authData.user.last_name]
-                .filter(Boolean)
-                .join(" ")
-                .trim();
-            if (fullName) {
-                adminRoleEl.textContent = fullName;
-            }
-        }
+        await window.LaFortunaNavbar.requireUser();
 
         await loadCatalog();
         await loadProducts();

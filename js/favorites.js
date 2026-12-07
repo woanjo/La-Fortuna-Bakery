@@ -43,15 +43,7 @@ function normalizeCategory(rawCat) {
     return c || 'bread';
 }
 
-function resolveImage(p) {
-    const raw = p.image || (p.imageName ? '../img/' + encodeURIComponent(p.imageName) : '');
-    if (!raw) return FALLBACK_IMG;
-    try {
-        const u = new URL(raw, document.baseURI);
-        if (['http:', 'https:'].includes(u.protocol)) return u.href;
-    } catch {}
-    return FALLBACK_IMG;
-}
+const productImages = window.LaFortunaAPI.productImages;
 
 function mapFavoriteProduct(p, index) {
     const rawCat = p.cat || 'Uncategorized';
@@ -74,7 +66,8 @@ function mapFavoriteProduct(p, index) {
         categoryLabel: rawCat.toUpperCase(),
         modalCategory: rawCat,
         chineseTag: p.chinese_name || p.chineseName || p.zh || '',
-        image: resolveImage(p),
+        image: p.image,
+        imageName: p.imageName,
         price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded',
         yieldText: p.serving ? `/ ${p.serving}` : '',
         description: p.desc || 'No description recorded.',
@@ -144,24 +137,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             apiRequest('/api/user/dashboard'),
             apiRequest('/api/products')
         ]);
-
-        if (dashData?.user) {
-            const u = dashData.user;
-            const userNameEl = document.getElementById('userName');
-            const avatarEl = document.getElementById('avatar');
-            if (userNameEl) {
-                userNameEl.textContent =
-                    `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Member Profile';
-            }
-            if (avatarEl) {
-                const initials = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || '--';
-                if (u.profile_image_url) {
-                    avatarEl.innerHTML = `<img src="${esc(u.profile_image_url)}" alt="${esc(initials)}" onerror="this.parentElement.textContent='${esc(initials)}'">`;
-                } else {
-                    avatarEl.textContent = initials;
-                }
-            }
-        }
 
         const favIds = new Set((dashData?.favorite_ids || []).map(String));
         const allProducts = prodResult?.products || [];
@@ -275,6 +250,7 @@ function renderFavorites() {
                         <span class="saved_date">${esc(item.savedDate)}</span>
                     </div>
 
+                    ${productImages.markup(item, "", "favorite-product-image")}
                     <div class="fav_cat_pill">
                         ${getCategoryIcon(item.category)}
                         <span>${esc(item.categoryLabel)}</span>
@@ -355,7 +331,7 @@ function openBreadModal(id) {
     currentModalBreadId = item.id;
 
     const mImg = document.getElementById('mImg');
-    if (mImg) mImg.style.backgroundImage = `url(${JSON.stringify(item.image)})`;
+    if (mImg) productImages.bind(mImg, item, FALLBACK_IMG);
 
     const mZh = document.getElementById('mZh');
     if (mZh) {

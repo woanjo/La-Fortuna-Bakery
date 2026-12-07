@@ -420,6 +420,32 @@ class Feedback(db.Model):
 # ADMIN ACTIVITY LOGS
 # =====================================================
 
+class StoredImage(db.Model):
+    __tablename__ = "stored_images"
+    __table_args__ = (
+        db.CheckConstraint(
+            "(kind = 'profile' AND owner_id IS NOT NULL AND product_id IS NULL) OR "
+            "(kind = 'product' AND ((pending AND owner_id IS NOT NULL AND product_id IS NULL) OR "
+            "(NOT pending AND owner_id IS NULL AND product_id IS NOT NULL)))",
+            name="ck_stored_images_owner",
+        ),
+        db.CheckConstraint(
+            "length(content) > 0 AND ((kind = 'profile' AND length(content) < 100000) OR "
+            "(kind = 'product' AND length(content) < 250000))",
+            name="ck_stored_images_size",
+        ),
+        db.Index("ix_stored_images_owner_pending_created", "owner_id", "pending", "created_at"),
+    )
+
+    id = db.Column(db.String(32), primary_key=True)
+    kind = db.Column(db.String(7), nullable=False)
+    owner_id = db.Column(db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id", ondelete="CASCADE"), unique=True)
+    pending = db.Column(db.Boolean, nullable=False)
+    content = db.deferred(db.Column(db.LargeBinary, nullable=False))
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False)
+
+
 class AuditLog(db.Model):
     __tablename__ = "audit_logs"
 

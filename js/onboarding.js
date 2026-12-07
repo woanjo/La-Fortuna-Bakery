@@ -380,8 +380,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     currentUser = dashData.user;
     text('firstName', currentUser.first_name);
-    text('userName', `${currentUser.first_name} ${currentUser.last_name}`);
-    text('avatar', `${currentUser.first_name?.[0] || ''}${currentUser.last_name?.[0] || ''}`);
 
     if (prefMeta?.options) {
       if (prefMeta.options.allergens?.length) options.allergens = prefMeta.options.allergens;

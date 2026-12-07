@@ -6,50 +6,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const API_BASE = window.LaFortunaAPI.base;
 
   try {
-    const response = await fetch(`${API_BASE}/api/auth/me`, {
-      method: "GET",
-      credentials: "include",
-      headers: {
-        Accept: "application/json"
-      }
-    });
-
-    if (response.status === 401 || response.status === 403) {
-      window.location.replace("login.html");
-      return;
-    }
-
-    if (!response.ok) {
-      throw new Error("Unable to verify administrator session.");
-    }
-
-    const data = await response.json();
-
-    if (data.user && data.user.role && data.user.role !== "admin") {
-      window.location.replace("login.html");
-      return;
-    }
-
-    // Display logged-in administrator name in the header badge if available.
-    const adminNameEl = document.getElementById("adminName") || document.querySelector(".admin-role");
-    const adminRoleLabelEl = document.getElementById("adminRoleLabel");
-
-    if (adminNameEl && data.user) {
-      const combinedName = [data.user.first_name, data.user.last_name]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-      const resolvedName = (data.user.full_name || combinedName || data.user.username || data.user.email || "").trim();
-
-      if (resolvedName) {
-        adminNameEl.textContent = resolvedName;
-      }
-    }
-
-    if (adminRoleLabelEl) {
-      adminRoleLabelEl.textContent = "System Administrator";
-    }
+    await window.LaFortunaNavbar.requireUser();
   } catch (error) {
+    if ([401, 403].includes(error.status)) return;
     console.error("Dashboard authentication error:", error);
 
     document.body.innerHTML = `

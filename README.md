@@ -34,6 +34,8 @@ All clients load `js/api_config.js`. Its default (`configuredOrigin = null`) use
 
 Authorized account owners must rotate **all previously shared credentials** before production. Coordinate signing-key rotation because it invalidates sessions and outstanding reset tokens. Keep secrets out of commits, frontend builds, test fixtures, and logs.
 
+Image uploads use the existing PostgreSQL database. Apply Alembic revision `2ba0d16794ae` with `flask --app app db upgrade 2ba0d16794ae` from `backend` before enabling uploads on Railway. No volume or additional environment variables are required. Existing public URLs stay valid. Previously stored private provider references require re-upload. Rolling back to `8cd6e04de9b2` deletes database-backed images and clears their references. Back up the image table and references before a downgrade.
+
 ## Hosting recommendation
 
 Choose **unified Flask hosting (Option B)** on a Python host that provides HTTPS and supports the existing Brevo SMTP connection. One origin keeps session cookies first-party and gives the team one service and one release to maintain. Both options retain Neon, Brevo, and Cloudflare Workers AI.

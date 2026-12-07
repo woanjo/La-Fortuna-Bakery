@@ -16,7 +16,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const cancelEditBtn = document.getElementById("cancelEditBtn");
   const editProfileForm = document.getElementById("editProfileForm");
 
-  const adminNameBadge = document.getElementById("adminName");
   const adminRoleLabel = document.getElementById("adminRoleLabel");
   const displayBannerName = document.getElementById("displayBannerName");
   const displayFullName = document.getElementById("displayFullName");
@@ -37,8 +36,9 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalAvatarImg = document.getElementById("modalAvatarImg");
 
   let tempPhotoDataUrl = "";
-  let photoWasSelected = false;
+  let selectedPhoto = null;
   let removePhotoRequested = false;
+  let savingProfile = false;
 
   // ==========================================
   // API REQUEST
@@ -46,7 +46,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function apiRequest(endpoint, options = {}) {
     const headers = {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
       ...(options.headers || {})
     };
 
@@ -112,7 +112,7 @@ document.addEventListener("DOMContentLoaded", () => {
     adminProfileState.fullName = (user.full_name || combinedName).trim();
     adminProfileState.username = user.username || "";
     adminProfileState.email = user.email || "";
-    adminProfileState.photoUrl = user.profile_image_url || "";
+    adminProfileState.photoUrl = window.LaFortunaNavbar.imageUrl(user.profile_image_url);
     adminProfileState.isActive = user.is_active !== false;
   }
 
@@ -127,9 +127,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const resolvedName = fullName || username || email || "Administrator";
 
-    if (adminNameBadge) {
-      adminNameBadge.textContent = resolvedName;
-    }
     if (adminRoleLabel) {
       adminRoleLabel.textContent = "Admin";
     }
@@ -187,22 +184,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadProfile() {
     try {
-      const result = await apiRequest("/api/auth/me");
-      const user = result.user;
-
-      if (result.status !== "success" || !user) {
-        window.location.href = "login.html";
-        return;
-      }
-
-      if (user.role && user.role !== "admin") {
-        window.location.href = "login.html";
-        return;
-      }
-
+      const user = await window.LaFortunaNavbar.requireUser();
       populateProfile(user);
       renderProfile();
     } catch (error) {
+      if ([401, 403].includes(error.status)) return;
       console.error("Unable to load administrator profile:", error);
 
       if (!window.location.href.includes("login.html")) {
@@ -216,12 +202,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // ==========================================
 
   function openModal() {
+    if (savingProfile) return;
     inputFullName.value = adminProfileState.fullName;
     inputUsername.value = adminProfileState.username;
     inputEmail.value = adminProfileState.email;
 
     tempPhotoDataUrl = adminProfileState.photoUrl;
-    photoWasSelected = false;
+    selectedPhoto = null;
     removePhotoRequested = false;
 
     updateModalAvatarPreview(
@@ -235,6 +222,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function closeModal() {
+    if (savingProfile) return;
+    if (selectedPhoto) URL.revokeObjectURL(tempPhotoDataUrl);
+    selectedPhoto = null;
     mainWrapper.classList.remove("modal-open");
     editProfileModal.classList.remove("is-visible");
     editProfileModal.setAttribute("aria-hidden", "true");
@@ -304,30 +294,17 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const reader = new FileReader();
-
-    reader.onload = (readerEvent) => {
-      tempPhotoDataUrl = readerEvent.target.result;
-      photoWasSelected = true;
-      removePhotoRequested = false;
-
-      updateModalAvatarPreview(
-        tempPhotoDataUrl,
-        inputFullName.value
-      );
-    };
-
-    reader.onerror = () => {
-      alert("Unable to preview the selected image.");
-      photoInput.value = "";
-    };
-
-    reader.readAsDataURL(file);
+    if (selectedPhoto) URL.revokeObjectURL(tempPhotoDataUrl);
+    tempPhotoDataUrl = URL.createObjectURL(file);
+    selectedPhoto = file;
+    removePhotoRequested = false;
+    updateModalAvatarPreview(tempPhotoDataUrl, inputFullName.value);
   });
 
   removePhotoBtn.addEventListener("click", () => {
+    if (selectedPhoto) URL.revokeObjectURL(tempPhotoDataUrl);
     tempPhotoDataUrl = "";
-    photoWasSelected = false;
+    selectedPhoto = null;
     removePhotoRequested = true;
     photoInput.value = "";
 
@@ -343,6 +320,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   editProfileForm.addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (savingProfile) return;
 
     const updatedName = inputFullName.value.trim();
     const updatedUsername = inputUsername.value.trim();
@@ -361,6 +339,9 @@ document.addEventListener("DOMContentLoaded", () => {
       saveButton.disabled = true;
     }
 
+    savingProfile = true;
+    changePhotoBtn.disabled = true;
+    removePhotoBtn.disabled = true;
     try {
       const payload = {
         full_name: updatedName,
@@ -370,6 +351,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (removePhotoRequested) {
         payload.profile_image_url = null;
+      } else if (selectedPhoto) {
+        const body = new FormData();
+        body.append("purpose", "profile");
+        body.append("image", selectedPhoto);
+        const upload = await apiRequest("/api/auth/admin/images", { method: "POST", body });
+        payload.profile_image_token = upload.photo_token;
       }
 
       const result = await apiRequest("/api/auth/profile", {
@@ -379,21 +366,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
       populateProfile(result.user);
       renderProfile();
+      window.LaFortunaNavbar.render(result.user);
+      window.LaFortunaNavbar.notify();
+      savingProfile = false;
       closeModal();
-
-      if (photoWasSelected) {
-        alert(
-          "Your account details were saved successfully. " +
-          "The selected profile photo was only a preview and was not saved. " +
-          "Image hosting will be connected separately."
-        );
-      } else {
-        alert(result.message || "Account settings saved successfully.");
-      }
+      alert(result.message || "Account settings saved successfully.");
     } catch (error) {
       console.error("Profile update failed:", error);
       alert(error.message || "Unable to save account settings.");
     } finally {
+      savingProfile = false;
+      changePhotoBtn.disabled = false;
+      removePhotoBtn.disabled = false;
       if (saveButton) {
         saveButton.disabled = false;
       }

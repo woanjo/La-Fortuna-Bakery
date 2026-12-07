@@ -1,10 +1,74 @@
+:root {
+    --ai-viewport-gap: 24px;
+    --ai-panel-size: 560px;
+    --customer-toast-space: clamp(80px, 32dvh, 132px);
+    --ai-panel-height: min(var(--ai-panel-size), calc(100dvh - 2 * var(--ai-viewport-gap) - var(--ai-toast-reserve, 0px)));
+}
+
+:root:has(.customer-toast.is-visible) {
+    --ai-toast-reserve: var(--customer-toast-space);
+}
+
+:root:has(#lf-ai-toggle:not([hidden])) {
+    --ai-toast-clearance: 64px;
+}
+
+:root:has(#lf-ai-panel:not([hidden])) {
+    --ai-toast-clearance: var(--ai-panel-height);
+}
+
+.customer-toast {
+    box-sizing: border-box;
+    position: fixed;
+    inset-inline: 0;
+    margin-inline: auto;
+    bottom: calc(var(--ai-viewport-gap) + var(--ai-toast-clearance, 0px) + 10px);
+    width: fit-content;
+    max-width: min(32rem, calc(100% - 32px));
+    max-height: calc(var(--customer-toast-space) - 12px);
+    overflow: auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid #d4ad65;
+    border-radius: 10px;
+    background: #4a0411;
+    color: #fff9ef;
+    box-shadow: 0 8px 24px #230c1740;
+    font-size: 14px;
+    line-height: 1.4;
+    z-index: 10000;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.customer-toast.is-visible {
+    opacity: 1;
+}
+
+.customer-toast-icon {
+    flex: 0 0 auto;
+    width: 1.25em;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: #f3d299;
+    text-align: center;
+    font-weight: 700;
+}
+
+.customer-toast-message {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 #lf-ai-widget {
     --ai-primary: #802c32;
     --ai-gold: #d4ad65;
     --ai-cream: #fff9ef;
     position: fixed;
-    right: 24px;
-    bottom: 24px;
+    right: var(--ai-viewport-gap);
+    bottom: var(--ai-viewport-gap);
     z-index: 9999;
     font-family: "DM Sans", Arial, sans-serif;
     color: #382a25;
@@ -36,8 +100,7 @@
 #lf-ai-panel {
     width: 390px;
     max-width: calc(100vw - 32px);
-    height: 560px;
-    max-height: calc(100dvh - 48px);
+    height: var(--ai-panel-height);
     background: white;
     border: 1px solid #dfc49c;
     border-radius: 18px;
@@ -128,6 +191,14 @@
     margin-bottom: 5px;
 }
 
+.lf-ai-product-image {
+    width: 100%;
+    max-height: 120px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
 .lf-ai-product p {
     margin: 5px 0;
 }
@@ -195,13 +266,9 @@
 }
 
 @media (max-width: 480px) {
-    #lf-ai-widget {
-        right: 16px;
-        bottom: 16px;
-    }
-
-    #lf-ai-panel {
-        height: 75dvh;
+    :root {
+        --ai-viewport-gap: 16px;
+        --ai-panel-size: 75dvh;
     }
 }
 

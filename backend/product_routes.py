@@ -4,12 +4,13 @@ from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 import re
 
-from flask import Blueprint, jsonify, current_app, request, session
+from flask import Blueprint, Response, jsonify, current_app, request, session
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 from extensions import db
+from image_storage import PRODUCT_REFERENCE, read_image, replace_product_reference
 from models import (
     User,
     Product,
@@ -291,21 +292,6 @@ def apply_product_data(product, data, creating=False):
     if "desc" in data:
         product.description = clean_text(data["desc"], "Description")
 
-    # Image hosting will be connected in a later step.
-    # Only accept an actual URL, never a Base64 data URL.
-    if "image" in data:
-        image_url = clean_text(
-            data["image"], "Image URL", max_length=500
-        )
-
-        if image_url and (
-            not image_url.startswith("https://")
-            and not image_url.startswith("http://")
-        ):
-            raise ValueError("Image must be a valid HTTP or HTTPS URL.")
-
-        product.image_url = image_url
-
     if "imageName" in data:
         product.image_filename = clean_text(
             data["imageName"], "Image filename", max_length=255
@@ -405,6 +391,20 @@ def record_product_action(user_id, action, product):
 # PUBLIC PRODUCT LIST
 # Customers can retrieve active products only.
 # =====================================================
+
+@products_bp.get("/products/images/<image_id>")
+def product_image(image_id):
+    if not re.fullmatch(r"[0-9a-f]{32}", image_id):
+        return "", 404
+    try:
+        content = read_image(image_id, kind="product")
+    except SQLAlchemyError:
+        db.session.rollback()
+        return "", 503
+    if content is None:
+        return "", 404
+    return Response(bytes(content), content_type="image/webp")
+
 
 @products_bp.route("/products", methods=["GET"])
 def get_products():
@@ -515,6 +515,17 @@ def admin_product_catalog():
 # CREATE PRODUCT
 # =====================================================
 
+def save_product_image(product, data):
+    if "image" not in data:
+        return
+    reference = clean_text(data["image"], "Image URL", max_length=500)
+    if reference and not (
+        reference.startswith(("https://", "http://")) or PRODUCT_REFERENCE.fullmatch(reference)
+    ):
+        raise ValueError("Image must be a valid HTTP or HTTPS URL or an uploaded image.")
+    replace_product_reference(product, reference, session.get("user_id"))
+
+
 @products_bp.route("/admin/products", methods=["POST"])
 @admin_required
 def admin_create_product():
@@ -537,7 +548,8 @@ def admin_create_product():
         apply_product_data(product, data, creating=True)
 
         # Ensure generated or supplied product code is unique.
-        existing = Product.query.filter_by(code=product.code).first()
+        with db.session.no_autoflush:
+            existing = Product.query.filter_by(code=product.code).first()
 
         if existing:
             return jsonify({
@@ -547,6 +559,7 @@ def admin_create_product():
 
         db.session.add(product)
         db.session.flush()
+        save_product_image(product, data)
 
         user_id = session.get("user_id")
         record_product_action(user_id, "CREATE", product)
@@ -594,7 +607,7 @@ def admin_create_product():
 @products_bp.route("/admin/products/<int:product_id>", methods=["PUT"])
 @admin_required
 def admin_update_product(product_id):
-    product = product_query().filter_by(id=product_id).first()
+    product = product_query().filter_by(id=product_id).with_for_update().first()
 
     if product is None:
         return jsonify({
@@ -612,6 +625,7 @@ def admin_update_product(product_id):
 
     try:
         apply_product_data(product, data)
+        save_product_image(product, data)
 
         duplicate = Product.query.filter(
             Product.code == product.code,
@@ -619,6 +633,7 @@ def admin_update_product(product_id):
         ).first()
 
         if duplicate:
+            db.session.rollback()
             return jsonify({
                 "status": "error",
                 "message": "That product code is already in use."

@@ -2,15 +2,21 @@ from datetime import datetime, timezone, date
 import re
 from secrets import token_urlsafe
 
-from flask import Blueprint, jsonify, request, session, current_app
-from sqlalchemy import or_
+from flask import Blueprint, Response, jsonify, request, session, current_app, url_for
+from itsdangerous import BadData, URLSafeTimedSerializer
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import (
     check_password_hash,
     generate_password_hash
 )
 
 from extensions import db
+from image_storage import (
+    ImageEncodingError, MAX_IMAGE_BYTES, PRODUCT_PATH, PROFILE_REFERENCE,
+    claim_image, read_image, replace_profile_reference, store_image, validate_image,
+)
 from models import User, AuditLog
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
@@ -20,6 +26,15 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 # SHARED USER SERIALIZATION
 # =====================================================
 
+def profile_photo_url(user):
+    photo = user.profile_image_url
+    match = PROFILE_REFERENCE.fullmatch(photo or "")
+    if match is None:
+        return None if (photo or "").startswith("cloudinary:") else photo
+    endpoint = "auth.admin_profile_photo" if user.role == "admin" else "auth.customer_profile_photo"
+    return url_for(endpoint, version=match[1])
+
+
 def serialize_admin(user):
     return {
         "id": user.id,
@@ -27,7 +42,7 @@ def serialize_admin(user):
         "email": user.email,
         "first_name": user.first_name,
         "last_name": user.last_name,
-        "profile_image_url": user.profile_image_url,
+        "profile_image_url": profile_photo_url(user),
         "role": user.role
     }
 
@@ -43,7 +58,7 @@ def serialize_customer(user):
             user.birthdate.isoformat()
             if user.birthdate else None
         ),
-        "profile_image_url": user.profile_image_url,
+        "profile_image_url": profile_photo_url(user),
         "role": user.role
     }
 
@@ -175,6 +190,77 @@ def current_user():
 # ADMINISTRATOR PROFILE UPDATE
 # =====================================================
 
+def photo_tokens():
+    return URLSafeTimedSerializer(current_app.secret_key, salt="admin-profile-photo")
+
+
+def read_image_upload(*, admin=False):
+    request.max_content_length = MAX_IMAGE_BYTES + 64 * 1024
+    if request.content_length and request.content_length > request.max_content_length:
+        raise RequestEntityTooLarge
+    purpose = request.form.get("purpose") if admin else "profile"
+    file = request.files.get("image")
+    if purpose not in {"profile", "product"} or file is None:
+        raise ValueError("Select an image and a valid upload purpose.")
+    return purpose, validate_image(file, product=purpose == "product")
+
+
+def lock_profile(user):
+    db.session.scalar(select(User).where(User.id == user.id).with_for_update()
+                      .execution_options(populate_existing=True))
+
+
+@auth_bp.post("/admin/images")
+def admin_upload_image():
+    user = get_current_admin()
+    if user is None:
+        return jsonify(status="error", message="Administrator login required."), 401
+
+    try:
+        purpose, content = read_image_upload(admin=True)
+        image_id = store_image(content, kind=purpose, owner_id=user.id, pending=True)
+        db.session.commit()
+    except RequestEntityTooLarge:
+        return jsonify(status="error", message="Select an image no larger than 5 MB."), 413
+    except ValueError as error:
+        return jsonify(status="error", message=str(error)), 400
+    except ImageEncodingError:
+        current_app.logger.error("Image WebP encoding failed.")
+        return jsonify(status="error", message="Image processing is temporarily unavailable."), 503
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(status="error", message="Image storage is temporarily unavailable."), 503
+
+    if purpose == "profile":
+        token = photo_tokens().dumps([user.id, f"db-image:{image_id}"])
+        return jsonify(status="success", photo_token=token), 201
+    return jsonify(status="success", image_url=PRODUCT_PATH + image_id), 201
+
+
+@auth_bp.get("/admin/profile-photo/<version>")
+def admin_profile_photo(version):
+    user = get_current_admin()
+    if user is None:
+        return jsonify(status="error", message="Administrator login required."), 401
+    return deliver_profile_photo(user, version)
+
+
+def deliver_profile_photo(user, version):
+    match = PROFILE_REFERENCE.fullmatch(user.profile_image_url or "")
+    if match is None or match[1] != version:
+        return jsonify(status="error", message="Profile photo not found."), 404
+    try:
+        content = read_image(version, kind="profile", owner_id=user.id)
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(status="error", message="Image storage is temporarily unavailable."), 503
+    if content is None:
+        return jsonify(status="error", message="Profile photo not found."), 404
+    return Response(bytes(content), content_type="image/webp", headers={
+        "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
+    })
+
+
 @auth_bp.route("/profile", methods=["PUT"])
 def update_admin_profile():
     user = get_current_admin()
@@ -262,36 +348,24 @@ def update_admin_profile():
             "message": "That username or email is already being used by another account."
         }), 409
 
-    if "profile_image_url" in data:
-        photo_url = data["profile_image_url"]
-
-        if photo_url is not None:
-            if not isinstance(photo_url, str):
-                return jsonify({
-                    "status": "error",
-                    "message": "Invalid profile image URL."
-                }), 400
-
-            photo_url = photo_url.strip() or None
-
-            if photo_url and (
-                not photo_url.startswith("https://")
-                and not photo_url.startswith("http://")
-            ):
-                return jsonify({
-                    "status": "error",
-                    "message": "Profile image must be an HTTP or HTTPS URL."
-                }), 400
-
-            if photo_url and len(photo_url) > 500:
-                return jsonify({
-                    "status": "error",
-                    "message": "Profile image URL is too long."
-                }), 400
-
-        user.profile_image_url = photo_url
-
     try:
+        if "profile_image_token" in data:
+            token = data["profile_image_token"]
+            if "profile_image_url" in data or not isinstance(token, str) or len(token) > 512:
+                raise ValueError
+            owner, reference = photo_tokens().loads(token, max_age=3600)
+            match = PROFILE_REFERENCE.fullmatch(reference)
+            if owner != user.id or match is None:
+                raise ValueError
+            lock_profile(user)
+            claim_image(match[1], kind="profile", owner_id=user.id)
+            replace_profile_reference(user, reference)
+        elif "profile_image_url" in data:
+            if data["profile_image_url"] is not None:
+                raise ValueError
+            lock_profile(user)
+            replace_profile_reference(user, None)
+
         user.first_name = first_name
         user.last_name = last_name
         user.username = username
@@ -314,6 +388,9 @@ def update_admin_profile():
             "user": serialize_admin(user)
         }), 200
 
+    except (BadData, ValueError, TypeError):
+        db.session.rollback()
+        return jsonify(status="error", message="Invalid photo upload. Select the image again."), 400
     except IntegrityError:
         db.session.rollback()
 
@@ -599,6 +676,46 @@ def customer_login():
 # =====================================================
 # CUSTOMER SESSION VERIFICATION
 # =====================================================
+
+@auth_bp.get("/user/profile-photo/<version>")
+def customer_profile_photo(version):
+    user = get_current_customer()
+    if user is None:
+        return jsonify(status="error", message="Customer login required."), 401
+    return deliver_profile_photo(user, version)
+
+
+@auth_bp.route("/user/profile-photo", methods=["PUT", "DELETE"])
+def update_customer_profile_photo():
+    user = get_current_customer()
+    if user is None:
+        return jsonify(status="error", message="Customer login required."), 401
+
+    content = None
+    if request.method == "PUT":
+        try:
+            _, content = read_image_upload()
+        except RequestEntityTooLarge:
+            return jsonify(status="error", message="Select an image no larger than 5 MB."), 413
+        except ValueError as error:
+            return jsonify(status="error", message=str(error)), 400
+        except ImageEncodingError:
+            current_app.logger.error("Image WebP encoding failed.")
+            return jsonify(status="error", message="Image processing is temporarily unavailable."), 503
+    try:
+        lock_profile(user)
+        reference = None
+        if content is not None:
+            image_id = store_image(content, kind="profile", owner_id=user.id, pending=False)
+            reference = f"db-image:{image_id}"
+        replace_profile_reference(user, reference)
+        user.updated_at = datetime.now(timezone.utc)
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return jsonify(status="error", message="Unable to save profile photo."), 500
+    return jsonify(status="success", profile_image_url=profile_photo_url(user))
+
 
 @auth_bp.route("/user/me", methods=["GET"])
 def customer_me():

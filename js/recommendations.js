@@ -28,15 +28,7 @@ function esc(value) {
   }[c]));
 }
 
-function resolveImage(p) {
-  const raw = p.image || (p.imageName ? "../img/" + encodeURIComponent(p.imageName) : "");
-  if (!raw) return FALLBACK_IMG;
-  try {
-    const u = new URL(raw, document.baseURI);
-    if (["http:", "https:"].includes(u.protocol)) return u.href;
-  } catch {}
-  return FALLBACK_IMG;
-}
+const productImages = window.LaFortunaAPI.productImages;
 
 async function apiRequest(path, options = {}) {
   const res = await fetch(API + path, {
@@ -152,7 +144,8 @@ function buildRecommendedBreads(products, prefs) {
         badge: rawCat.toUpperCase(),
         modalCategory: rawCat,
         chineseTag: p.chinese_name || p.chineseName || p.zh || "",
-        image: resolveImage(p),
+        image: p.image,
+        imageName: p.imageName,
         price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : "Price not recorded",
         yieldText: p.serving ? `/ ${p.serving}` : "",
         shortDesc: p.desc || "No description recorded.",
@@ -184,16 +177,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   const detailsModal = document.getElementById("modal");
   const navFavCount = document.getElementById("navFavorites");
   const toastEl = document.getElementById("toast");
+  const toastMessage = document.getElementById("toastMessage");
+  const toastIcon = document.getElementById("toastIcon");
 
   let toastTimer;
-  function showToast(message) {
+  function showToast(message, kind = "success") {
     if (!toastEl) return;
-    toastEl.textContent = message;
-    toastEl.hidden = false;
+    toastMessage.textContent = message;
+    toastIcon.textContent = kind === "error" ? "!" : "\u2713";
+    toastEl.classList.add("is-visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
-      toastEl.hidden = true;
-    }, 2500);
+      toastEl.classList.remove("is-visible");
+    }, kind === "error" ? 6000 : 3500);
   }
 
   function syncModalOffset() {
@@ -226,7 +222,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       return `
         <article class="bread-card">
           <div class="card-img-wrap">
-            <img src="${esc(bread.image)}" alt="${esc(bread.name)}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'" />
+            ${productImages.markup(bread, FALLBACK_IMG)}
             <div class="card-img-overlay"></div>
             <span class="card-cat-badge">${esc(bread.badge)}</span>
             <button type="button" class="card-heart-btn ${isFav ? "is-fav" : ""}" data-fav="${esc(bread.id)}" aria-label="Favorite ${esc(bread.name)}">
@@ -287,7 +283,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     activeBreadId = bread.id;
 
     const mImg = document.getElementById("mImg");
-    if (mImg) mImg.style.backgroundImage = `url(${JSON.stringify(bread.image)})`;
+    if (mImg) productImages.bind(mImg, bread, FALLBACK_IMG);
 
     const mZh = document.getElementById("mZh");
     if (mZh) {
@@ -363,7 +359,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       console.error("Failed to update favorite:", err);
       if (wasFavorited) favorites.add(key);
       else favorites.delete(key);
-      showToast("Could not save favorite. Please try again.");
+      showToast("Could not save favorite. Please try again.", "error");
     }
 
     updateFavCount();
@@ -432,18 +428,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       apiRequest("/api/user/dashboard"),
       apiRequest("/api/user/preferences").catch(() => null),
     ]);
-
-    if (dashData?.user) {
-      const u = dashData.user;
-      const userNameEl = document.getElementById("userName");
-      const avatarEl = document.getElementById("avatar");
-      if (userNameEl) {
-        userNameEl.textContent = `${u.first_name || ""} ${u.last_name || ""}`.trim() || "Member Profile";
-      }
-      if (avatarEl) {
-        avatarEl.textContent = `${u.first_name?.[0] || ""}${u.last_name?.[0] || ""}` || "--";
-      }
-    }
 
     (dashData?.favorite_ids || []).forEach((id) => favorites.add(String(id)));
     updateFavCount();

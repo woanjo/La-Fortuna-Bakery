@@ -414,6 +414,12 @@
             const card = document.createElement("article");
             card.className = "lf-ai-product";
 
+            const photo = document.createElement("img");
+            photo.className = "lf-ai-product-image";
+            photo.alt = "";
+            window.LaFortunaAPI.productImages.bind(photo, product);
+            card.appendChild(photo);
+
             const title = document.createElement("strong");
             title.textContent = product.name || "Bakery product";
             card.appendChild(title);

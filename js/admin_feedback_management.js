@@ -74,10 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function authenticate() {
-    const result = await apiRequest("/api/auth/me");
-    const user = result.user || {};
-    const name = [user.first_name, user.last_name].filter(Boolean).join(" ");
-    $("adminName").textContent = name || user.username || "Administrator";
+    await window.LaFortunaNavbar.requireUser();
   }
 
   function updateStats(items) {

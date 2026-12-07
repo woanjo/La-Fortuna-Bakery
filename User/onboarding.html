@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/onboarding.css">
+  <link rel="stylesheet" href="../css/navbar_profile.css">
 </head>
 
 <body>
@@ -32,6 +33,7 @@
     <div class="user-pill-badge">
       <div class="nav-avatar-circle">
         <span id="avatar">--</span>
+        <img id="navAvatarImg" class="navbar-profile-image" alt="" hidden />
       </div>
       <div class="nav-user-meta">
         <span class="nav-user-name" id="userName">New Member</span>
@@ -129,6 +131,7 @@
   <div class="toast" id="toast" hidden></div>
 
   <script src="../js/api_config.js"></script>
+  <script src="../js/navbar_profile.js"></script>
   <script src="../js/onboarding.js" defer></script>
 </body>
 </html>

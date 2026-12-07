@@ -2,7 +2,7 @@ const API = window.LaFortunaAPI.base;
 
 async function apiRequest(path, options = {}) {
   const headers = { ...(options.headers || {}) };
-  if (options.body && !headers["Content-Type"]) {
+  if (options.body && !(options.body instanceof FormData) && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -109,21 +109,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Toast helper
   const toastNotification = document.getElementById("toastNotification");
   const toastMessage = document.getElementById("toastMessage");
+  const toastIcon = document.getElementById("toastIcon");
   let toastTimer = null;
 
-  function showToast(msg) {
+  function showToast(msg, kind = "success") {
     if (!toastNotification || !toastMessage) return;
     toastMessage.textContent = msg;
+    toastIcon.textContent = kind === "success" ? "\u2713" : kind === "error" ? "!" : "i";
     toastNotification.classList.add("is-visible");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastNotification.classList.remove("is-visible");
-    }, 3000);
+    }, kind === "error" ? 6000 : 3500);
   }
 
   // ================= SYNC PERSONAL INFO UI =================
-  const navDisplayName = document.getElementById("navDisplayName");
-  const navAvatarInitials = document.getElementById("navAvatarInitials");
+  const navbar = window.LaFortunaNavbar;
   const heroDisplayName = document.getElementById("heroDisplayName");
   const heroAvatarInitials = document.getElementById("heroAvatarInitials");
   const heroJoinedText = document.getElementById("heroJoinedText");
@@ -135,7 +136,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   const tileUsername = document.getElementById("tileUsername");
   const tileBirthdate = document.getElementById("tileBirthdate");
   const heroAvatarImg = document.getElementById("heroAvatarImg");
-  const navAvatarImg = document.getElementById("navAvatarImg");
+  const portraitSlots = [
+    [heroAvatarImg, heroAvatarInitials],
+    [document.getElementById("cardAvatarImg"), cardMonogram, document.getElementById("cardMonogramYear")]
+  ];
 
   function syncPersonalUI() {
     const hasName = profileState.firstName || profileState.lastName;
@@ -148,8 +152,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       ? `${(profileState.firstName[0] || "").toUpperCase()}${(profileState.lastName[0] || "").toUpperCase()}` || "--"
       : "--";
 
-    if (navDisplayName) navDisplayName.textContent = hasName ? shortName : "Member Profile";
-    if (navAvatarInitials) navAvatarInitials.textContent = initials;
     if (heroDisplayName) heroDisplayName.textContent = shortName;
     if (heroAvatarInitials) heroAvatarInitials.textContent = initials;
     if (cardDisplayName) cardDisplayName.textContent = fullName;
@@ -175,64 +177,127 @@ document.addEventListener("DOMContentLoaded", async () => {
       heroJoinedText.textContent = `Joined since ${profileState.joinedDate}`;
     }
 
-    if (profileState.profileImageUrl && heroAvatarImg && navAvatarImg) {
-      heroAvatarImg.src = profileState.profileImageUrl;
-      heroAvatarImg.hidden = false;
-      if (heroAvatarInitials) heroAvatarInitials.hidden = true;
-
-      navAvatarImg.src = profileState.profileImageUrl;
-      navAvatarImg.hidden = false;
-      if (navAvatarInitials) navAvatarInitials.hidden = true;
-    }
+    renderPortrait();
   }
 
   // ================= PORTRAIT UPLOAD =================
   const portraitFileInput = document.getElementById("portraitFileInput");
   const portraitStatusLabel = document.getElementById("portraitStatusLabel");
-
-  [
+  const savePortraitBtn = document.getElementById("savePortraitBtn");
+  const removePortraitBtn = document.getElementById("removePortraitBtn");
+  const portraitPickers = [
     document.getElementById("heroCamTrigger"),
     document.getElementById("cardCamTrigger"),
     document.getElementById("changePortraitBtn")
-  ].forEach((btn) => {
-    if (btn && portraitFileInput) {
-      btn.addEventListener("click", () => portraitFileInput.click());
+  ].filter(Boolean);
+  let portraitFile = null;
+  let portraitPreview = "";
+  let portraitBusy = false;
+  let portraitReady = false;
+  let failedPortraitSource = "";
+
+  function renderPortrait() {
+    const savedUrl = profileState.profileImageUrl;
+    const source = portraitPreview || navbar.imageUrl(savedUrl);
+    const visibleSource = source && source !== failedPortraitSource ? source : "";
+    navbar.render({
+      first_name: profileState.firstName, last_name: profileState.lastName,
+      username: profileState.username, profile_image_url: visibleSource ? savedUrl : ""
+    }, visibleSource && portraitPreview ? portraitPreview : "");
+    for (const [image, ...fallback] of portraitSlots) {
+      if (visibleSource && image.getAttribute("src") !== visibleSource) image.src = visibleSource;
+      if (!visibleSource) image.removeAttribute("src");
+      image.hidden = !visibleSource;
+      fallback.forEach(element => { element.hidden = Boolean(visibleSource); });
     }
-  });
+    portraitStatusLabel.textContent = portraitFile
+      ? "Preview · Save to keep it"
+      : savedUrl ? (visibleSource ? "Saved" : "Portrait unavailable") : "No portrait uploaded";
+    savePortraitBtn.hidden = !portraitFile;
+    removePortraitBtn.hidden = !savedUrl && !portraitFile;
+    removePortraitBtn.textContent = portraitFile ? "Discard preview" : "Remove portrait";
+    for (const button of [...portraitPickers, savePortraitBtn, removePortraitBtn]) {
+      button.disabled = !portraitReady || portraitBusy;
+    }
+  }
 
-  if (portraitFileInput) {
-    portraitFileInput.addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const validTypes = ["image/jpeg", "image/png", "image/webp"];
-      if (!validTypes.includes(file.type)) {
-        showToast("Please select a valid JPG, PNG, or WebP image.");
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const src = ev.target.result;
-        if (heroAvatarImg) {
-          heroAvatarImg.src = src;
-          heroAvatarImg.hidden = false;
-        }
-        if (heroAvatarInitials) heroAvatarInitials.hidden = true;
-
-        if (navAvatarImg) {
-          navAvatarImg.src = src;
-          navAvatarImg.hidden = false;
-        }
-        if (navAvatarInitials) navAvatarInitials.hidden = true;
-
-        if (portraitStatusLabel) portraitStatusLabel.textContent = file.name;
-        showToast("Portrait preview updated.");
-      };
-      reader.readAsDataURL(file);
-      portraitFileInput.value = "";
+  for (const [image] of portraitSlots) {
+    image.addEventListener("error", () => {
+      failedPortraitSource = image.getAttribute("src") || "";
+      if (failedPortraitSource) renderPortrait();
     });
   }
+
+  function clearPortraitPreview() {
+    if (portraitPreview) URL.revokeObjectURL(portraitPreview);
+    portraitFile = null;
+    portraitPreview = "";
+  }
+
+  portraitPickers.forEach(button => {
+    button.addEventListener("click", () => portraitFileInput.click());
+  });
+
+  portraitFileInput.addEventListener("change", () => {
+    const file = portraitFileInput.files[0];
+    portraitFileInput.value = "";
+    if (!file || portraitBusy || !portraitReady) return;
+    if (!["", "application/octet-stream", "image/jpeg", "image/jpg", "image/pjpeg",
+          "image/png", "image/x-png", "image/webp"].includes(file.type)) {
+      showToast("Please select a valid JPG, PNG, or WebP image.", "error");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Image file size must not exceed 5 MB.", "error");
+      return;
+    }
+    clearPortraitPreview();
+    portraitFile = file;
+    portraitPreview = URL.createObjectURL(file);
+    renderPortrait();
+    savePortraitBtn.focus();
+    showToast("Portrait preview ready. Select Save portrait to keep it.", "info");
+  });
+
+  async function savePortrait(options, message) {
+    if (portraitBusy || !portraitReady) return;
+    portraitBusy = true;
+    renderPortrait();
+    try {
+      const result = await apiRequest("/api/auth/user/profile-photo", options);
+      const savedUrl = result.profile_image_url;
+      const validSave = typeof savedUrl === "string" && savedUrl.startsWith("/api/auth/user/profile-photo/");
+      if (result.status !== "success" || (options.method === "PUT" ? !validSave : savedUrl !== null)) {
+        throw new Error("The server could not confirm the portrait update. Please try again.");
+      }
+      profileState.profileImageUrl = savedUrl || "";
+      failedPortraitSource = "";
+      clearPortraitPreview();
+      navbar.notify();
+      showToast(message);
+    } catch (error) {
+      showToast(`Unable to update portrait: ${error.message || "Please try again."}`, "error");
+    } finally {
+      portraitBusy = false;
+      renderPortrait();
+    }
+  }
+
+  savePortraitBtn.addEventListener("click", () => {
+    if (!portraitFile) return;
+    const body = new FormData();
+    body.append("image", portraitFile);
+    savePortrait({ method: "PUT", body }, "Portrait saved.");
+  });
+
+  removePortraitBtn.addEventListener("click", () => {
+    if (portraitFile) {
+      clearPortraitPreview();
+      renderPortrait();
+    } else if (profileState.profileImageUrl) {
+      savePortrait({ method: "DELETE" }, "Portrait removed.");
+    }
+  });
 
   // ================= SIDEBAR TABS =================
   const menuBtns = document.querySelectorAll(".profile-menu-btn");
@@ -301,11 +366,12 @@ document.addEventListener("DOMContentLoaded", async () => {
       profileState.email = u.email ?? payload.email;
       if (u.username) profileState.username = u.username;
 
+      navbar.notify();
       syncPersonalUI();
       closeEditModal();
       showToast("Personal information updated.");
     } catch (err) {
-      showToast(err.message || "Unable to save personal information.");
+      showToast(err.message || "Unable to save personal information.", "error");
     }
   });
 
@@ -737,7 +803,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       closeDietaryModal();
       showToast("Dietary preferences updated.");
     } catch (err) {
-      showToast(err.message || "Unable to save dietary preferences.");
+      showToast(err.message || "Unable to save dietary preferences.", "error");
     }
   });
 
@@ -909,45 +975,62 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // ================= LOAD PROFILE & PREFERENCES FROM BACKEND =================
+  function applyProfile(user) {
+    if (portraitBusy) return;
+    profileState.firstName = user.first_name || "";
+    profileState.lastName = user.last_name || "";
+    profileState.email = user.email || "";
+    profileState.birthdate = user.birthdate || "";
+    profileState.username = user.username || "";
+    profileState.profileImageUrl = user.profile_image_url || "";
+    portraitReady = true;
+    failedPortraitSource = "";
+    if (user.id != null) {
+      const initials = `${(profileState.firstName[0] || "M").toUpperCase()}${(profileState.lastName[0] || "B").toUpperCase()}`;
+      profileState.userId = `${initials}-${String(user.id).padStart(4, "0")}`;
+    }
+    if (user.joined_date) profileState.joinedDate = user.joined_date;
+    syncPersonalUI();
+  }
+
+  function loadProfile() {
+    return navbar.requireUser().then(applyProfile);
+  }
+
+  function reportProfileLoadError(error) {
+    if ([401, 403].includes(error.status)) return;
+    console.error("Failed to load profile data:", error);
+    showToast("Unable to load your profile. Refresh to try again.", "error");
+  }
+
+  window.addEventListener("lf:navbar-profile", event => applyProfile(event.detail));
+  window.addEventListener("pageshow", event => {
+    if (event.persisted && !portraitBusy) {
+      clearPortraitPreview();
+      portraitReady = false;
+      loadProfile().catch(reportProfileLoadError);
+    }
+  });
+
   syncPersonalUI();
   syncDietarySummaryUI();
+  loadProfile().catch(reportProfileLoadError);
 
   try {
-    const [dashData, prefData] = await Promise.all([
-      apiRequest("/api/user/dashboard"),
-      apiRequest("/api/user/preferences").catch(() => null)
-    ]);
-
-    if (dashData?.user) {
-      const u = dashData.user;
-      profileState.firstName = u.first_name || "";
-      profileState.lastName = u.last_name || "";
-      profileState.email = u.email || "";
-      profileState.birthdate = u.birthdate || "";
-      profileState.username = u.username || "";
-      profileState.profileImageUrl = u.profile_image_url || "";
-      if (u.id != null) {
-        const initials = `${(profileState.firstName[0] || "M").toUpperCase()}${(profileState.lastName[0] || "B").toUpperCase()}`;
-        profileState.userId = `${initials}-${String(u.id).padStart(4, "0")}`;
-      }
-      if (u.joined_date) {
-        profileState.joinedDate = u.joined_date;
-      }
-    }
+    const prefData = await apiRequest("/api/user/preferences").catch(() => null);
 
     if (prefData?.options) {
       mergeDbOptions(prefData.options);
     }
 
-    const prefs = prefData?.preferences || dashData?.preferences || {};
+    const prefs = prefData?.preferences || (await apiRequest("/api/user/dashboard")).preferences || {};
     dietaryState.allergens = Array.isArray(prefs.allergens) ? prefs.allergens : [];
     dietaryState.goals = Array.isArray(prefs.dietary_goals) ? prefs.dietary_goals : [];
     dietaryState.ingredients = Array.isArray(prefs.avoided_ingredients) ? prefs.avoided_ingredients : [];
     dietaryState.breads = Array.isArray(prefs.bread_preferences) ? prefs.bread_preferences : [];
 
-    syncPersonalUI();
     syncDietarySummaryUI();
   } catch (err) {
-    console.error("Failed to load profile data:", err);
+    console.error("Failed to load dietary preferences:", err);
   }
 });

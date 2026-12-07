@@ -952,26 +952,6 @@ body.modal-open .site-footer {
     color: #2C221E;
 }
 
-/* Toast Notification */
-.toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: var(--maroon-dark);
-  color: var(--white);
-  padding: 11px 22px;
-  border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 500;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-  z-index: 200;
-}
-
-.toast[hidden] {
-  display: none;
-}
-
 /* Responsive */
 @media (max-width: 992px) {
   .pref-grid {

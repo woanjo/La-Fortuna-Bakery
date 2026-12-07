@@ -46,15 +46,7 @@ function normalizeCategory(rawCat) {
     return c || 'breads';
 }
 
-function resolveImage(p) {
-    const raw = p.image || (p.imageName ? '../img/' + encodeURIComponent(p.imageName) : '');
-    if (!raw) return FALLBACK_IMG;
-    try {
-        const u = new URL(raw, document.baseURI);
-        if (['http:', 'https:'].includes(u.protocol)) return u.href;
-    } catch {}
-    return FALLBACK_IMG;
-}
+const productImages = window.LaFortunaAPI.productImages;
 
 function mapProduct(p) {
     const rawCat = p.cat || 'Uncategorized';
@@ -90,7 +82,8 @@ function mapProduct(p) {
         categoryTag: rawCat,
         categoryLabel: rawCat.toUpperCase(),
         chineseTag: p.chinese_name || p.chineseName || p.zh || '',
-        image: resolveImage(p),
+        image: p.image,
+        imageName: p.imageName,
         price: p.price != null ? `₱${Number(p.price).toFixed(2)}` : 'Price not recorded',
         shortUnit: p.serving ? `/ ${p.serving}` : '',
         description: p.desc || 'No description recorded.',
@@ -154,15 +147,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         ]);
 
         if (dashData?.user) {
-            const u = dashData.user;
-            const userNameEl = document.getElementById('userName');
-            const avatarEl = document.getElementById('avatar');
-            if (userNameEl) {
-                userNameEl.textContent = `${u.first_name || ''} ${u.last_name || ''}`.trim() || 'Member Profile';
-            }
-            if (avatarEl) {
-                avatarEl.textContent = `${u.first_name?.[0] || ''}${u.last_name?.[0] || ''}` || '--';
-            }
             if (Array.isArray(dashData.favorite_ids)) {
                 favorites = dashData.favorite_ids.map(String);
             }
@@ -227,7 +211,7 @@ function renderCollection() {
         const cardHtml = `
             <div class="product-card">
                 <div class="card-image-wrap">
-                    <img src="${esc(item.image)}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                    ${productImages.markup(item, FALLBACK_IMG)}
                     <span class="category-badge">${esc(item.categoryTag)}</span>
                     <button class="fav-btn-icon ${isFav ? 'favorited' : ''}" onclick="toggleFavorite('${esc(item.id)}')" aria-label="Toggle favorite">
                         <i class="${isFav ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
@@ -363,7 +347,7 @@ function renderComparisonTable() {
             <div class="prod-header-card">
                 <span class="tag">${esc(item.categoryLabel)}</span>
                 <div class="thumb-container">
-                    <img src="${esc(item.image)}" alt="${esc(item.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMG}'">
+                    ${productImages.markup(item, FALLBACK_IMG)}
                 </div>
                 <h4>${esc(item.name)}</h4>
                 <div class="price">${esc(item.price)} <span class="unit">${esc(item.shortUnit)}</span></div>
@@ -553,7 +537,7 @@ function openProductModal(id) {
     currentModalBreadId = item.id;
 
     const mImg = document.getElementById('mImg');
-    if (mImg) mImg.style.backgroundImage = `url(${JSON.stringify(item.image)})`;
+    if (mImg) productImages.bind(mImg, item, FALLBACK_IMG);
 
     const mZh = document.getElementById('mZh');
     if (mZh) {

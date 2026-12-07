@@ -21,16 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const list = values => (values?.length ? values.join(', ') : 'None recorded');
   const number = (v, unit) => (v == null ? 'Not recorded' : `${v} ${unit}`);
 
-  const image = (el, p) => {
-    const raw = p.image || (p.imageName ? '../img/' + encodeURIComponent(p.imageName) : '');
-    if (!raw) return;
-    try {
-      const u = new URL(raw, document.baseURI);
-      if (['http:', 'https:'].includes(u.protocol)) {
-        el.style.backgroundImage = `url(${JSON.stringify(u.href)})`;
-      }
-    } catch {}
-  };
+  const image = window.LaFortunaAPI.productImages.bind;
 
   async function request(path, options = {}) {
     const r = await fetch(API + path, {
@@ -216,8 +207,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     text('firstName', user.first_name);
-    text('userName', `${user.first_name} ${user.last_name}`);
-    text('avatar', `${user.first_name?.[0] || ''}${user.last_name?.[0] || ''}`);
     favorites = new Set((dashData.favorite_ids || []).map(Number));
 
     renderTags('prefAllergenTags', allergens, 'tag-red');

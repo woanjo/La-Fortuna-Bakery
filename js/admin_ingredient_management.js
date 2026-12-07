@@ -110,38 +110,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     async function checkAdminSession() {
         try {
-            const response = await fetch(`${API_BASE}/api/auth/me`, {
-                method: "GET",
-                credentials: "include"
-            });
-
-            if (response.status === 401 || response.status === 403) {
-                window.location.href = "login.html";
-                return false;
-            }
-
-            if (!response.ok) {
-                throw new Error("Unable to verify the administrator session.");
-            }
-
-            const result = await response.json();
-            if (result.status !== "success" || (result.user?.role && result.user.role !== "admin")) {
-                window.location.href = "login.html";
-                return false;
-            }
-
-            if (result.user) {
-                const fullName = [result.user.first_name, result.user.last_name]
-                    .filter(Boolean)
-                    .join(" ")
-                    .trim();
-                if ($("adminName")) {
-                    $("adminName").textContent = fullName || result.user.email || "Administrator";
-                }
-                if ($("adminRoleLabel")) {
-                    $("adminRoleLabel").textContent = "Admin";
-                }
-            }
+            await window.LaFortunaNavbar.requireUser();
 
             return true;
         } catch (error) {

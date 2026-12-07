@@ -91,7 +91,7 @@
   </section>
 
   <!-- Hidden File Input for Portrait Upload -->
-  <input type="file" id="portraitFileInput" accept="image/jpeg,image/png,image/webp" hidden />
+  <input type="file" id="portraitFileInput" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" hidden />
 
   <!-- 4. LEFT-ALIGNED MAIN WORKSPACE -->
   <main class="main-container">
@@ -196,7 +196,8 @@
           <div class="monogram-box-wrap">
             <div class="monogram-box">
               <span class="monogram-letters" id="cardMonogram">--</span>
-              <span class="monogram-year">2026</span>
+              <span class="monogram-year" id="cardMonogramYear">2026</span>
+              <img id="cardAvatarImg" alt="Profile Portrait" hidden />
             </div>
             <button type="button" class="monogram-cam-badge" id="cardCamTrigger" title="Upload Portrait" aria-label="Upload Portrait">
               <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -221,6 +222,8 @@
               </svg>
               <span>Change Portrait &bull; <span id="portraitStatusLabel">No portrait uploaded</span></span>
             </button>
+            <button type="button" class="change-portrait-link" id="savePortraitBtn" hidden>Save portrait</button>
+            <button type="button" class="change-portrait-link" id="removePortraitBtn" hidden>Remove portrait</button>
           </div>
         </div>
 
@@ -765,14 +768,13 @@
   </div>
 
   <!-- Toast Notification -->
-  <div class="toast" id="toastNotification" role="status" aria-live="polite">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f3d299" stroke-width="2.5">
-      <polyline points="20 6 9 17 4 12"></polyline>
-    </svg>
-    <span id="toastMessage">Changes saved.</span>
+  <div class="customer-toast" id="toastNotification" role="status" aria-live="polite" aria-atomic="true">
+    <span class="customer-toast-icon" id="toastIcon" aria-hidden="true"></span>
+    <span class="customer-toast-message" id="toastMessage"></span>
   </div>
 
   <script src="../js/api_config.js"></script>
+  <script src="../js/navbar_profile.js"></script>
   <script src="../js/profile_settings.js"></script>
   <script src="../js/ai_assistant.js"></script>
 </body>
