@@ -1,4 +1,36 @@
-La Fortuna Bakeshop — Web ApplicationA full-stack bakery catalog, nutrition comparison, and AI-assisted dietary recommendation web application built for La Fortuna Bakeshop (Traditional Chinese-Filipino Bakery • Cebu City • Est. 1953).OverviewThe La Fortuna Bakeshop web platform helps customers explore traditional Chinese-Filipino breads, hopia, pastries, rice cakes, and steamed savories while filtering products around their personal allergens, avoided ingredients, and nutrition goals.Key FeaturesMember Onboarding & Profile Settings (onboarding.html, profile_settings.html)Account management, profile portrait upload, and password updates.Saved dietary preferences including allergens to avoid, avoided ingredients, preferred bread categories, and nutrition goals (Low Calorie, Low Sugar, High Protein, High Fiber, Low Fat, Low Sodium).Personalized Dashboard (dashboard.html)Displays an overview of active dietary preferences, saved favorites count, and tailored product matches.Quick-view product details modal with ingredients, allergen verification notes, and cross-contact disclaimers.Bread Collection & Side-by-Side Comparison (bread_comparison.html)Real-time search, category filtering (Breads & Loaves, Hopia & Dice Hopia, Cookies & Biscuits, Pastries & Tarts, Glutinous / Rice Cakes, Steamed Buns & Savories), and sorting (A–Z, Z–A, Lowest Calories, Lowest Sugar).Multi-product comparison tray allowing customers to compare up to 4 products side-by-side across descriptions, ingredients, allergens, calories, and sugar content.AI Recommendations & Assistant (recommendations.html, ai_assistant.js)Personalized bread recommendations scored against user dietary profiles.Floating Ask La Fortuna conversational assistant available across pages to answer questions about products, ingredients, and allergens.Favorites & Customer Feedback (favorites.html, feedback.html)Save/unsave favorite bakeshop items and submit customer feedback.Project Structure├── html/ (or root pages)
+# La Fortuna Bakeshop — Web Application
+
+A full-stack bakery catalog, nutrition comparison, and AI-assisted dietary recommendation web application built for **La Fortuna Bakeshop** (Traditional Chinese-Filipino Bakery • Cebu City • Est. 1953).
+
+---
+
+## Overview
+
+The La Fortuna Bakeshop web platform helps customers explore traditional Chinese-Filipino breads, hopia, pastries, rice cakes, and steamed savories while filtering products around their personal allergens, avoided ingredients, and nutrition goals.
+
+### Key Features
+
+* **Member Onboarding & Profile Settings (`onboarding.html`, `profile_settings.html`)**
+  * Account management, profile portrait upload, and password updates.
+  * Saved dietary preferences including allergens to avoid, avoided ingredients, preferred bread categories, and nutrition goals (`Low Calorie`, `Low Sugar`, `High Protein`, `High Fiber`, `Low Fat`, `Low Sodium`).
+* **Personalized Dashboard (`dashboard.html`)**
+  * Displays an overview of active dietary preferences, saved favorites count, and tailored product matches.
+  * Quick-view product details modal with ingredients, allergen verification notes, and cross-contact disclaimers.
+* **Bread Collection & Side-by-Side Comparison (`bread_comparison.html`)**
+  * Real-time search, category filtering (`Breads & Loaves`, `Hopia & Dice Hopia`, `Cookies & Biscuits`, `Pastries & Tarts`, `Glutinous / Rice Cakes`, `Steamed Buns & Savories`), and sorting (A–Z, Z–A, Lowest Calories, Lowest Sugar).
+  * Multi-product comparison tray allowing customers to compare up to **4 products** side-by-side across descriptions, ingredients, allergens, calories, and sugar content.
+* **AI Recommendations & Assistant (`recommendations.html`, `ai_assistant.js`)**
+  * Personalized bread recommendations scored against user dietary profiles.
+  * Floating **Ask La Fortuna** conversational assistant available across pages to answer questions about products, ingredients, and allergens.
+* **Favorites & Customer Feedback (`favorites.html`, `feedback.html`)**
+  * Save/unsave favorite bakeshop items and submit customer feedback.
+
+---
+
+## Project Structure
+
+```text
+├── html/ (or root pages)
 │   ├── login.html                # Member authentication
 │   ├── onboarding.html           # First-time dietary preference setup
 │   ├── dashboard.html            # Personalized overview & catalog highlights
@@ -27,8 +59,58 @@ La Fortuna Bakeshop — Web ApplicationA full-stack bakery catalog, nutrition co
 ├── img/
 │   └── LaFortuna_logo.jpeg       # Brand logo & product imagery
 └── backend/                      # Flask REST API & database
-Tech StackFrontend: HTML5, CSS3 (Custom Properties, Grid, Flexbox), Vanilla JavaScript (ES6+)Typography & Icons: Playfair Display, Plus Jakarta Sans, Space Mono / JetBrains Mono, Font Awesome 6Backend: Python / Flask REST API (cookie-based session authentication)Getting StartedPrerequisitesPython 3.9+ with Flask installedA modern web browser (Chrome, Edge, Firefox, or Safari)1. Start the Flask BackendNavigate to your backend directory and activate your virtual environment:python -m venv venv
-source venv/bin/activate        # On Windows: venv\Scripts\activate
-Install dependencies and start the server:pip install -r requirements.txt
-python app.py
-Verify the API base URL in js/api_config.js matches your running Flask server (e.g., http://127.0.0.1:5000).2. Launch the FrontendServe the project folder with a local static server (such as VS Code Live Server or python -m http.server 5500) so session cookies (credentials: 'include') work properly across pages, then open login.html or dashboard.html in your browser.API Endpoints Used by the FrontendMethodEndpointDescriptionGET/api/productsFetch all bakeshop products and nutrition/allergen metadataGET/api/recommendationsFetch personalized product scores and match reasonsGET/api/user/dashboardFetch logged-in user profile, preferences, and favorite IDsGET / PUT/api/user/preferencesRetrieve or update dietary preferences and allergensPOST/api/user/favorites/toggleAdd or remove a product from user favoritesHeritage & DisclaimerLa Fortuna Bakeshop Inc. — Flagship Bakery located at Osmeña Blvd, Cebu City, Philippines (Est. 1953).Allergen & Nutrition Notice: Product allergen and nutritional values are maintained from bakery records. Customers with severe allergies should confirm ingredients and potential cross-contact directly with the bakery prior to consumption.
+```
+
+---
+
+## Tech Stack
+
+* **Frontend:** HTML5, CSS3 (Custom Properties, Grid, Flexbox), Vanilla JavaScript (ES6+)
+* **Typography & Icons:** Playfair Display, Plus Jakarta Sans, Space Mono / JetBrains Mono, Font Awesome 6
+* **Backend:** Python / Flask REST API (cookie-based session authentication)
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+* Python 3.9+ with Flask installed
+* A modern web browser (Chrome, Edge, Firefox, or Safari)
+
+### 1. Start the Flask Backend
+
+1. Navigate to your backend directory and activate your virtual environment:
+   ```bash
+   python -m venv venv
+   source venv/bin/activate        # On Windows: venv\Scripts\activate
+   ```
+2. Install dependencies and start the server:
+   ```bash
+   pip install -r requirements.txt
+   python app.py
+   ```
+3. Verify the API base URL in `js/api_config.js` matches your running Flask server (e.g., `http://127.0.0.1:5000`).
+
+### 2. Launch the Frontend
+
+Serve the project folder with a local static server (such as VS Code **Live Server** or `python -m http.server 5500`) so session cookies (`credentials: 'include'`) work properly across pages, then open `login.html` or `dashboard.html` in your browser.
+
+---
+
+## API Endpoints Used by the Frontend
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/products` | Fetch all bakeshop products and nutrition/allergen metadata |
+| `GET` | `/api/recommendations` | Fetch personalized product scores and match reasons |
+| `GET` | `/api/user/dashboard` | Fetch logged-in user profile, preferences, and favorite IDs |
+| `GET` / `PUT` | `/api/user/preferences` | Retrieve or update dietary preferences and allergens |
+| `POST` | `/api/user/favorites/toggle` | Add or remove a product from user favorites |
+
+---
+
+## Heritage & Disclaimer
+
+**La Fortuna Bakeshop Inc.** — Flagship Bakery located at Osmeña Blvd, Cebu City, Philippines (Est. 1953).  
+*Allergen & Nutrition Notice:* Product allergen and nutritional values are maintained from bakery records. Customers with severe allergies should confirm ingredients and potential cross-contact directly with the bakery prior to consumption.
