@@ -641,10 +641,31 @@ body.is-locked {
   margin-left: 4px;
 }
 
-.change-portrait-link {
-  background: transparent;
-  border: none;
-  padding: 0;
+.identity-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.user-id-line {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.portrait-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-portrait-action {
+  background-color: var(--white);
+  border: 1px solid #e6d4d6;
+  border-radius: 7px;
+  padding: 6px 12px;
   font-family: var(--font-sans);
   font-size: 11.5px;
   font-weight: 700;
@@ -653,16 +674,48 @@ body.is-locked {
   align-items: center;
   gap: 6px;
   cursor: pointer;
-  transition: color 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 
-.change-portrait-link:hover {
+.btn-portrait-action:hover {
+  background-color: #fff8f8;
+  border-color: var(--maroon-deep);
   color: var(--maroon-deep);
-  text-decoration: underline;
 }
 
-.change-portrait-link[hidden] {
-  display: none;
+.portrait-status-pill {
+  background-color: var(--maroon-blush-mid);
+  color: var(--maroon-deep);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.btn-portrait-action.is-save {
+  background-color: var(--maroon-deep);
+  border-color: var(--maroon-deep);
+  color: var(--white);
+}
+
+.btn-portrait-action.is-save:hover {
+  background-color: var(--maroon-hover);
+  color: var(--white);
+}
+
+.btn-portrait-action.is-remove {
+  background-color: var(--crimson-soft);
+  border-color: #f3cdd0;
+  color: var(--crimson-text);
+}
+
+.btn-portrait-action.is-remove:hover {
+  background-color: #f5d8da;
+  border-color: var(--crimson-text);
+}
+
+.btn-portrait-action[hidden] {
+  display: none !important;
 }
 
 .info-tiles-grid {
@@ -1237,6 +1290,7 @@ body.is-locked {
   display: grid;
   grid-template-columns: 1fr 1.05fr;
   gap: 20px;
+  align-items: start;
   flex: 1;
   overflow-y: auto;
 }
