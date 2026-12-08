@@ -8,7 +8,7 @@ from ai_security import configured_frontend_origins, is_allowed_origin
 
 
 FRONTEND_ASSETS = {
-    "User": {".html"},
+    "USER": {".html"},
     "ADMIN": {".html"},
     "js": {".js"},
     "css": {".css"},
@@ -89,7 +89,7 @@ def configure_web(app, environ, frontend_root):
     if serve_frontend:
         @app.get("/")
         def frontend_home():
-            return redirect("/User/index.html")
+            return redirect("/USER/index.html")
 
         @app.get("/<section>/<filename>")
         def frontend_asset(section, filename):
