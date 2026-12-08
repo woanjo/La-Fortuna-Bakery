@@ -35,10 +35,48 @@ document.addEventListener("DOMContentLoaded", () => {
   const modalAvatarInitials = document.getElementById("modalAvatarInitials");
   const modalAvatarImg = document.getElementById("modalAvatarImg");
 
+  const toastNotification = document.getElementById("toastNotification");
+  const toastIcon = document.getElementById("toastIcon");
+  const toastMessage = document.getElementById("toastMessage");
+
   let tempPhotoDataUrl = "";
   let selectedPhoto = null;
   let removePhotoRequested = false;
   let savingProfile = false;
+  let toastTimer = null;
+
+  // ==========================================
+  // TOAST NOTIFICATION
+  // ==========================================
+
+  function showToast(message, type = "success") {
+    if (!toastNotification || !toastMessage || !toastIcon) return;
+
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+
+    const isError = type === "error";
+    toastNotification.classList.toggle("is-error", isError);
+    toastNotification.classList.toggle("is-success", !isError);
+
+    toastIcon.innerHTML = isError
+      ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+           <circle cx="12" cy="12" r="10"></circle>
+           <line x1="12" y1="8" x2="12" y2="12"></line>
+           <line x1="12" y1="16" x2="12.01" y2="16"></line>
+         </svg>`
+      : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+           <polyline points="20 6 9 17 4 12"></polyline>
+         </svg>`;
+
+    toastMessage.textContent = message;
+    toastNotification.classList.add("is-visible");
+
+    toastTimer = setTimeout(() => {
+      toastNotification.classList.remove("is-visible");
+    }, 3500);
+  }
 
   // ==========================================
   // API REQUEST
@@ -192,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
       console.error("Unable to load administrator profile:", error);
 
       if (!window.location.href.includes("login.html")) {
-        alert(error.message || "Unable to load your account information.");
+        showToast(error.message || "Unable to load your account information.", "error");
       }
     }
   }
@@ -283,13 +321,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const maxSizeBytes = 5 * 1024 * 1024;
 
     if (!validTypes.includes(file.type)) {
-      alert("Please select a valid JPG, PNG, or WebP image.");
+      showToast("Please select a valid JPG, PNG, or WebP image.", "error");
       photoInput.value = "";
       return;
     }
 
     if (file.size > maxSizeBytes) {
-      alert("Image file size must not exceed 5MB.");
+      showToast("Image file size must not exceed 5MB.", "error");
       photoInput.value = "";
       return;
     }
@@ -327,7 +365,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const updatedEmail = inputEmail.value.trim();
 
     if (!updatedName || !updatedUsername || !updatedEmail) {
-      alert("Please complete all required fields.");
+      showToast("Please complete all required fields.", "error");
       return;
     }
 
@@ -370,10 +408,10 @@ document.addEventListener("DOMContentLoaded", () => {
       window.LaFortunaNavbar.notify();
       savingProfile = false;
       closeModal();
-      alert(result.message || "Account settings saved successfully.");
+      showToast(result.message || "Administrator profile updated successfully.", "success");
     } catch (error) {
       console.error("Profile update failed:", error);
-      alert(error.message || "Unable to save account settings.");
+      showToast(error.message || "Unable to save account settings.", "error");
     } finally {
       savingProfile = false;
       changePhotoBtn.disabled = false;
