@@ -351,8 +351,8 @@ def extract_user_profile(user):
 def check_product_safety(product, profile):
     """
     Stage 1: Hard dietary & allergen safety filter.
-    Excludes any bread, hopia, cookie, or pastry containing restricted allergens,
-    ingredients, or cross-contact risks.
+    Excludes any bread, hopia, cookie, or pastry containing restricted allergens
+    or avoided ingredients.
     """
     reasons = []
     prod_allergens = list(product.allergens or [])
@@ -379,12 +379,6 @@ def check_product_safety(product, profile):
             ing_tokens = _canonical_allergen_tokens(ing.name)
             if ing_tokens & profile["allergen_keys"]:
                 reasons.append(f"Made with {ing.name}")
-
-        cross_text = _norm(product.cross_contact_notes)
-        if cross_text:
-            for a_key in profile["allergen_keys"]:
-                if a_key and a_key in cross_text:
-                    reasons.append(f"Shared bakery equipment notice ({a_key})")
 
     if profile["avoided_ids"] or profile["avoided_keys"]:
         for ing in prod_ingredients:
@@ -535,6 +529,10 @@ def explain_match(product, prod_vec, profile):
         reasons.append(
             f"Baked without {', '.join(profile['allergen_names'])}"
         )
+        cross_text = _norm(product.cross_contact_notes)
+        if cross_text and any(k and k in cross_text for k in profile["allergen_keys"]):
+            reasons.append(f"Cross-contact notice: {product.cross_contact_notes}")
+
     if profile["avoided_names"]:
         reasons.append(
             f"Free from {', '.join(profile['avoided_names'])}"

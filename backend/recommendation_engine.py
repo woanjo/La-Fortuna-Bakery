@@ -40,32 +40,15 @@ def matches_restrictions(product, preferences):
     avoided = preferences.get("avoided_ingredients", [])
 
     if allergens:
-        if normalize(product.get("verify")) != "verified":
-            return False
-
-        # Conservative policy: products with unresolved
-        # cross-contact information are not recommended.
-        cross = normalize(product.get("cross"))
-
-        if not cross or product.get("flag"):
-            return False
-
         recorded = " ".join([
             *product.get("allergens", []),
             *product.get("ingredients", []),
-            cross,
         ])
-
         recorded_tokens = allergen_tokens(recorded)
 
         for allergen in allergens:
             if allergen_tokens(allergen) & recorded_tokens:
                 return False
-
-        # Text matching cannot establish allergy safety.
-        # Withhold personalized suggestions when an
-        # allergy is declared until bakery confirmation.
-        return False
 
     ingredients = normalize(
         " ".join(product.get("ingredients", []))
@@ -73,7 +56,6 @@ def matches_restrictions(product, preferences):
 
     for ingredient in avoided:
         term = normalize(ingredient)
-
         if term and term in ingredients:
             return False
 
