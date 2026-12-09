@@ -78,13 +78,58 @@ class GeminiRouteTests(unittest.TestCase):
         self.sdk.assert_not_called()
         client = self.client()
         self.context.return_value = ({"allergens": ["Wheat"]}, [])
-        self.assertEqual(self.chat(client)[1]["mode"], "catalog")
+        status, body = self.chat(client)
+        self.assertEqual((status, body["mode"]), (200, "ai"))
+        self.assertEqual(body["recommendations"], [])
+        self.assertEqual(body["catalog_products"][0]["id"], 1)
+
+        payload = json.loads(self.generate.call_args.kwargs["contents"])
+        self.assertEqual(set(payload), {"request", "catalog"})
+        self.assertEqual(payload["request"], "Select Hopia Mongo.")
+        self.assertIn("not personalized", body["reply"])
+
+        self.generate.reset_mock()
+        self.reserve.reset_mock()
         for prompt in ("Recommend bread", "Is hopia safe for an allergy?"):
             status, body = self.chat(client, prompt)
             self.assertEqual((status, body["mode"]), (200, "safety"))
             self.assertEqual(body["recommendations"], [])
         self.reserve.assert_not_called()
         self.generate.assert_not_called()
+
+    def test_public_discovery_with_completed_preferences(self):
+        client = self.client()
+        self.context.return_value = ({
+            "allergens": ["SyntheticAllergen"],
+            "bread_preferences": ["SyntheticCategory"],
+            "avoided_ingredients": ["SyntheticIngredient"],
+        }, [999])
+
+        status, body = self.chat(client)
+        self.assertEqual((status, body["mode"]), (200, "ai"))
+        self.assertEqual(body["recommendations"], [])
+        self.assertTrue(body["catalog_products"])
+
+        contents = self.generate.call_args.kwargs["contents"]
+        self.assertNotIn("SyntheticAllergen", contents)
+        self.assertNotIn("SyntheticCategory", contents)
+        self.assertNotIn("SyntheticIngredient", contents)
+        self.reserve.assert_called_once_with(7)
+
+        self.generate.reset_mock()
+        self.reserve.reset_mock()
+
+        status, body = self.chat(client, "Recommend bread")
+        self.assertEqual((status, body["mode"]), (200, "safety"))
+        self.assertEqual(body["recommendations"], [])
+        self.generate.assert_not_called()
+        self.reserve.assert_not_called()
+
+        self.generate.side_effect = TimeoutError
+        status, body = self.chat(client)
+        self.assertEqual((status, body["mode"]), (200, "catalog"))
+        self.assertEqual(body["recommendations"], [])
+        self.assertTrue(body["catalog_products"])
 
     def test_sdk_initialization_failure_keeps_health_in_fallback(self):
         self.sdk.side_effect = RuntimeError("fixture-only")
