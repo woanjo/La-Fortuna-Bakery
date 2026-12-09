@@ -149,11 +149,26 @@ STOP_WORDS = {
     "and", "any", "would", "like", "try",
     "suggest", "available", "there", "in",
     "from", "about", "tell", "looking",
+    "good", "best", "nice", "pair", "go",
+    "eat", "have", "something", "that",
 }
 
 GENERAL_TERMS = {
     "bread", "bakery", "product", "option",
-    "food", "catalog", "menu",
+    "food", "catalog", "menu", "bakeshop",
+}
+
+BAKERY_CONTEXT_TERMS = {
+    "bread", "pastry", "cake", "cookie", "roll", "hopia",
+    "ensaymada", "masi", "pie", "tart", "bun", "biscuit",
+    "bakery", "bakeshop", "fortuna", "cebu", "osmena",
+    "sweet", "savory", "soft", "flaky", "crust", "filling",
+    "bean", "mung", "ube", "cheese", "coconut", "buko",
+    "peanut", "sesame", "pork", "egg", "butter", "milk",
+    "sugar", "kcal", "calorie", "nutrition", "ingredient",
+    "merienda", "coffee", "tea", "breakfast", "snack",
+    "dessert", "pasalubong", "gift", "box", "morning",
+    "afternoon", "tinapay", "pan", "palaman",
 }
 
 
@@ -168,12 +183,18 @@ def query_features(query):
     return search_tokens(query) - STOP_WORDS - GENERAL_TERMS
 
 
+def is_bakery_related(message):
+    tokens = search_tokens(message)
+    return bool(tokens & BAKERY_CONTEXT_TERMS)
+
+
 def recommend_products(
     products,
     preferences=None,
     query="",
     favorite_ids=None,
     limit=3,
+    strict=True,
 ):
     preferences = preferences or {}
     favorite_ids = set(favorite_ids or [])
@@ -201,10 +222,10 @@ def recommend_products(
 
         matched_words = requested_features & product_words
 
-        # Specific requests must match all requested features.
-        # Unrelated products must not enter the candidate list.
         if requested_features:
-            if not requested_features.issubset(product_words):
+            if strict and not requested_features.issubset(product_words):
+                continue
+            if not strict and not matched_words:
                 continue
 
         score = 0
@@ -251,4 +272,4 @@ def recommend_products(
         )
     )
 
-    return results[:max(0, min(limit, 10))]
+    return results[:max(0, min(limit, 15))]

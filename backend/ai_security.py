@@ -79,7 +79,11 @@ def canonical_public_prompt(message):
 
 
 def build_public_request(message):
-    return PUBLIC_REQUESTS.get(canonical_public_prompt(message))
+    canonical = canonical_public_prompt(message)
+    if canonical is not None:
+        return PUBLIC_REQUESTS[canonical]
+    return validate_message(message)
+
 
 # Default frontend origins for local development.
 LOCAL_FRONTEND_ORIGINS = (
