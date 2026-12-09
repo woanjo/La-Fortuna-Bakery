@@ -163,7 +163,11 @@ STOP_WORDS = {
     "from", "about", "tell", "looking",
     "good", "best", "nice", "pair", "go",
     "eat", "that",
+
+    "only", "no", "other", "without",
+    "just", "please", "me", "one"
 }
+
 
 GENERAL_TERMS = {
     "bread", "bakery", "product", "option",

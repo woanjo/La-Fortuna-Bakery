@@ -207,12 +207,23 @@ def ai_chat():
     # Conservative prototype scope for allergy,
     # medical and restrictive dietary requests.
     sensitive_pattern = (
-        r"\b(allerg\w*|intoleran\w*|safe|"
-        r"diabet\w*|weight|diet\w*|calori\w*|"
-        r"slim\w*|fasting|avoid\w*|without|"
-        r"gluten[- ]?free|sugar[- ]?free|dairy[- ]?free|nut[- ]?free|"
-        r"health\w*|medical|restrict\w*|alerd\w*|walang|walay|bawal|"
-        r"dili\s+(?:puwede|pwede)|hindi\s+(?:puwede|pwede))\b"
+        r"\b(?:"
+        r"is it safe for|"
+        r"is this safe for|"
+        r"is this suitable for|"
+        r"can i safely eat|"
+        r"will this affect my|"
+        r"medical advice for|"
+        r"treat(?:ment)? for"
+        r")\b"
+        r".{0,100}"
+        r"\b(?:"
+        r"allerg\w*|"
+        r"diabet\w*|"
+        r"intoleran\w*|"
+        r"medical condition|"
+        r"health condition"
+        r")\b"
     )
 
     ai = current_app.extensions["la_fortuna_ai"]

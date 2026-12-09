@@ -1,3 +1,4 @@
+
 from ai_security import build_public_request
 from recommendation_engine import (
     classify_catalog_query,
@@ -37,81 +38,71 @@ class AIService:
 
         intent, query = classify_catalog_query(message)
         features = query_features(query)
-        provider_allowed = self.provider is not None and build_public_request(message) is not None
+
+        provider_allowed = (
+            self.provider is not None
+            and build_public_request(message) is not None
+        )
+
         candidate_limit = 12 if provider_allowed else 3
 
-        matches = []
+        # Catalog browsing is separate from personalized recommendations.
         if intent == "catalog":
-            matches = recommend_products(products, query=query, limit=10, strict=True)
-        elif intent == "recommendation" or features:
-            matches = recommend_products(products, query=query, limit=candidate_limit, strict=True)
-            if not matches and (intent == "recommendation" or is_bakery_related(message)):
-                matches = recommend_products(products, query=query, limit=candidate_limit, strict=False)
-            if not matches and (intent == "recommendation" or is_bakery_related(message)):
-                matches = recommend_products(products, query="", limit=candidate_limit, strict=False)
-        elif is_bakery_related(message):
-            matches = recommend_products(products, query="", limit=candidate_limit, strict=False)
-
-        specific_recommendation = intent == "recommendation" and bool(features)
-
-        if intent == "catalog" and (not provider_allowed or not matches):
+            matches = recommend_products(
+                products=products,
+                query=query,
+                limit=10,
+                strict=True,
+            )
             return self.catalog_response(matches)
-        if not matches:
-            return {
-                "status": "success",
-                "mode": "scope",
-                "reply": (
-                    "I can help with La Fortuna Bakeshop and its catalog. "
-                    "Try a bakery question or a product name, ingredient, or flavor."
-                ),
-                "recommendations": [],
-            }
 
+        # Load saved customer preferences before ranking products.
         if load_context is not None:
             preferences, favorite_ids = load_context()
+
         preferences = preferences or {}
         favorite_ids = list(favorite_ids or [])
-        has_personal_context = any(bool(value) for value in preferences.values()) or bool(favorite_ids)
 
-        if intent == "catalog" and has_personal_context:
-            return self.catalog_response(matches)
+        # Do not search unrelated bakery products when the request
+        # contains no identifiable bakery/product information.
+        if intent == "search" and not features:
+            if not is_bakery_related(message):
+                return self.scope_response()
 
-        recommendations = matches
-        if has_personal_context:
-            recommendations = recommend_products(
-                products=products,
-                preferences=preferences,
-                query=query,
-                favorite_ids=favorite_ids,
-                limit=candidate_limit,
-                strict=(intent == "catalog"),
-            )
-            if not recommendations and (intent == "recommendation" or is_bakery_related(message)):
-                recommendations = recommend_products(
-                    products=products,
-                    preferences=preferences,
-                    query="",
-                    favorite_ids=favorite_ids,
-                    limit=candidate_limit,
-                    strict=False,
+        # Apply dietary restrictions and product matching together.
+        recommendations = recommend_products(
+            products=products,
+            preferences=preferences,
+            query=query,
+            favorite_ids=favorite_ids,
+            limit=candidate_limit,
+            strict=True,
+        )
+
+        # Never remove the user's search query just to fill
+        # the recommendation list with unrelated products.
+        if not recommendations:
+            if features:
+                reply = (
+                    "I couldn't find products that match your "
+                    "request and saved preferences. "
+                    "Try another product, flavor, or category."
+                )
+            else:
+                reply = (
+                    "I couldn't find suitable recommendations "
+                    "in the current bakery catalog."
                 )
 
-        if not recommendations:
-            if specific_recommendation:
-                return self.catalog_response(matches, introduction=(
-                    "No matching recommendations based on your saved preferences. "
-                    "These catalog listings may contain ingredients you avoid."
-                ))
             return {
                 "status": "success",
-                "mode": "fallback",
-                "reply": (
-                    "I could not find catalog products that match your request "
-                    "and saved preferences."
-                ),
+                "mode": "no_match",
+                "reply": reply,
                 "recommendations": [],
             }
 
+        # Local recommendation results remain available
+        # even when the external AI provider is unavailable.
         if not provider_allowed:
             return {
                 "status": "success",
@@ -120,8 +111,7 @@ class AIService:
                 "recommendations": recommendations[:3],
             }
 
-        # Only non-personal product information is supplied
-        # to the optional external AI provider.
+        # Only eligible products are supplied to Gemini.
         candidates = [
             {
                 "id": item["product"]["id"],
@@ -134,48 +124,64 @@ class AIService:
                 "allergens": item["product"].get("allergens") or [],
                 "nutrition": {
                     key: item["product"].get(key)
-                    for key in ("serving", "kcal", "sugar", "protein", "fat", "fiber", "sodium")
+                    for key in (
+                        "serving",
+                        "kcal",
+                        "sugar",
+                        "protein",
+                        "fat",
+                        "fiber",
+                        "sodium",
+                    )
                 },
             }
             for item in recommendations
         ]
 
-        if self.provider is not None:
-            try:
-                options = {} if reserve_attempt is None else {"reserve_attempt": reserve_attempt}
-                selected_ids = self.provider(
-                    message,
-                    candidates,
-                    **options,
-                )
+        try:
+            options = (
+                {}
+                if reserve_attempt is None
+                else {"reserve_attempt": reserve_attempt}
+            )
 
-                if isinstance(selected_ids, list) and not selected_ids:
-                    return {
-                        "status": "success",
-                        "mode": "ai",
-                        "reply": (
-                            "No matching products were found. "
-                            "Try another bakery-related request."
-                        ),
-                        "recommendations": [],
-                    }
+            selected_ids = self.provider(
+                message,
+                candidates,
+                **options,
+            )
 
-                validated = self.validate_selection(
-                    selected_ids,
-                    recommendations,
-                )
+            if not isinstance(selected_ids, list):
+                raise ValueError("Invalid AI selection.")
 
-                if validated:
-                    return {
-                        "status": "success",
-                        "mode": "ai",
-                        "reply": self.build_reply(validated),
-                        "recommendations": validated,
-                    }
+            if not selected_ids:
+                return {
+                    "status": "success",
+                    "mode": "ai",
+                    "reply": (
+                        "No matching products were found "
+                        "for your request."
+                    ),
+                    "recommendations": [],
+                }
 
-            except Exception:
-                # Preserve availability if inference fails.
-                pass
+            validated = self.validate_selection(
+                selected_ids,
+                recommendations,
+            )
+
+            if validated:
+                return {
+                    "status": "success",
+                    "mode": "ai",
+                    "reply": self.build_reply(validated),
+                    "recommendations": validated,
+                }
+
+        except Exception:
+            # Keep the local recommendation system available
+            # if the external AI provider fails.
+            pass
 
         return {
             "status": "success",
@@ -185,15 +191,38 @@ class AIService:
         }
 
     @staticmethod
-    def catalog_response(matches, *, introduction=None):
-        reply = "No matching products are currently available in our catalog."
+    def scope_response():
+        return {
+            "status": "success",
+            "mode": "scope",
+            "reply": (
+                "I can help with La Fortuna Bakeshop and its catalog. "
+                "Try asking about a bakery product, flavor, "
+                "ingredient, or category."
+            ),
+            "recommendations": [],
+        }
+
+    @staticmethod
+    def catalog_response(matches):
         if matches:
-            reply = AIService.build_reply(matches, include_ingredients=True, introduction=introduction)
+            reply = AIService.build_reply(
+                matches,
+                include_ingredients=True,
+            )
+        else:
+            reply = (
+                "No matching products are currently "
+                "available in our catalog."
+            )
+
         return {
             "status": "success",
             "mode": "catalog",
             "reply": reply,
-            "catalog_products": [item["product"] for item in matches],
+            "catalog_products": [
+                item["product"] for item in matches
+            ],
             "recommendations": [],
         }
 
@@ -221,14 +250,21 @@ class AIService:
         return validated[:3]
 
     @staticmethod
-    def build_reply(recommendations, *, include_ingredients=False, introduction=None):
+    def build_reply(
+        recommendations,
+        *,
+        include_ingredients=False,
+        introduction=None,
+    ):
         if introduction is None:
             introduction = (
-                "These products are listed in the La Fortuna Bakeshop catalog. "
-                "Confirm current stock and any dietary concerns with the bakery."
-                if include_ingredients else
-                "Here are some options from the current La Fortuna Bakeshop catalog:"
+                "These products are listed in the La Fortuna "
+                "Bakeshop catalog."
+                if include_ingredients
+                else "Here are some options from the current "
+                     "La Fortuna Bakeshop catalog:"
             )
+
         lines = [introduction]
 
         for item in recommendations:
@@ -247,8 +283,13 @@ class AIService:
                 lines.append(description)
 
             if include_ingredients:
-                ingredients = ", ".join(product.get("ingredients") or [])
-                lines.append("Recorded ingredients: " + (ingredients or "Unavailable"))
+                ingredients = ", ".join(
+                    product.get("ingredients") or []
+                )
+                lines.append(
+                    "Recorded ingredients: "
+                    + (ingredients or "Unavailable")
+                )
 
             if allergens:
                 lines.append(
