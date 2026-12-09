@@ -7,16 +7,9 @@
 
     const HISTORY_KEY = "lf_ai_history_v2";
     const LEGACY_HISTORY_KEY = "lf_ai_history_v1";
+    const OPEN_KEY = "lf_ai_open_v1";
     const LOGOUT_KEY = "lf_ai_logout_event";
-    const MAX_HISTORY = 20;
-
-    const PUBLIC_PROMPTS = Object.freeze({
-        pastries: "Show me your pastries",
-        ensaymada: "Show me Special Ensaymada",
-        hopia: "Show me Hopia Mongo",
-        masi: "Show me Special Masi",
-        pizza: "Do you sell pizza?"
-    });
+    const MAX_HISTORY = 40;
 
     async function initializeAssistant() {
         if (document.getElementById("lf-ai-widget")) return;
@@ -137,6 +130,53 @@
         const welcome =
             "Welcome to La Fortuna Bakeshop! Ask me about our bakery, flagship location, breads, pastries, or ingredients. Please do not enter private or medical information.";
 
+        function persistHistory() {
+            if (!historyEnabled || !sessionId) return;
+
+            try {
+                sessionStorage.setItem(
+                    HISTORY_KEY,
+                    JSON.stringify({
+                        sessionId,
+                        status: status.textContent,
+                        items: history.slice(-MAX_HISTORY)
+                    })
+                );
+            } catch (error) {
+                historyEnabled = false;
+            }
+        }
+
+        function saveOpenState(isOpen) {
+            if (!sessionId) return;
+
+            try {
+                if (isOpen) {
+                    sessionStorage.setItem(
+                        OPEN_KEY,
+                        JSON.stringify({ sessionId, open: true })
+                    );
+                } else {
+                    sessionStorage.removeItem(OPEN_KEY);
+                }
+            } catch (error) {
+                // Storage may be disabled by the browser.
+            }
+        }
+
+        function wasOpenInSession() {
+            if (!sessionId) return false;
+
+            try {
+                const raw = sessionStorage.getItem(OPEN_KEY);
+                if (!raw) return false;
+                const saved = JSON.parse(raw);
+                return saved?.sessionId === sessionId && saved?.open === true;
+            } catch (error) {
+                return false;
+            }
+        }
+
         function removeHistory() {
             history = [];
 
@@ -229,7 +269,6 @@
             sessionInvalidated = true;
             stopCooldown();
             historyEnabled = false;
-            sessionId = null;
 
             if (activeController) {
                 activeController.abort();
@@ -237,6 +276,8 @@
             }
 
             removeHistory();
+            saveOpenState(false);
+            sessionId = null;
 
             messages.replaceChildren();
             input.value = "";
@@ -324,59 +365,38 @@
 
                 if (
                     saved.sessionId !== sessionId ||
-                    !Array.isArray(saved.entries)
+                    !Array.isArray(saved.items)
                 ) {
                     removeHistory();
                     return;
                 }
 
-                history = saved.entries.filter(entry =>
-                    typeof entry === "string" &&
-                    Object.hasOwn(PUBLIC_PROMPTS, entry)
+                history = saved.items.filter(item =>
+                    item &&
+                    typeof item === "object" &&
+                    (
+                        (item.type === "message" && typeof item.text === "string") ||
+                        (item.type === "product" && item.product && typeof item.product === "object")
+                    )
                 ).slice(-MAX_HISTORY);
 
-                if (history.length) {
-                    addMessage(
-                        "Recent catalog searches. Search again to view current product information."
-                    );
+                history.forEach(item => {
+                    if (item.type === "message") {
+                        const role = ["user", "assistant", "error"].includes(item.role)
+                            ? item.role
+                            : "assistant";
+                        addMessage(item.text, role, { persist: false });
+                    } else if (item.type === "product") {
+                        addProduct({ product: item.product }, { persist: false });
+                    }
+                });
 
-                    history.forEach(entry => {
-                        addMessage(
-                            PUBLIC_PROMPTS[entry],
-                            "user"
-                        );
-                    });
-
-                    status.textContent =
-                        "Recent catalog searches restored";
+                if (typeof saved.status === "string" && saved.status.trim()) {
+                    status.textContent = saved.status;
                 }
 
             } catch (error) {
                 removeHistory();
-            }
-        }
-
-        function saveCatalogHistory(message) {
-            if (!historyEnabled || !sessionId) return;
-
-            const promptId = Object.keys(PUBLIC_PROMPTS)
-                .find(key => PUBLIC_PROMPTS[key] === message);
-
-            if (!promptId) return;
-
-            history.push(promptId);
-            history = history.slice(-MAX_HISTORY);
-
-            try {
-                sessionStorage.setItem(
-                    HISTORY_KEY,
-                    JSON.stringify({
-                        sessionId,
-                        entries: history
-                    })
-                );
-            } catch (error) {
-                historyEnabled = false;
             }
         }
 
@@ -385,7 +405,7 @@
 
             removeHistory();
             messages.replaceChildren();
-            addMessage(welcome);
+            addMessage(welcome, "assistant", { persist: false });
 
             status.textContent = "Conversation cleared";
         });
@@ -394,7 +414,7 @@
             messages.scrollTop = messages.scrollHeight;
         }
 
-        function addMessage(text, role = "assistant") {
+        function addMessage(text, role = "assistant", options = {}) {
             const bubble = document.createElement("div");
 
             bubble.className = "lf-ai-message " + role;
@@ -403,10 +423,16 @@
             messages.appendChild(bubble);
             scrollToBottom();
 
+            if (options.persist !== false && historyEnabled && sessionId) {
+                history.push({ type: "message", role, text });
+                history = history.slice(-MAX_HISTORY);
+                persistHistory();
+            }
+
             return bubble;
         }
 
-        function addProduct(item) {
+        function addProduct(item, options = {}) {
             const product = item.product;
 
             if (!product) return;
@@ -451,6 +477,12 @@
 
             messages.appendChild(card);
             scrollToBottom();
+
+            if (options.persist !== false && historyEnabled && sessionId) {
+                history.push({ type: "product", product });
+                history = history.slice(-MAX_HISTORY);
+                persistHistory();
+            }
         }
 
         function showAllowance(daily) {
@@ -490,33 +522,31 @@
             }
         }
 
-        async function openAssistant() {
+        function openAssistant() {
             if (
                 sessionInvalidated ||
-                revalidating ||
                 !sessionId
             ) {
                 return;
             }
 
-            const valid = await revalidateVisibleSession();
-
-            if (!valid || sessionInvalidated) return;
-
             panel.hidden = false;
             toggle.hidden = true;
             toggle.setAttribute("aria-expanded", "true");
+            saveOpenState(true);
             refreshAllowance();
 
             if (!input.disabled) input.focus();
 
             scrollToBottom();
+            revalidateVisibleSession();
         }
 
         function closeAssistant() {
             panel.hidden = true;
             toggle.hidden = false;
             toggle.setAttribute("aria-expanded", "false");
+            saveOpenState(false);
             toggle.focus();
         }
 
@@ -532,9 +562,7 @@
             const verificationGeneration = generation;
 
             revalidating = true;
-            widget.style.visibility = "hidden";
             toggle.disabled = true;
-
             updateRequestControls();
 
             try {
@@ -562,13 +590,10 @@
 
                 if (
                     !sessionInvalidated &&
-                    verificationGeneration === generation &&
-                    !document.hidden
+                    verificationGeneration === generation
                 ) {
-                    widget.style.visibility = "";
                     toggle.disabled = false;
                     updateRequestControls();
-                    if (!panel.hidden) refreshAllowance();
                 }
             }
         }
@@ -576,17 +601,13 @@
         document.addEventListener(
             "visibilitychange",
             () => {
-                if (document.hidden) {
-                    widget.style.visibility = "hidden";
-                } else if (!sessionInvalidated && sessionId) {
+                if (!document.hidden && !sessionInvalidated && sessionId) {
                     revalidateVisibleSession();
                 }
             }
         );
 
         window.addEventListener("pagehide", event => {
-            widget.style.visibility = "hidden";
-
             if (event.persisted) {
                 generation += 1;
 
@@ -597,16 +618,15 @@
 
                 busy = false;
                 revalidating = false;
-
-                messages.replaceChildren();
                 input.value = "";
-
-                addMessage(welcome);
             }
         });
 
         window.addEventListener("pageshow", event => {
             if (event.persisted && !sessionInvalidated) {
+                messages.replaceChildren();
+                addMessage(welcome, "assistant", { persist: false });
+                restoreHistory();
                 revalidateVisibleSession();
             }
         });
@@ -662,7 +682,9 @@
             input.value = "";
 
             const loading = addMessage(
-                "Checking our bakery catalog..."
+                "Checking our bakery catalog...",
+                "assistant",
+                { persist: false }
             );
 
             const controller = new AbortController();
@@ -800,7 +822,6 @@
                     );
                 }
 
-                saveCatalogHistory(message);
                 allowanceVersion += 1;
                 showAllowance(data.daily_ai);
 
@@ -816,6 +837,8 @@
                         : data.mode === "scope"
                         ? "La Fortuna catalog help"
                         : "Local catalog assistance";
+
+                persistHistory();
 
             } catch (error) {
                 if (
@@ -833,6 +856,7 @@
                 );
 
                 status.textContent = "Connection unavailable";
+                persistHistory();
 
             } finally {
                 clearTimeout(timeout);
@@ -878,17 +902,26 @@
             sessionId === null
         ) {
             removeHistory();
+            saveOpenState(false);
             widget.remove();
             return;
         }
 
         historyEnabled = true;
 
-        addMessage(welcome);
+        addMessage(welcome, "assistant", { persist: false });
         restoreHistory();
 
         toggle.disabled = false;
         updateRequestControls();
+
+        if (wasOpenInSession()) {
+            panel.hidden = false;
+            toggle.hidden = true;
+            toggle.setAttribute("aria-expanded", "true");
+            refreshAllowance();
+            scrollToBottom();
+        }
     }
 
     if (document.readyState === "loading") {
