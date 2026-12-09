@@ -95,6 +95,38 @@
     color: white;
     font-weight: 700;
     box-shadow: 0 6px 24px #0003;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+.lf-ai-bread-icon {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.lf-ai-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+#lf-ai-toggle:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px #802c3240;
+}
+
+#lf-ai-toggle:active {
+    transform: scale(0.97);
+}
+
+#lf-ai-toggle:disabled {
+    opacity: 0.6;
+    cursor: wait;
 }
 
 #lf-ai-panel {
@@ -113,28 +145,93 @@
 .lf-ai-header {
     background: var(--ai-primary);
     color: white;
-    padding: 18px;
+    padding: 16px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
+}
+
+.lf-ai-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.lf-ai-header-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid rgba(244, 210, 139, 0.45);
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4d28b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.lf-ai-header-badge svg {
+    width: 18px;
+    height: 18px;
 }
 
 .lf-ai-header strong {
     display: block;
-    font-size: 17px;
+    font-size: 16px;
 }
 
 .lf-ai-header small {
+    display: block;
     color: #f4d28b;
     font-size: 11px;
 }
 
-#lf-ai-close {
-    border: none;
+.lf-ai-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+#lf-ai-clear {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid var(--ai-gold);
+    border-radius: 8px;
+    padding: 6px 10px;
     background: transparent;
     color: white;
-    font-size: 24px;
-    padding: 4px 10px;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+#lf-ai-clear:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+#lf-ai-clear:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+#lf-ai-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: white;
+    padding: 0;
+}
+
+#lf-ai-close:hover {
+    background: rgba(255, 255, 255, 0.12);
 }
 
 #lf-ai-messages {
@@ -222,15 +319,20 @@
 }
 
 #lf-ai-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     border: none;
     background: var(--ai-primary);
     color: white;
     border-radius: 10px;
-    padding: 10px 15px;
+    padding: 10px 14px;
+    font-weight: 600;
 }
 
 #lf-ai-send:disabled {
-    opacity: .55;
+    opacity: 0.55;
     cursor: wait;
 }
 
@@ -272,32 +374,6 @@
     }
 }
 
-/* Custom bakery assistant icon */
-
-#lf-ai-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    transition: transform 0.2s ease,
-                box-shadow 0.2s ease;
-}
-
-.lf-ai-bread-icon {
-    width: 28px;
-    height: 28px;
-    flex-shrink: 0;
-}
-
-#lf-ai-toggle:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 8px 28px #802c3240;
-}
-
-#lf-ai-toggle:active {
-    transform: scale(0.97);
-}
-
 @media (prefers-reduced-motion: reduce) {
     #lf-ai-toggle {
         transition: none;
@@ -307,31 +383,4 @@
     #lf-ai-toggle:active {
         transform: none;
     }
-}
-
-/* Phase 6.6 - Conversation controls */
-
-#lf-ai-clear {
-    border: 1px solid var(--ai-gold);
-    border-radius: 8px;
-    padding: 6px 9px;
-    background: transparent;
-    color: white;
-    font-size: 11px;
-    margin-left: auto;
-    white-space: nowrap;
-}
-
-#lf-ai-clear:hover {
-    background: rgba(255, 255, 255, 0.12);
-}
-
-#lf-ai-clear:disabled {
-    opacity: 0.5;
-    cursor: wait;
-}
-
-#lf-ai-toggle:disabled {
-    opacity: 0.6;
-    cursor: wait;
 }

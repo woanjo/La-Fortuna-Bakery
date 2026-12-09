@@ -23,20 +23,22 @@
                     aria-expanded="false"
                     aria-controls="lf-ai-panel">
                 <svg class="lf-ai-bread-icon"
-     viewBox="0 0 48 48"
-     aria-hidden="true"
-     xmlns="http://www.w3.org/2000/svg">
-    <path d="M11 22 C-1 12 12 4 24 4 C36 4 49 12 37 22 L37 39 Q37 43 33 43 L15 43 Q11 43 11 39 Z"
-          fill="#d4ad65"
-          stroke="#f8dda4"
-          stroke-width="1.5"/>
-    <path d="M15 21 C5 13 16 9 24 9 C32 9 43 13 33 21 L33 37 L15 37 Z"
-          fill="#fff0ce"/>
-    <path d="M20 16 L24 12 M26 18 L30 14"
-          stroke="#c79a63"
-          stroke-width="2.5"
-          stroke-linecap="round"/>
-</svg> Ask La Fortuna
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.9"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M4 13a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4z"
+                          fill="#f8dda4"
+                          fill-opacity="0.22"/>
+                    <path d="M9 10l1 3"/>
+                    <path d="M12 9.5V13"/>
+                    <path d="M15 10l-1 3"/>
+                    <path d="M19 3v3M17.5 4.5h3" stroke="#f4d28b"/>
+                </svg>
+                <span>Ask La Fortuna</span>
             </button>
 
             <section id="lf-ai-panel"
@@ -44,20 +46,60 @@
                      hidden>
 
                 <div class="lf-ai-header">
-                    <div>
-                        <strong>La Fortuna Assistant</strong>
-                        <small>Discover our bakery products</small>
+                    <div class="lf-ai-title-group">
+                        <span class="lf-ai-header-badge" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.9"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round">
+                                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
+                                <path d="M19 16l.9 2.1L22 19l-2.1.9L19 22l-.9-2.1L16 19l2.1-.9L19 16z"/>
+                            </svg>
+                        </span>
+                        <div>
+                            <strong>La Fortuna Assistant</strong>
+                            <small>Discover our bakery products</small>
+                        </div>
                     </div>
-                    <button id="lf-ai-clear"
-                            type="button"
-                            aria-label="Clear conversation">
-                        Clear Chat
-                    </button>
-                    <button id="lf-ai-close"
-                            type="button"
-                            aria-label="Close assistant">
-                        &minus;
-                    </button>
+
+                    <div class="lf-ai-header-actions">
+                        <button id="lf-ai-clear"
+                                type="button"
+                                aria-label="Clear conversation"
+                                title="Clear conversation">
+                            <svg class="lf-ai-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6"/>
+                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                                <path d="M10 11v6M14 11v6"/>
+                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+                            </svg>
+                            <span>Clear</span>
+                        </button>
+                        <button id="lf-ai-close"
+                                type="button"
+                                aria-label="Minimize assistant"
+                                title="Minimize assistant">
+                            <svg class="lf-ai-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2.2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <div id="lf-ai-messages"
@@ -89,8 +131,19 @@
                            placeholder="Ask about our products..."
                            required>
 
-                    <button id="lf-ai-send" type="submit">
-                        Send
+                    <button id="lf-ai-send" type="submit" aria-label="Send message">
+                        <span>Send</span>
+                        <svg class="lf-ai-icon"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round"
+                             stroke-linejoin="round"
+                             aria-hidden="true">
+                            <line x1="22" y1="2" x2="11" y2="13"/>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                        </svg>
                     </button>
                 </form>
 
