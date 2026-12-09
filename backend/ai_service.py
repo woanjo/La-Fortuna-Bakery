@@ -1,4 +1,3 @@
-
 from ai_security import build_public_request
 from recommendation_engine import (
     classify_catalog_query,
@@ -78,6 +77,21 @@ class AIService:
             limit=candidate_limit,
             strict=True,
         )
+
+        # For natural-language nutrition or pairing questions (e.g.,
+        # "lowest sugar", "afternoon coffee") with no literal keyword hit,
+        # let Gemini evaluate all allergen-safe products when available.
+        used_broad_candidates = False
+        if not recommendations and provider_allowed:
+            recommendations = recommend_products(
+                products=products,
+                preferences=preferences,
+                query="",
+                favorite_ids=favorite_ids,
+                limit=candidate_limit,
+                strict=False,
+            )
+            used_broad_candidates = bool(recommendations)
 
         # Never remove the user's search query just to fill
         # the recommendation list with unrelated products.
@@ -181,7 +195,17 @@ class AIService:
         except Exception:
             # Keep the local recommendation system available
             # if the external AI provider fails.
-            pass
+            if used_broad_candidates:
+                return {
+                    "status": "success",
+                    "mode": "no_match",
+                    "reply": (
+                        "I couldn't find products that match your "
+                        "request and saved preferences. "
+                        "Try another product, flavor, or category."
+                    ),
+                    "recommendations": [],
+                }
 
         return {
             "status": "success",
