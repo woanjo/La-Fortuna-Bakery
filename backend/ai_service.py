@@ -1,3 +1,5 @@
+import logging
+
 from ai_security import build_public_request
 from recommendation_engine import (
     classify_catalog_query,
@@ -5,6 +7,8 @@ from recommendation_engine import (
     query_features,
     recommend_products,
 )
+
+logger = logging.getLogger(__name__)
 
 
 class AIService:
@@ -42,6 +46,12 @@ class AIService:
             self.provider is not None
             and build_public_request(message) is not None
         )
+
+        if self.provider is not None and not provider_allowed:
+            logger.warning(
+                "AI security filter blocked message from external provider: %r",
+                message,
+            )
 
         candidate_limit = 12 if provider_allowed else 3
 
@@ -96,6 +106,12 @@ class AIService:
         # Never remove the user's search query just to fill
         # the recommendation list with unrelated products.
         if not recommendations:
+            logger.info(
+                "No safe product candidates found (features=%r, allergens=%r, avoided=%r)",
+                features,
+                preferences.get("allergens"),
+                preferences.get("avoided_ingredients"),
+            )
             if features:
                 reply = (
                     "I couldn't find products that match your "
@@ -193,8 +209,7 @@ class AIService:
                 }
 
         except Exception:
-            # Keep the local recommendation system available
-            # if the external AI provider fails.
+            logger.exception("Gemini provider call failed")
             if used_broad_candidates:
                 return {
                     "status": "success",
