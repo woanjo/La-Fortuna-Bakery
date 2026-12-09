@@ -8,6 +8,7 @@
     const endpoint = admin ? "/api/auth/me" : "/api/auth/user/me";
     const updateKey = "lf-navbar-update-" + (admin ? "admin" : "customer");
     let request;
+    let sessionRequest;
     let version = 0;
 
     function imageUrl(value) {
@@ -49,12 +50,13 @@
     function load(refresh = false) {
         if (request && !refresh) return request;
         const current = ++version;
-        request = fetch(api + endpoint, { credentials: "include", cache: "no-store" }).then(async response => {
+        sessionRequest = fetch(api + endpoint, { credentials: "include", cache: "no-store" }).then(async response => {
             if (!response.ok) {
                 if (current === version && [401, 403].includes(response.status)) render(null);
                 throw Object.assign(new Error("Unable to load the signed-in profile."), { status: response.status });
             }
-            const { user } = await response.json();
+            const data = await response.json();
+            const user = data?.user;
             if (!user || user.role !== (admin ? "admin" : "customer")) {
                 if (current === version) render(null);
                 throw Object.assign(new Error("Sign in to view this profile."), { status: 401 });
@@ -63,9 +65,15 @@
                 render(user);
                 window.dispatchEvent(new CustomEvent("lf:navbar-profile", { detail: user }));
             }
-            return user;
+            return data;
         });
+        request = sessionRequest.then(data => data.user);
         return request;
+    }
+
+    function getSessionData(refresh = false) {
+        if (!sessionRequest || refresh) load(refresh);
+        return sessionRequest;
     }
 
     async function requireUser() {
@@ -80,6 +88,7 @@
     function notify() {
         ++version;
         request = null;
+        sessionRequest = null;
         try {
             localStorage.setItem(updateKey, String(Date.now()));
         } catch {
@@ -87,7 +96,7 @@
         }
     }
 
-    window.LaFortunaNavbar = { render, requireUser, imageUrl, notify };
+    window.LaFortunaNavbar = { render, requireUser, imageUrl, notify, getSessionData };
     window.addEventListener("storage", event => {
         if (event.key === updateKey) load(true).catch(() => {});
     });

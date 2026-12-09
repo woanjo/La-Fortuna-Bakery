@@ -361,8 +361,35 @@
             }
         });
 
-        async function verifyCustomer() {
+        function extractSessionId(data) {
+            if (
+                !data ||
+                data.status !== "success" ||
+                data.user?.role !== "customer" ||
+                !Number.isInteger(data.user?.id) ||
+                typeof data.ai_session_id !== "string" ||
+                data.ai_session_id.length < 32
+            ) {
+                return null;
+            }
+            return sessionInvalidated ? null : data.ai_session_id;
+        }
+
+        async function verifyCustomer(useCachedNavbarSession = false) {
             if (sessionInvalidated) return null;
+
+            if (
+                useCachedNavbarSession &&
+                typeof window.LaFortunaNavbar?.getSessionData === "function"
+            ) {
+                try {
+                    const sharedData = await window.LaFortunaNavbar.getSessionData(false);
+                    const sharedId = extractSessionId(sharedData);
+                    if (sharedId) return sharedId;
+                } catch {
+                    // Fall through to direct check if shared navbar request failed.
+                }
+            }
 
             const controller = new AbortController();
 
@@ -384,20 +411,7 @@
                 if (!response.ok) return null;
 
                 const data = await response.json();
-
-                if (
-                    data.status !== "success" ||
-                    data.user?.role !== "customer" ||
-                    !Number.isInteger(data.user?.id) ||
-                    typeof data.ai_session_id !== "string" ||
-                    data.ai_session_id.length < 32
-                ) {
-                    return null;
-                }
-
-                return sessionInvalidated
-                    ? null
-                    : data.ai_session_id;
+                return extractSessionId(data);
 
             } catch (error) {
                 return null;
@@ -496,6 +510,7 @@
             const photo = document.createElement("img");
             photo.className = "lf-ai-product-image";
             photo.alt = "";
+            photo.loading = "lazy";
             window.LaFortunaAPI.productImages.bind(photo, product);
             card.appendChild(photo);
 
@@ -592,7 +607,6 @@
             if (!input.disabled) input.focus();
 
             scrollToBottom();
-            revalidateVisibleSession();
         }
 
         function closeAssistant() {
@@ -619,7 +633,7 @@
             updateRequestControls();
 
             try {
-                const verified = await verifyCustomer();
+                const verified = await verifyCustomer(false);
 
                 if (
                     sessionInvalidated ||
@@ -714,23 +728,6 @@
             busy = true;
             updateRequestControls();
 
-            const verifiedSession = await verifyCustomer();
-
-            if (
-                sessionInvalidated ||
-                requestGeneration !== generation
-            ) {
-                return;
-            }
-
-            if (
-                verifiedSession === null ||
-                verifiedSession !== sessionId
-            ) {
-                invalidateSession();
-                return;
-            }
-
             addMessage(message, "user");
             input.value = "";
 
@@ -783,24 +780,6 @@
                         // Use the default retry interval.
                     }
 
-                    const currentSession =
-                        await verifyCustomer();
-
-                    if (
-                        sessionInvalidated ||
-                        requestGeneration !== generation
-                    ) {
-                        return;
-                    }
-
-                    if (
-                        currentSession === null ||
-                        currentSession !== sessionId
-                    ) {
-                        invalidateSession();
-                        return;
-                    }
-
                     loading.remove();
 
                     addMessage(
@@ -831,23 +810,6 @@
                     throw new Error(
                         data.message || "Request failed."
                     );
-                }
-
-                const currentSession = await verifyCustomer();
-
-                if (
-                    sessionInvalidated ||
-                    requestGeneration !== generation
-                ) {
-                    return;
-                }
-
-                if (
-                    currentSession === null ||
-                    currentSession !== sessionId
-                ) {
-                    invalidateSession();
-                    return;
                 }
 
                 loading.remove();
@@ -948,7 +910,7 @@
 
         toggle.disabled = true;
 
-        sessionId = await verifyCustomer();
+        sessionId = await verifyCustomer(true);
 
         if (
             sessionInvalidated ||
