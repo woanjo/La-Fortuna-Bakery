@@ -38,7 +38,7 @@ class AIService:
             matches = recommend_products(products, query=query)
         specific_recommendation = intent == "recommendation" and bool(features)
 
-        # Only the original message may match the external allowlist.
+        # Match only the supplied wording against the approved public intents.
         provider_allowed = self.provider is not None and build_public_request(message) is not None
         if intent == "catalog" and (not provider_allowed or not matches):
             return self.catalog_response(matches)

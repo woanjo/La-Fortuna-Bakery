@@ -1,5 +1,7 @@
 import re
 
+from ai_security import canonical_public_prompt
+
 
 def normalize(value):
     return " ".join(str(value or "").lower().split())
@@ -65,6 +67,8 @@ GENERAL_CATALOG_QUESTIONS = (
     r"what(?:'s| is) on (?:your|the) menu",
     r"what do you sell",
     r"what (?:bread|products) (?:do you sell|can i buy at la fortuna(?: bakeshop)?)",
+    r"what (?:(?:types|kinds) of )?(?:breads?|products) "
+    r"(?:(?:do you|does la fortuna(?: bakeshop)?) (?:offer|have|sell)|are available)",
     r"unsa(?:y| ang)? inyong (?:baligya|tinda)",
     r"unsa nga (?:pan|tinapay) (?:ang )?(?:inyong baligya|naa ninyo)",
     r"ano(?: ang|ng) (?:tinda|binebenta) ninyo",
@@ -112,6 +116,7 @@ LOCAL_CATALOG_WORDS = {
 
 
 def classify_catalog_query(message):
+    message = canonical_public_prompt(message) or message
     question = message.casefold().replace("’", "'").strip(" ?!.")
     question = re.sub(r"\s+(?:po|palihog|please)$", "", question)
     if any(re.fullmatch(pattern, question) for pattern in GENERAL_CATALOG_QUESTIONS):
