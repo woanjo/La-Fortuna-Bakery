@@ -754,3 +754,23 @@ def admin_deactivate_product(product_id):
             "status": "error",
             "message": "Unable to deactivate product."
         }), 500
+
+
+@products_bp.route("/admin/dashboard/user-count", methods=["GET"])
+@admin_required
+def admin_registered_user_count():
+    try:
+        count = User.query.filter_by(role="customer").count()
+
+        return jsonify({
+            "status": "success",
+            "registered_users": count
+        }), 200
+
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Unable to count registered customers.")
+        return jsonify({
+            "status": "error",
+            "message": "Unable to load registered user count."
+        }), 500

@@ -68,7 +68,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const dashboardState = {
     totalProducts: 0,
     activeProducts: 0,
-    registeredUsers: 0,
+    registeredUsers: null,
     userFeedback: 0,
 
     categories: {
@@ -209,7 +209,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   async function loadDashboardData() {
     try {
-      const [productsRes, feedbackRes] = await Promise.all([
+      const [productsRes, feedbackRes, usersRes] = await Promise.all([
         fetch(`${API_BASE}/api/admin/products`, {
           method: "GET",
           credentials: "include",
@@ -219,14 +219,22 @@ document.addEventListener("DOMContentLoaded", async () => {
           method: "GET",
           credentials: "include",
           headers: { Accept: "application/json" }
-        })
+        }),
+        fetch(`${API_BASE}/api/admin/dashboard/user-count`, {
+          method: "GET",
+          credentials: "include",
+          headers: { Accept: "application/json" },
+          cache: "no-store"
+        }).catch(() => null)
       ]);
 
       if (
         productsRes.status === 401 ||
         productsRes.status === 403 ||
         feedbackRes.status === 401 ||
-        feedbackRes.status === 403
+        feedbackRes.status === 403 ||
+        usersRes?.status === 401 ||
+        usersRes?.status === 403
       ) {
         window.location.replace("login.html");
         return;
@@ -272,6 +280,16 @@ document.addEventListener("DOMContentLoaded", async () => {
       dashboardState.activeProducts = rawProducts.filter(
         (product) => product.status === "Active"
       ).length;
+
+      const usersData = usersRes?.ok
+        ? await usersRes.json().catch(() => null)
+        : null;
+
+      dashboardState.registeredUsers =
+        Number.isInteger(usersData?.registered_users) &&
+        usersData.registered_users >= 0
+          ? usersData.registered_users
+          : null;
 
       dashboardState.userFeedback =
         typeof feedbackData.count === "number"
@@ -464,7 +482,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (kpiRegisteredUsers) {
       kpiRegisteredUsers.textContent =
-        dashboardState.registeredUsers.toLocaleString();
+        dashboardState.registeredUsers === null
+          ? "Unavailable"
+          : dashboardState.registeredUsers.toLocaleString();
     }
 
     if (kpiUserFeedback) {
