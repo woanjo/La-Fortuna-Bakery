@@ -956,6 +956,28 @@ body.modal-open .site-footer {
     color: #2C221E;
 }
 
+.nutrition-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-top: 12px;
+  border: 1px solid #ead9b8;
+  border-radius: 8px;
+  background: #fff8eb;
+  color: #80602d;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.nutrition-notice[hidden] {
+  display: none;
+}
+
+.modal-nutrition-notice {
+  margin-top: 14px;
+}
+
 /* Responsive */
 @media (max-width: 992px) {
   .pref-grid {

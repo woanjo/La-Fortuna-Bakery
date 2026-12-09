@@ -82,6 +82,7 @@ function mapRecommendationToCard(p, isPersonalized) {
     cardMatchText: reasons[0],
     matches: reasons,
     ingredients: ingredientsArr.length ? ingredientsArr.join(", ") : "None recorded",
+    nutritionNotice: p.nutrition_notice || "",
     allergens:
       (allergensArr.length ? allergensArr.join(", ") : "None recorded") +
       ". Cross-contact: " +
@@ -203,6 +204,13 @@ document.addEventListener("DOMContentLoaded", async () => {
                 </svg> ${esc(bread.sugar)} sugar</span>
             </div>
 
+            ${bread.nutritionNotice ? `
+            <div class="nutrition-notice">
+              <span>ⓘ</span>
+              <span>${esc(bread.nutritionNotice)}</span>
+            </div>
+          ` : ""}
+
             <div class="match-banner">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
@@ -245,6 +253,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (mZh) {
       mZh.textContent = bread.chineseTag;
       mZh.hidden = !bread.chineseTag;
+    }
+
+    const nutritionNotice = document.getElementById("mNutritionNotice");
+
+    if (nutritionNotice) {
+      nutritionNotice.textContent = bread.nutritionNotice;
+      nutritionNotice.hidden = !bread.nutritionNotice;
     }
 
     document.getElementById("mCat").textContent = bread.modalCategory;

@@ -1,3 +1,4 @@
+
 import re
 
 from ai_security import canonical_public_prompt
@@ -17,36 +18,46 @@ def product_search_text(product):
         product.get("cat"),
         product.get("desc"),
         product.get("sub"),
-        *product.get("ingredients", []),
+        *(product.get("ingredients") or []),
     ]
 
     return normalize(" ".join(str(v or "") for v in values))
 
 
-def matches_restrictions(product, preferences):
-    avoided_allergens = {
-        normalize(allergen)
-        for allergen in preferences.get("allergens", [])
-        if normalize(allergen)
-    }
-    if avoided_allergens:
-        product_allergens = normalize(
-            " ".join(product.get("allergens") or [])
-        )
-        product_ingredients = normalize(
-            " ".join(product.get("ingredients") or [])
-        )
-        for allergen in avoided_allergens:
-            if allergen in product_allergens or allergen in product_ingredients:
-                return False
+def contains_term(text, term):
+    text_tokens = tokenize(text)
+    term_tokens = tokenize(term)
 
-    ingredients = normalize(
-        " ".join(product.get("ingredients") or [])
+    return bool(term_tokens) and term_tokens.issubset(text_tokens)
+
+
+def matches_restrictions(product, preferences):
+    product_allergens = (
+        product.get("allergens") or []
+    )
+    product_ingredients = (
+        product.get("ingredients") or []
     )
 
-    for ingredient in preferences.get("avoided_ingredients", []):
-        term = normalize(ingredient)
-        if term and term in ingredients:
+    for allergen in preferences.get("allergens", []):
+        if (
+            contains_term(
+                " ".join(product_allergens),
+                allergen
+            )
+            or contains_term(
+                " ".join(product_ingredients),
+                allergen
+            )
+        ):
+            return False
+
+    ingredient_text = " ".join(product_ingredients)
+
+    for ingredient in preferences.get(
+        "avoided_ingredients", []
+    ):
+        if contains_term(ingredient_text, ingredient):
             return False
 
     return True
@@ -131,26 +142,52 @@ def classify_catalog_query(message):
     message = canonical_public_prompt(message) or message
     question = message.casefold().replace("’", "'").strip(" ?!.")
     question = re.sub(r"\s+(?:po|palihog|please)$", "", question)
-    if any(re.fullmatch(pattern, question) for pattern in GENERAL_CATALOG_QUESTIONS):
+
+    if any(
+        re.fullmatch(pattern, question)
+        for pattern in GENERAL_CATALOG_QUESTIONS
+    ):
         return "catalog", "show bread"
-    if any(re.fullmatch(pattern, question) for pattern in GENERAL_RECOMMENDATION_QUESTIONS):
+
+    if any(
+        re.fullmatch(pattern, question)
+        for pattern in GENERAL_RECOMMENDATION_QUESTIONS
+    ):
         return "recommendation", "recommend bread"
 
-    for verb, patterns in (("show", LOCAL_CATALOG_PATTERNS),
-                           ("recommend", LOCAL_RECOMMENDATION_PATTERNS)):
+    for verb, patterns in (
+        ("show", LOCAL_CATALOG_PATTERNS),
+        ("recommend", LOCAL_RECOMMENDATION_PATTERNS),
+    ):
         for pattern in patterns:
             match = re.fullmatch(pattern, question)
+
             if match:
-                terms = (LOCAL_CATALOG_WORDS.get(word, word) for word in match[1].split())
-                intent = "catalog" if verb == "show" else "recommendation"
+                terms = (
+                    LOCAL_CATALOG_WORDS.get(word, word)
+                    for word in match[1].split()
+                )
+
+                intent = (
+                    "catalog" if verb == "show"
+                    else "recommendation"
+                )
+
                 return intent, verb + " " + " ".join(terms)
-    if re.match(r"^(show|list|display|tell me about|what products)\b", question):
+
+    if re.match(
+        r"^(show|list|display|tell me about|what products)\b",
+        question
+    ):
         return "catalog", message
+
     if re.match(r"^(recommend|suggest)\b", question):
         return "recommendation", message
+
     return "search", message
 
 
+# Negative words are deliberately NOT stop words.
 STOP_WORDS = {
     "a", "an", "the", "i", "me", "my",
     "want", "some", "please", "can", "could",
@@ -162,12 +199,9 @@ STOP_WORDS = {
     "suggest", "available", "there", "in",
     "from", "about", "tell", "looking",
     "good", "best", "nice", "pair", "go",
-    "eat", "that",
-
-    "only", "no", "other", "without",
-    "just", "please", "me", "one"
+    "eat", "that", "only", "other",
+    "just", "one",
 }
-
 
 GENERAL_TERMS = {
     "bread", "bakery", "product", "option",
@@ -196,7 +230,11 @@ def search_tokens(value):
 
 
 def query_features(query):
-    return search_tokens(query) - STOP_WORDS - GENERAL_TERMS
+    return (
+        search_tokens(query)
+        - STOP_WORDS
+        - GENERAL_TERMS
+    )
 
 
 def is_bakery_related(message):
@@ -241,6 +279,7 @@ def recommend_products(
         if requested_features:
             if strict and not requested_features.issubset(product_words):
                 continue
+
             if not strict and not matched_words:
                 continue
 
@@ -263,17 +302,23 @@ def recommend_products(
 
         if category in preferred_categories:
             score += 5
-            reasons.append("Matches your preferred category")
+            reasons.append(
+                "Matches your preferred category"
+            )
 
         if product.get("id") in favorite_ids:
             score += 2
-            reasons.append("One of your saved favorites")
+            reasons.append(
+                "One of your saved favorites"
+            )
 
         if normalize(product.get("verify")) == "verified":
             score += 1
 
         if not reasons:
-            reasons.append("Available in the bakery catalog")
+            reasons.append(
+                "Available in the bakery catalog"
+            )
 
         results.append({
             "product": product,
