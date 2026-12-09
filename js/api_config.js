@@ -34,7 +34,7 @@
 
     function urlFor(product, fallback = "") {
         const current = catalog ? catalog.get(String(product.id)) : product;
-        const value = imageUrl(current?.image) || (current?.imageName ? "../img/" + encodeURIComponent(current.imageName) : "");
+        const value = imageUrl(current?.image);
         if (!value) return fallback;
         try {
             const url = new URL(value, document.baseURI);

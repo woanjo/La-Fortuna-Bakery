@@ -123,6 +123,11 @@ class AIService:
                 "ingredients": item["product"].get(
                     "ingredients", []
                 ),
+                "allergens": item["product"].get("allergens") or [],
+                "nutrition": {
+                    key: item["product"].get(key)
+                    for key in ("serving", "kcal", "sugar", "protein", "fat", "fiber", "sodium")
+                },
             }
             for item in recommendations
         ]

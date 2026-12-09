@@ -78,8 +78,24 @@ Image uploads use the existing PostgreSQL database. Apply Alembic revision `2ba0
 ---
 ### Prerequisites
 
-* Python 3.9+ with Flask installed
+* Python 3.11+ with Flask installed. Match the existing Railway runtime for production verification.
 * A modern web browser (Chrome, Edge, Firefox, or Safari)
+
+### Gemini on Railway
+
+In the existing Flask service's **Variables** tab, set `AI_PROVIDER=gemini`, `GEMINI_MODEL=gemini-3.8-flash`, `AI_GLOBAL_DAILY_LIMIT=10` for the presentation, and the authorized free-tier Google project key as the sealed backend variable `GEMINI_API_KEY`. The project owner should confirm model availability and limits in Google AI Studio. If needed, set `GEMINI_MODEL=gemini-3.5-flash-lite` when that model is available on the project. The student subscription is separate from API access. Use `AI_EXTERNAL_ENABLED=false` until activation is approved. Set it to `true` for an authorized demonstration and back to `false` to restore local-only operation.
+
+Keep the existing `DATABASE_URL`, `SECRET_KEY`, and mail settings. For unified serving, use `APP_ENV=production`, `SERVE_FRONTEND=true`, `SESSION_COOKIE_SAMESITE=Lax` and set `TRUSTED_FRONTEND_ORIGINS` to the actual public HTTPS origin with no trailing slash. Keep Railway's build root at the repository root so the root `requirements.txt` and `User/` assets are included. The root WSGI start command is `gunicorn --chdir backend --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 45 app:app`. Keep the existing working service settings where they match these requirements.
+
+Check `/api/health` for Flask, `/api/health/db` for database connectivity and `/api/ai/health` for provider status. Enabled and configured Gemini reports `mode: "gemini"`. After approval, test an eligible prompt such as **Recommend bread** from a signed-in demo customer with empty preferences and favorites. An external response uses `mode: "ai"`. Personalized, safety-sensitive, and bakery knowledge requests continue to use local logic. Model failures and exhausted allowance fall back locally. Only public catalog fields and stock prompt wording go to Google. These are application caps, separate from provider quota.
+
+The repo has no matching product photos for the 12 seed listings documented below. Cloud-hosted and PostgreSQL-backed photos already assigned to actual products continue to display. The list describes seed assets only. To add a missing photo, use Bread Management with a team-approved image.
+
+| Missing seed photos |
+| --- |
+| Hopia Munggo, Steamed Sourdough Bun, Traditional Hopia Baboy, Masi de Cebu |
+| Pan de Coco Tradisyonal, Traditional Pan de Sal, Sprouted Whole Wheat Pan de Sal, Traditional Pan de Suelo |
+| Ensaymada Especial Cebuana, Brown Sugar Tikoy Slices, Mamon Tostado, Siopao Asado |
 
 ### 1. Start the Flask Backend
 

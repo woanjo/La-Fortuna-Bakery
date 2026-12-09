@@ -2,7 +2,9 @@
 from functools import wraps
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
+from pathlib import Path
 import re
+from urllib.parse import quote, unquote, urlsplit
 
 from flask import Blueprint, Response, jsonify, current_app, request, session
 from sqlalchemy import select
@@ -21,6 +23,12 @@ from models import (
 )
 
 products_bp = Blueprint("products", __name__, url_prefix="/api")
+IMAGE_DIRECTORY = Path(__file__).resolve().parents[1] / "img"
+LOCAL_IMAGE_NAMES = {
+    path.name.casefold(): path.name
+    for path in IMAGE_DIRECTORY.iterdir()
+    if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".avif"}
+} if IMAGE_DIRECTORY.is_dir() else {}
 
 
 # =====================================================
@@ -57,6 +65,25 @@ def admin_required(function):
 # PRODUCT SERIALIZER
 # =====================================================
 
+def product_image_url(reference, filename):
+    if reference and PRODUCT_REFERENCE.fullmatch(reference):
+        return reference
+    try:
+        parsed = urlsplit(reference or "")
+    except ValueError:
+        return None
+    if parsed.scheme in {"http", "https"} and parsed.hostname:
+        return reference
+    if parsed.scheme or parsed.netloc:
+        return None
+    for candidate in (parsed.path, filename):
+        name = unquote(candidate or "").replace("\\", "/").rsplit("/", 1)[-1]
+        actual = LOCAL_IMAGE_NAMES.get(name.casefold())
+        if actual:
+            return "/img/" + quote(actual)
+    return None
+
+
 def serialize_product(product):
     return {
         "id": product.id,
@@ -69,7 +96,7 @@ def serialize_product(product):
         "cat": product.category.name if product.category else None,
 
         "desc": product.description,
-        "image": product.image_url,
+        "image": product_image_url(product.image_url, product.image_filename),
         "imageName": product.image_filename,
         "imageMeta": product.image_metadata,
 

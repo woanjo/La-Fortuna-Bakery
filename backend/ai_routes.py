@@ -9,6 +9,7 @@ from models import Product
 from product_routes import product_query, serialize_product
 from ai_service import AIService
 from ai_transport import configure_cloudflare
+from ai_gemini import configure_gemini
 from ai_security import (
     LOCAL_FRONTEND_ORIGINS,
     validate_message,
@@ -40,7 +41,13 @@ def protect_ai_response(response):
 @ai_bp.record_once
 def initialize_ai(state):
     app = state.app
-    enabled, configured, provider = configure_cloudflare()
+    provider_name = os.getenv("AI_PROVIDER", "cloudflare").strip().lower()
+    if provider_name == "gemini":
+        enabled, configured, provider = configure_gemini()
+    elif provider_name == "cloudflare":
+        enabled, configured, provider = configure_cloudflare()
+    else:
+        enabled, configured, provider = False, False, None
     try:
         global_limit = int(os.getenv("AI_GLOBAL_DAILY_LIMIT", str(DEFAULT_GLOBAL_DAILY_LIMIT)))
         if not 0 <= global_limit <= 2147483647:
@@ -54,6 +61,7 @@ def initialize_ai(state):
         "quota": DailyAIQuota(db.session, global_limit),
         "external_enabled": enabled,
         "provider_configured": configured,
+        "provider_name": provider_name,
     }
 
 
@@ -86,7 +94,7 @@ def ai_health():
         "external_enabled": ai["external_enabled"],
         "provider_configured": ai["provider_configured"],
         "fallback_available": True,
-        "mode": "cloudflare" if ai["service"].provider and ai["quota"].global_limit else "fallback",
+        "mode": ai["provider_name"] if ai["service"].provider and ai["quota"].global_limit else "fallback",
     }), 200
 
 
