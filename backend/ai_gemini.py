@@ -64,7 +64,7 @@ def create_client(key):
         api_key=key,
         vertexai=False,
         http_options=genai.types.HttpOptions(
-            api_version="v1", timeout=8000,
+            timeout=8000,
             retry_options=genai.types.HttpRetryOptions(attempts=1),
         ),
     )
