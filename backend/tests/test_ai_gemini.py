@@ -6,6 +6,7 @@ from unittest.mock import patch
 from flask import Flask
 
 from ai_gemini import DEFAULT_GEMINI_MODEL, GeminiProvider, create_client
+from ai_personalization import load_customer_context
 from ai_quota import quota_status
 from ai_routes import ai_bp
 from test_ai_integration import PRODUCTS
@@ -90,6 +91,34 @@ class GeminiRouteTests(unittest.TestCase):
         response = self.client().get("/api/ai/health")
         self.assertEqual(response.json["mode"], "fallback")
         self.assertNotIn("fixture-only", response.get_data(as_text=True))
+
+    def test_presentation_prompts_with_legacy_empty_allergies(self):
+        client = self.client()
+        customer = SimpleNamespace(id=7, allergens=[], bread_preferences=[], avoided_ingredients=[], favorites=[])
+        self.context.side_effect = lambda _: load_customer_context(customer)
+        with patch("ai_personalization.load_saved_preferences", return_value={
+            "allergens": ["No known allergies", "None"], "bread_preferences": "{}", "avoided_ingredients": "null",
+        }) as saved:
+            for prompt in ("Recommend bread", "Recommend a bread", "Could you suggest some bread, please?"):
+                with self.subTest(prompt=prompt):
+                    status, body = self.chat(client, prompt)
+                    self.assertEqual((status, body["mode"]), (200, "ai"))
+                    self.assertEqual(json.loads(self.generate.call_args.kwargs["contents"])["request"],
+                                     "Select bakery products.")
+            self.assertEqual(self.reserve.call_count, 3)
+            self.generate.reset_mock()
+            self.reserve.reset_mock()
+            saved.return_value["allergens"].append("Milk")
+            for prompt in ("Recommend bread", "Recommend a bread"):
+                status, body = self.chat(client, prompt)
+                self.assertEqual((status, body["mode"], body["recommendations"]), (200, "safety", []))
+            for prompt in ("What types of bread does La Fortuna offer?", "What kinds of bread do you have?",
+                           "Do you have Hopia Munggo?"):
+                status, body = self.chat(client, prompt)
+                self.assertEqual((status, body["mode"], body["recommendations"]), (200, "catalog", []))
+                self.assertTrue(body["catalog_products"])
+        self.generate.assert_not_called()
+        self.reserve.assert_not_called()
 
     def test_installed_sdk_formats_request_without_network(self):
         from google import genai

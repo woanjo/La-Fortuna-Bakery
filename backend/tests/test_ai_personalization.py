@@ -73,7 +73,9 @@ class PersonalizationTests(unittest.TestCase):
         )
 
     def test_empty_preferences(self):
-        self.assertEqual(deserialize_list(None), [])
+        for empty in (None, [], "", "[]", "{}", "null", '"null"'):
+            with self.subTest(empty=empty):
+                self.assertEqual(deserialize_list(empty), [])
 
     def test_invalid_preferences(self):
         with self.assertRaises(PreferenceDataError):

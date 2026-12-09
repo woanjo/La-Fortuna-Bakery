@@ -56,10 +56,30 @@ PUBLIC_REQUESTS = {
 }
 
 
-def build_public_request(message):
-    normalized = validate_message(message).casefold()
+PUBLIC_REQUEST_VARIANTS = (
+    (r"(?:recommend|suggest) (?:a |some |any )?(?:bread|breads|bread options)(?: for me)?", "recommend bread"),
+    (r"(?:recommend|suggest) (?:something|a bread|bread) (?:that is )?soft and sweet",
+     "recommend something soft and sweet"),
+    (r"(?:recommend|suggest) (?:something|a bread|bread) with (?:a )?mung bean filling",
+     "recommend something with mung bean filling"),
+    (r"show me (?:the )?hopia (?:mongo|munggo|monggo)", "show me hopia mongo"),
+)
 
-    return PUBLIC_REQUESTS.get(normalized)
+
+def canonical_public_prompt(message):
+    normalized = validate_message(message).casefold().rstrip(" ?!.")
+    normalized = re.sub(r"^(?:(?:can|could|would) you |please )", "", normalized)
+    normalized = re.sub(r",? please$", "", normalized)
+    if normalized in PUBLIC_REQUESTS:
+        return normalized
+    for pattern, canonical in PUBLIC_REQUEST_VARIANTS:
+        if re.fullmatch(pattern, normalized):
+            return canonical
+    return None
+
+
+def build_public_request(message):
+    return PUBLIC_REQUESTS.get(canonical_public_prompt(message))
 
 # Default frontend origins for local development.
 LOCAL_FRONTEND_ORIGINS = (
