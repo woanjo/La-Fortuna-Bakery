@@ -210,7 +210,7 @@ def ai_chat():
         r"\b(allerg\w*|intoleran\w*|safe|"
         r"diabet\w*|weight|diet\w*|calori\w*|"
         r"slim\w*|fasting|avoid\w*|without|"
-        r"free|low|lowest|less|no|not|"
+        r"gluten[- ]?free|sugar[- ]?free|dairy[- ]?free|nut[- ]?free|"
         r"health\w*|medical|restrict\w*|alerd\w*|walang|walay|bawal|"
         r"dili\s+(?:puwede|pwede)|hindi\s+(?:puwede|pwede))\b"
     )
