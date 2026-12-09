@@ -24,6 +24,19 @@ PROFILE = {"full_name": "Test Admin", "username": "admin1", "email": "admin1@exa
 
 
 class AdminImageTests(unittest.TestCase):
+    def test_product_image_references_preserve_uploads_and_repair_legacy_names(self):
+        from product_routes import product_image_url
+
+        upload = "/api/products/images/" + "a" * 32
+        hosted = "https://example.invalid/bread.webp"
+        self.assertEqual(product_image_url(upload, "unrelated.png"), upload)
+        self.assertEqual(product_image_url(hosted, None), hosted)
+        with patch.dict("product_routes.LOCAL_IMAGE_NAMES", {"hopia.jpg": "Hopia.JPG"}, clear=True):
+            self.assertEqual(product_image_url("images/HOPIA.jpg", None), "/img/Hopia.JPG")
+            self.assertEqual(product_image_url("images/old-name.png", "Hopia.jpg"), "/img/Hopia.JPG")
+            self.assertIsNone(product_image_url("images/not-in-repo.jpg", None))
+            self.assertIsNone(product_image_url("javascript:alert(1)", "Hopia.jpg"))
+
     def setUp(self):
         app = Flask(__name__)
         app.config.update(TESTING=True, SECRET_KEY="image-test-key", SQLALCHEMY_DATABASE_URI="sqlite://")

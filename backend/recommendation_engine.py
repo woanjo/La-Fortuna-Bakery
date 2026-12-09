@@ -21,40 +21,16 @@ def product_search_text(product):
     return normalize(" ".join(str(v or "") for v in values))
 
 
-def allergen_tokens(value):
-    aliases = {
-        "milk": "dairy",
-        "eggs": "egg",
-        "peanuts": "peanut",
-        "gluten": "wheat",
-    }
-
-    return {
-        aliases.get(word, word)
-        for word in tokenize(value)
-    }
-
-
 def matches_restrictions(product, preferences):
-    allergens = preferences.get("allergens", [])
-    avoided = preferences.get("avoided_ingredients", [])
-
-    if allergens:
-        recorded = " ".join([
-            *product.get("allergens", []),
-            *product.get("ingredients", []),
-        ])
-        recorded_tokens = allergen_tokens(recorded)
-
-        for allergen in allergens:
-            if allergen_tokens(allergen) & recorded_tokens:
-                return False
+    # Catalog ingredient and cross-contact records cannot establish allergy suitability.
+    if preferences.get("allergens"):
+        return False
 
     ingredients = normalize(
         " ".join(product.get("ingredients", []))
     )
 
-    for ingredient in avoided:
+    for ingredient in preferences.get("avoided_ingredients", []):
         term = normalize(ingredient)
         if term and term in ingredients:
             return False
