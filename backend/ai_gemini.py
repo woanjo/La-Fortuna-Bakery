@@ -6,7 +6,7 @@ from ai_provider import AIProviderError
 from ai_security import build_public_request
 
 
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 
 
 class GeminiProvider:
