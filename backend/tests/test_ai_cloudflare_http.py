@@ -217,23 +217,48 @@ class WorkersAIHTTPTests(unittest.TestCase):
         self.set_inference({"product_ids": [2, 999, True, "1"]})
         self.assert_fallback(self.client(ENABLED))
 
-    def test_personalized_and_unapproved_requests_skip_http(self):
+    def test_public_catalog_and_private_request_routing(self):
         client = self.client(ENABLED)
-        for preferences, favorites in [({"bread_preferences": ["Hopia"]}, []), ({}, [1])]:
-            self.context.return_value = preferences, favorites
-            status, body = self.chat(client)
-            self.assertEqual((status, body["mode"]), (200, "catalog"))
-            self.assertEqual(body["catalog_products"][0]["id"], 1)
+
+        profiles = [
+            ({"bread_preferences": ["Hopia"]}, []),
+            ({}, [1]),
+            ({"allergens": ["Wheat"]}, []),
+        ]
+
+        for preferences, favorites in profiles:
+            with self.subTest(preferences=preferences, favorites=favorites):
+                self.context.return_value = preferences, favorites
+                self.connect.reset_mock()
+                self.reserve.reset_mock()
+
+                status, body = self.chat(client)
+
+                self.assertEqual((status, body["mode"]), (200, "ai"))
+                self.assertEqual(body["catalog_products"][0]["id"], 1)
+                self.assertEqual(body["recommendations"], [])
+                self.assertIn("not personalized", body["reply"])
+                self.connect.assert_called()
+                self.reserve.assert_called_once()
+
+        self.connect.reset_mock()
+        self.reserve.reset_mock()
 
         self.context.return_value = {"allergens": ["Wheat"]}, []
-        _, body = self.chat(client)
-        self.assertEqual(body["mode"], "catalog")
+
+        status, body = self.chat(client, "Recommend bread")
+        self.assertEqual((status, body["mode"]), (200, "safety"))
         self.assertEqual(body["recommendations"], [])
 
         self.context.return_value = {}, []
-        for message in ("Show me Hopia Mongo for test@example.invalid", "Do you sell pizza?"):
+
+        for message in (
+            "Show me Hopia Mongo for test@example.invalid",
+            "Do you sell pizza?",
+        ):
             status, body = self.chat(client, message)
             self.assertEqual(status, 200)
             self.assertEqual(body["recommendations"], [])
+
         self.connect.assert_not_called()
         self.reserve.assert_not_called()

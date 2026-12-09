@@ -60,6 +60,13 @@ class AIService:
         has_personal_context = any(bool(value) for value in preferences.values()) or bool(favorite_ids)
 
         if intent == "catalog" and has_personal_context:
+            if provider_allowed:
+                return self.public_catalog_ai(
+                    message,
+                    matches,
+                    reserve_attempt=reserve_attempt,
+                )
+
             return self.catalog_response(matches)
 
         if preferences.get("allergens"):
@@ -175,6 +182,67 @@ class AIService:
             "reply": self.build_reply(recommendations),
             "recommendations": recommendations,
         }
+
+    def public_catalog_ai(
+        self,
+        message,
+        matches,
+        *,
+        reserve_attempt=None,
+    ):
+        candidates = [
+            {
+                "id": item["product"]["id"],
+                "name": item["product"].get("name"),
+                "category": item["product"].get("cat"),
+                "description": item["product"].get("desc"),
+                "ingredients": item["product"].get("ingredients", []),
+                "allergens": item["product"].get("allergens") or [],
+                "nutrition": {
+                    key: item["product"].get(key)
+                    for key in (
+                        "serving", "kcal", "sugar", "protein",
+                        "fat", "fiber", "sodium"
+                    )
+                },
+            }
+            for item in matches
+        ]
+
+        try:
+            options = (
+                {} if reserve_attempt is None
+                else {"reserve_attempt": reserve_attempt}
+            )
+
+            selected_ids = self.provider(
+                message,
+                candidates,
+                **options,
+            )
+
+            selected = self.validate_selection(
+                selected_ids,
+                matches,
+            )
+
+            if selected:
+                result = self.catalog_response(
+                    selected,
+                    introduction=(
+                        "These are general catalog listings, "
+                        "not personalized dietary recommendations. "
+                        "Confirm ingredients and cross-contact "
+                        "with the bakery before choosing."
+                    ),
+                )
+                result["mode"] = "ai"
+                return result
+
+        except Exception:
+            pass
+
+        return self.catalog_response(matches)
 
     @staticmethod
     def catalog_response(matches, *, introduction=None):
