@@ -547,66 +547,63 @@ def _get_serializer():
 
 
 def _send_brevo_otp_email(recipient_email, first_name, otp_code):
-    """Send a 6-digit OTP via Brevo Free SMTP Relay."""
-    smtp_host = os.getenv("BREVO_SMTP_HOST", "smtp-relay.brevo.com").strip()
-    smtp_port = int(os.getenv("BREVO_SMTP_PORT", "587"))
-    smtp_login = os.getenv("BREVO_SMTP_LOGIN", "").strip()
-    smtp_key = os.getenv("BREVO_SMTP_KEY", "").strip()
+    """Send a 6-digit OTP via Brevo Transactional Email HTTPS API (port 443)."""
+    import json
+    import urllib.error
+    import urllib.request
+
+    api_key = os.getenv("BREVO_API_KEY", "").strip()
     sender_email = os.getenv("BREVO_SENDER_EMAIL", "").strip()
     sender_name = os.getenv("BREVO_SENDER_NAME", "La Fortuna Bakeshop").strip()
 
     missing = [
         name for name, val in [
-            ("BREVO_SMTP_LOGIN", smtp_login),
-            ("BREVO_SMTP_KEY", smtp_key),
+            ("BREVO_API_KEY", api_key),
             ("BREVO_SENDER_EMAIL", sender_email),
         ]
         if not val
     ]
     if missing:
         current_app.logger.error("Missing Brevo settings: %s", ", ".join(missing))
-        raise RuntimeError("Brevo SMTP configuration is incomplete.")
+        raise RuntimeError("Brevo API configuration is incomplete.")
 
-    msg = EmailMessage()
-    msg["Subject"] = f"{otp_code} is your La Fortuna Bakeshop verification code"
-    msg["From"] = f"{sender_name} <{sender_email}>"
-    msg["To"] = recipient_email
-    msg.set_content(
-        f"Hello {first_name or 'Valued Customer'},\n\n"
-        "We received a request to reset your La Fortuna Bakeshop password.\n"
-        f"Your 6-digit verification code is: {otp_code}\n\n"
-        "This code expires in 10 minutes. Do not share it with anyone.\n"
-        "If you did not request a password reset, you can safely ignore this email.\n\n"
-        "— La Fortuna Bakeshop (Osmeña Blvd, Cebu City)"
+    safe_name = (first_name or "Customer").strip()
+    payload = {
+        "sender": {"name": sender_name, "email": sender_email},
+        "to": [{"email": recipient_email, "name": safe_name}],
+        "subject": f"{otp_code} is your La Fortuna Bakeshop verification code",
+        "htmlContent": (
+            f"<p>Hi {safe_name},</p>"
+            f"<p>Your La Fortuna Bakeshop verification code is:</p>"
+            f"<h2 style='letter-spacing:4px;'>{otp_code}</h2>"
+            f"<p>This code expires in 10 minutes. If you did not request a password reset, you can ignore this email.</p>"
+        ),
+        "textContent": (
+            f"Hi {safe_name},\n\n"
+            f"Your La Fortuna Bakeshop verification code is: {otp_code}\n\n"
+            f"This code expires in 10 minutes."
+        ),
+    }
+
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json",
+        },
+        method="POST",
     )
 
-    msg.add_alternative(
-        f"""
-        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; border: 1px solid #eadfe1; border-radius: 12px;">
-          <p style="margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #8a6200; font-weight: bold;">
-            La Fortuna Bakeshop &bull; Account Recovery
-          </p>
-          <h2 style="margin: 0 0 12px; color: #470011; font-size: 20px;">Password Reset Verification Code</h2>
-          <p style="margin: 0 0 18px; color: #2b1d1f; font-size: 14px; line-height: 1.5;">
-            Hello {first_name or 'Valued Customer'}, enter the 6-digit code below to verify your email address:
-          </p>
-          <div style="margin: 0 0 18px; padding: 14px; background: #fbf1f2; border-radius: 8px; text-align: center; font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #470011;">
-            {otp_code}
-          </div>
-          <p style="margin: 0; color: #6f5a5d; font-size: 12px; line-height: 1.5;">
-            This code will expire in 10 minutes. If you did not request this reset, please ignore this email.
-          </p>
-        </div>
-        """,
-        subtype="html"
-    )
-
-    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
-        server.ehlo()
-        server.starttls()
-        server.ehlo()
-        server.login(smtp_login, smtp_key)
-        server.send_message(msg)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo API unexpected status: {resp.status}")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="ignore")
+        current_app.logger.error("Brevo HTTP %s: %s", exc.code, detail)
+        raise RuntimeError(f"Brevo API HTTP {exc.code}") from exc
 
 
 # STEP 1: Validate customer email in DB & send 6-digit code
