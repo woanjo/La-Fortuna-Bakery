@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const grid = $('breadGrid');
   const modal = $('modal');
   const API = window.LaFortunaAPI.base;
+  const DASHBOARD_PREVIEW_LIMIT = 4;
 
   const text = (id, value) => {
     const el = $(id);
@@ -193,7 +194,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  if (grid) grid.textContent = 'Finding La Fortuna breads tailored for you…';
+  if (grid) grid.textContent = 'Finding top La Fortuna breads tailored for you…';
 
   try {
     const [dashData, recResult, prefMeta] = await Promise.all([
@@ -263,22 +264,34 @@ document.addEventListener('DOMContentLoaded', async () => {
           : 'No dietary restrictions set';
     }
 
+    const allBreads = recResult.recommendations || [];
+    breads = allBreads.slice(0, DASHBOARD_PREVIEW_LIMIT);
+
     const pill = document.querySelector('.rec_eyebrow .pill');
     if (pill) {
       pill.textContent = isPersonalized
-        ? '✓ Tailored for your La Fortuna preferences'
-        : 'Showing full fresh bread';
-    }
-    if (isPersonalized) {
-      text('recTitle', 'Recommended Breads For You');
+        ? '✓ Top picks for your preferences'
+        : 'Featured fresh breads';
     }
 
-    breads = recResult.recommendations || [];
+    text(
+      'recTitle',
+      isPersonalized ? 'Top Recommendations for You' : 'Featured Fresh Breads'
+    );
+
+    const recAllLink = $('recAllLink');
+    if (recAllLink) {
+      recAllLink.textContent =
+        allBreads.length > DASHBOARD_PREVIEW_LIMIT
+          ? `View All ${allBreads.length} Recommendations →`
+          : 'View All Recommendations →';
+    }
+
     text(
       'matchCount',
       isPersonalized
-        ? `${breads.length} personalized picks`
-        : `${breads.length} fresh products`
+        ? `${allBreads.length} personalized picks`
+        : `${allBreads.length} fresh products`
     );
 
     if (!breads.length) {
@@ -294,7 +307,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? `${b.match_score}% Match`
             : b.verify || 'Verified';
         const reasonSnippet = b.primary_reason
-          ? `<small style="display:block;color:#7a5600;font-weight:600;margin-bottom:8px;">✓ ${esc(b.primary_reason)}</small>`
+          ? `<small class="bcard_reason">✓ ${esc(b.primary_reason)}</small>`
           : '';
         return `
           <article class="bcard">
