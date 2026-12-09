@@ -1,5 +1,10 @@
 from ai_security import build_public_request
-from recommendation_engine import classify_catalog_query, query_features, recommend_products
+from recommendation_engine import (
+    classify_catalog_query,
+    is_bakery_related,
+    query_features,
+    recommend_products,
+)
 
 
 class AIService:
@@ -32,14 +37,23 @@ class AIService:
 
         intent, query = classify_catalog_query(message)
         features = query_features(query)
-        # Establish catalog relevance before reading or applying saved preferences.
+        provider_allowed = self.provider is not None and build_public_request(message) is not None
+        candidate_limit = 12 if provider_allowed else 3
+
         matches = []
-        if intent != "search" or features:
-            matches = recommend_products(products, query=query)
+        if intent == "catalog":
+            matches = recommend_products(products, query=query, limit=10, strict=True)
+        elif intent == "recommendation" or features:
+            matches = recommend_products(products, query=query, limit=candidate_limit, strict=True)
+            if not matches and (intent == "recommendation" or is_bakery_related(message)):
+                matches = recommend_products(products, query=query, limit=candidate_limit, strict=False)
+            if not matches and (intent == "recommendation" or is_bakery_related(message)):
+                matches = recommend_products(products, query="", limit=candidate_limit, strict=False)
+        elif is_bakery_related(message):
+            matches = recommend_products(products, query="", limit=candidate_limit, strict=False)
+
         specific_recommendation = intent == "recommendation" and bool(features)
 
-        # Match only the supplied wording against the approved public intents.
-        provider_allowed = self.provider is not None and build_public_request(message) is not None
         if intent == "catalog" and (not provider_allowed or not matches):
             return self.catalog_response(matches)
         if not matches:
@@ -62,23 +76,6 @@ class AIService:
         if intent == "catalog" and has_personal_context:
             return self.catalog_response(matches)
 
-        if preferences.get("allergens"):
-            if specific_recommendation:
-                return self.catalog_response(matches, introduction=(
-                    "I can't assess allergy suitability. These are matching catalog listings only. "
-                    "Confirm ingredients and cross-contact with the bakery before choosing."
-                ))
-            return {
-                "status": "success",
-                "mode": "safety",
-                "reply": (
-                    "Please confirm ingredient and "
-                    "cross-contact information directly "
-                    "with the bakery before choosing a product."
-                ),
-                "recommendations": [],
-            }
-
         recommendations = matches
         if has_personal_context:
             recommendations = recommend_products(
@@ -86,8 +83,19 @@ class AIService:
                 preferences=preferences,
                 query=query,
                 favorite_ids=favorite_ids,
-                limit=3,
+                limit=candidate_limit,
+                strict=(intent == "catalog"),
             )
+            if not recommendations and (intent == "recommendation" or is_bakery_related(message)):
+                recommendations = recommend_products(
+                    products=products,
+                    preferences=preferences,
+                    query="",
+                    favorite_ids=favorite_ids,
+                    limit=candidate_limit,
+                    strict=False,
+                )
+
         if not recommendations:
             if specific_recommendation:
                 return self.catalog_response(matches, introduction=(
@@ -104,12 +112,12 @@ class AIService:
                 "recommendations": [],
             }
 
-        if not provider_allowed or has_personal_context:
+        if not provider_allowed:
             return {
                 "status": "success",
                 "mode": "fallback",
-                "reply": self.build_reply(recommendations),
-                "recommendations": recommendations,
+                "reply": self.build_reply(recommendations[:3]),
+                "recommendations": recommendations[:3],
             }
 
         # Only non-personal product information is supplied
@@ -172,8 +180,8 @@ class AIService:
         return {
             "status": "success",
             "mode": "fallback",
-            "reply": self.build_reply(recommendations),
-            "recommendations": recommendations,
+            "reply": self.build_reply(recommendations[:3]),
+            "recommendations": recommendations[:3],
         }
 
     @staticmethod

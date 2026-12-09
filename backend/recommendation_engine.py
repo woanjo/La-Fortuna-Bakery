@@ -24,12 +24,24 @@ def product_search_text(product):
 
 
 def matches_restrictions(product, preferences):
-    # Catalog ingredient and cross-contact records cannot establish allergy suitability.
-    if preferences.get("allergens"):
-        return False
+    avoided_allergens = {
+        normalize(allergen)
+        for allergen in preferences.get("allergens", [])
+        if normalize(allergen)
+    }
+    if avoided_allergens:
+        product_allergens = normalize(
+            " ".join(product.get("allergens") or [])
+        )
+        product_ingredients = normalize(
+            " ".join(product.get("ingredients") or [])
+        )
+        for allergen in avoided_allergens:
+            if allergen in product_allergens or allergen in product_ingredients:
+                return False
 
     ingredients = normalize(
-        " ".join(product.get("ingredients", []))
+        " ".join(product.get("ingredients") or [])
     )
 
     for ingredient in preferences.get("avoided_ingredients", []):
@@ -150,7 +162,7 @@ STOP_WORDS = {
     "suggest", "available", "there", "in",
     "from", "about", "tell", "looking",
     "good", "best", "nice", "pair", "go",
-    "eat", "have", "something", "that",
+    "eat", "that",
 }
 
 GENERAL_TERMS = {
