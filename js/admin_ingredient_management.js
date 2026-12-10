@@ -63,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function setPageError(message) {
         $("rows").innerHTML = `
             <tr>
-                <td colspan="7" class="ingredient-empty">
+                <td colspan="6" class="ingredient-empty">
                     <strong>Unable to load ingredients</strong>
                     ${escapeHTML(message)}
                 </td>
@@ -206,7 +206,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 usageSummary.hidden = false;
                 $("fMetaId").textContent = `#${ingredient.id}`;
                 $("fMetaProducts").textContent = ingredient.productUsage;
-                $("fMetaCustomers").textContent = ingredient.customerUsage;
                 $("fMetaProtection").textContent = ingredient.canDelete
                     ? "Unused · Deletable"
                     : "Protected · Linked";
@@ -274,8 +273,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const items = state.ingredients;
         $("sTotal").textContent = items.length;
         $("sProducts").textContent = items.filter((item) => item.productUsage > 0).length;
-        $("sCustomers").textContent = items.filter((item) => item.customerUsage > 0).length;
-        $("sUnused").textContent = items.filter((item) => item.totalUsage === 0).length;
+        $("sUnused").textContent = items.filter((item) => item.productUsage === 0).length;
     }
 
     function applyFilters() {
@@ -291,18 +289,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 || (item.category || "Other") === categoryFilter;
             const matchesUsage = usageFilter === "all"
                 || (usageFilter === "products" && item.productUsage > 0)
-                || (usageFilter === "customers" && item.customerUsage > 0)
-                || (usageFilter === "unused" && item.totalUsage === 0);
+                || (usageFilter === "unused" && item.productUsage === 0);
             return matchesSearch && matchesCategory && matchesUsage;
         });
 
         result.sort((a, b) => {
             if (sortMode === "za") return b.name.localeCompare(a.name);
             if (sortMode === "most") {
-                return (b.totalUsage - a.totalUsage) || a.name.localeCompare(b.name);
+                return (b.productUsage - a.productUsage) || a.name.localeCompare(b.name);
             }
             if (sortMode === "least") {
-                return (a.totalUsage - b.totalUsage) || a.name.localeCompare(b.name);
+                return (a.productUsage - b.productUsage) || a.name.localeCompare(b.name);
             }
             return a.name.localeCompare(b.name);
         });
@@ -314,14 +311,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function getRelationshipBadge(item) {
-        if (item.productUsage > 0 && item.customerUsage > 0) {
-            return { label: "Bread & Customer", cls: "is-both" };
-        }
         if (item.productUsage > 0) {
             return { label: "Used in Breads", cls: "is-linked" };
-        }
-        if (item.customerUsage > 0) {
-            return { label: "Customer Avoided", cls: "is-customer" };
         }
         return { label: "Unused", cls: "is-unused" };
     }
@@ -336,7 +327,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const hasIngredients = state.ingredients.length > 0;
             $("rows").innerHTML = `
                 <tr>
-                    <td colspan="7" class="ingredient-empty">
+                    <td colspan="6" class="ingredient-empty">
                         <strong>${hasIngredients ? "No matching ingredients" : "No ingredients found"}</strong>
                         ${hasIngredients
                             ? "Try changing your search or filter."
@@ -352,7 +343,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                     : "Not used in any bread products";
                 const deleteTitle = item.canDelete
                     ? "Delete unused ingredient"
-                    : `Protected: ${item.productUsage} bread product(s), ${item.customerUsage} customer preference(s)`;
+                    : item.productUsage > 0
+                        ? `Protected: used in ${item.productUsage} bread product(s)`
+                        : "Protected: referenced in customer preferences";
 
                 const allergenCell = item.allergenName
                     ? `<span class="allergen-tag">&#9888; ${escapeHTML(item.allergenName)}</span>`
@@ -369,7 +362,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                         <td><span class="cat-pill">${escapeHTML(item.category || "Other")}</span></td>
                         <td>${allergenCell}</td>
                         <td><span class="usage-count ${item.productUsage === 0 ? "is-zero" : ""}" title="${escapeHTML(productTooltip)}">${item.productUsage}</span></td>
-                        <td><span class="usage-count ${item.customerUsage === 0 ? "is-zero" : ""}">${item.customerUsage}</span></td>
                         <td><span class="reference-status ${badge.cls}" title="${escapeHTML(deleteTitle)}">${badge.label}</span></td>
                         <td>
                             <div class="ingredient-actions">
@@ -412,7 +404,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     async function loadIngredients({ keepPage = false } = {}) {
         if (state.loading) return;
         state.loading = true;
-        $("rows").innerHTML = '<tr><td colspan="7" class="ingredient-loading">Loading ingredients...</td></tr>';
+        $("rows").innerHTML = '<tr><td colspan="6" class="ingredient-loading">Loading ingredients...</td></tr>';
 
         try {
             const result = await apiRequest("/api/admin/ingredients");

@@ -129,11 +129,7 @@
                             <div class="stat-value stat-ok" id="sProducts">—</div>
                             <small>Ingredients linked to bread</small>
                         </div>
-                        <div class="info-tile ingredient-stat-card">
-                            <span class="info-label">Customer References</span>
-                            <div class="stat-value" id="sCustomers">—</div>
-                            <small>Ingredients customers avoid</small>
-                        </div>
+
                         <div class="info-tile ingredient-stat-card">
                             <span class="info-label">Unused</span>
                             <div class="stat-value stat-bad" id="sUnused">—</div>
@@ -155,7 +151,6 @@
                             <select id="fUsage" class="form-input toolbar-select" aria-label="Filter by usage">
                                 <option value="all">All Usage</option>
                                 <option value="products">Used in products</option>
-                                <option value="customers">Customer references</option>
                                 <option value="unused">No references (Unused)</option>
                             </select>
                             <select id="fSort" class="form-input toolbar-select" aria-label="Sort ingredients">
@@ -174,7 +169,6 @@
                                         <th>Category</th>
                                         <th>Associated Allergen</th>
                                         <th>Product usage</th>
-                                        <th>Customer refs</th>
                                         <th>Relationship status</th>
                                         <th class="ta-r">Actions</th>
                                     </tr>
@@ -250,10 +244,6 @@
                                     <div class="modal-meta-tile">
                                         <span class="modal-meta-label">Bread Products</span>
                                         <strong class="modal-meta-value" id="fMetaProducts">0</strong>
-                                    </div>
-                                    <div class="modal-meta-tile">
-                                        <span class="modal-meta-label">Customer Avoids</span>
-                                        <strong class="modal-meta-value" id="fMetaCustomers">0</strong>
                                     </div>
                                 </div>
 
