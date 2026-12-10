@@ -1,7 +1,9 @@
 from functools import wraps
 
 from flask import Blueprint, current_app, jsonify, request, session
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from ai_personalization import merge_values, PreferenceDataError
 from sqlalchemy.orm import selectinload
 
 from extensions import db
@@ -61,13 +63,84 @@ def ingredient_query():
     )
 
 
-def serialize_ingredient(ingredient):
+def normalize_ingredient_name(value):
+    return " ".join(str(value).strip().casefold().split())
+
+
+def load_customer_reference_map():
+    columns = db.session.execute(text("""
+        SELECT column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'user_preferences'
+    """)).scalars().all()
+
+    selected = [
+        column for column in
+        ("disliked_ingredients", "avoided_ingredients")
+        if column in columns
+    ]
+
+    if "user_id" not in columns or not selected:
+        raise SQLAlchemyError("Customer preference storage unavailable.")
+
+    statement = text(
+        "SELECT p.user_id, "
+        + ", ".join("p." + column for column in selected)
+        + " FROM public.user_preferences p"
+        + " JOIN public.users u ON u.id = p.user_id"
+        + " WHERE u.role = :role"
+    )
+
+    rows = db.session.execute(
+        statement, {"role": "customer"}
+    ).mappings().all()
+
+    references = {}
+
+    for row in rows:
+        try:
+            names = merge_values(
+                *[row.get(column) for column in selected]
+            )
+        except PreferenceDataError as error:
+            raise SQLAlchemyError(
+                "Unable to interpret customer preferences."
+            ) from error
+
+        for name in names:
+            key = normalize_ingredient_name(name)
+            references.setdefault(key, set()).add(row["user_id"])
+
+    return references
+
+
+def ingredient_customer_count(ingredient, reference_map=None):
+    if reference_map is None:
+        reference_map = load_customer_reference_map()
+
+    customer_ids = {
+        user.id for user in ingredient.users
+        if user.role == "customer"
+    }
+
+    customer_ids.update(
+        reference_map.get(
+            normalize_ingredient_name(ingredient.name),
+            set()
+        )
+    )
+
+    return len(customer_ids)
+
+
+def serialize_ingredient(ingredient, reference_map=None):
     product_names = sorted(
         [product.name for product in ingredient.products],
         key=str.casefold
     )
     product_count = len(ingredient.products)
-    customer_count = len(ingredient.users)
+    customer_count = ingredient_customer_count(ingredient, reference_map)
 
     return {
         "id": ingredient.id,
@@ -166,7 +239,11 @@ def admin_get_ingredients():
         )
         allergens = Allergen.query.order_by(Allergen.name.asc()).all()
 
-        serialized = [serialize_ingredient(item) for item in ingredients]
+        reference_map = load_customer_reference_map()
+        serialized = [
+            serialize_ingredient(item, reference_map)
+            for item in ingredients
+        ]
 
         return jsonify({
             "status": "success",
@@ -350,7 +427,7 @@ def admin_delete_ingredient(ingredient_id):
             }), 404
 
         product_count = len(ingredient.products)
-        customer_count = len(ingredient.users)
+        customer_count = ingredient_customer_count(ingredient)
 
         if product_count or customer_count:
             return jsonify({
