@@ -503,24 +503,23 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
     }
 
-    if (Array.isArray(options.ingredients) && options.ingredients.length) {
-      const existingLower = new Set(ingredientCatalog.map((i) => i.label.toLowerCase()));
-      options.ingredients.forEach((ing) => {
-        const clean = String(ing || "").trim();
-        if (!clean || existingLower.has(clean.toLowerCase())) return;
-        const alreadyCovered = ingredientCatalog.some(
-          (i) =>
-            i.label.toLowerCase().includes(clean.toLowerCase()) ||
-            clean.toLowerCase().includes(i.label.toLowerCase())
-        );
-        if (!alreadyCovered) {
-          ingredientCatalog.push({
-            id: clean.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-            label: clean
-          });
-          existingLower.add(clean.toLowerCase());
-        }
-      });
+    if (Array.isArray(options.ingredients)) {
+      const seen = new Set();
+
+      ingredientCatalog = options.ingredients
+        .map((value) => String(value || "").trim())
+        .filter((name) => {
+          const key = name.toLowerCase();
+
+          if (!key || seen.has(key)) return false;
+
+          seen.add(key);
+          return true;
+        })
+        .map((name) => ({
+          id: "catalog:" + name.toLowerCase(),
+          label: name
+        }));
     }
   }
 
@@ -643,8 +642,9 @@ document.addEventListener("DOMContentLoaded", async () => {
       pill.className = `ingredient-option-pill ${checked ? "is-checked" : ""}`;
       pill.innerHTML = `
         <span class="check-square">${checked ? checkSvg : ""}</span>
-        <span>${item.label}</span>
+        <span></span>
       `;
+      pill.lastElementChild.textContent = item.label;
       pill.addEventListener("click", () => {
         if (tempIngredientIds.has(item.id)) tempIngredientIds.delete(item.id);
         else tempIngredientIds.add(item.id);

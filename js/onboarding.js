@@ -423,7 +423,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         options.dietary_goals = prefMeta.options.dietary_goals;
       }
       options.categories = mergeUniqueLabels(options.categories, prefMeta.options.categories);
-      options.ingredients = mergeUniqueLabels(options.ingredients, prefMeta.options.ingredients);
+      if (Array.isArray(prefMeta.options.ingredients)) {
+        options.ingredients = mergeUniqueLabels([], prefMeta.options.ingredients);
+      }
     } else if (prodResult.products?.length) {
       const cats = prodResult.products.map(b => b.cat).filter(Boolean);
       const ings = prodResult.products.flatMap(b => b.ingredients || []).filter(Boolean);
